@@ -1,0 +1,163 @@
+import React, { useState } from 'react';
+import HeaderLanguagePill from './components/HeaderLanguagePill';
+import MicController from './components/MicController';
+import ResultCard from './components/ResultCard';
+import { NoiseRetryView, AmbiguousConfirmView, VisualGridView } from './components/FallbackViews';
+import DemoSimulatorModal from './components/DemoSimulatorModal';
+import { useVoiceEngine } from './hooks/useVoiceEngine';
+import { useKisanStateMachine, VOICE_STATES } from './hooks/useKisanStateMachine';
+import { Sparkles, Volume2, ShieldAlert } from 'lucide-react';
+import { LOCALIZED_SCRIPTS } from './data/mockDatabase';
+
+export default function App() {
+  const [isSimulatorOpen, setIsSimulatorOpen] = useState(false);
+
+  // 1. Initialize Voice Engine
+  const voiceEngine = useVoiceEngine('hi');
+
+  // 2. Initialize State Machine
+  const kisan = useKisanStateMachine(voiceEngine, 'hi');
+
+  const {
+    currentState,
+    language,
+    activeSlots,
+    activeResult,
+    ambiguityData,
+    countdownSeconds,
+    isCountdownActive,
+    transcript,
+    interimTranscript,
+    isListening,
+    isSpeaking,
+    isAudioUnlocked,
+    unlockAudio,
+    handleMicTap,
+    replayAudio,
+    changeLanguage,
+    processUtterance,
+    handleGridSelect,
+    returnToVoiceMode,
+    confirmAmbiguity,
+  } = kisan;
+
+  const currentScripts = LOCALIZED_SCRIPTS[language] || LOCALIZED_SCRIPTS.hi;
+
+  // Evaluator Simulator Trigger
+  const handleSimulate = (utteranceText, confidence, forceFailures) => {
+    unlockAudio();
+    if (forceFailures && forceFailures >= 2) {
+      // Direct trigger to 2x failures -> Visual Grid
+      processUtterance(utteranceText, confidence);
+      // Trigger a second failure to force Visual Grid
+      setTimeout(() => {
+        processUtterance('*** Second recognition timeout ***', 0.20);
+      }, 500);
+      return;
+    }
+    processUtterance(utteranceText, confidence);
+  };
+
+  return (
+    <div className="min-h-screen bg-[#FFFDF7] text-gray-900 flex justify-center selection:bg-green-100 selection:text-green-900">
+      {/* Mobile-First Constrained Frame (Sunlight Readable) */}
+      <main className="w-full max-w-md min-h-[100dvh] bg-[#FFFDF7] flex flex-col justify-between border-x border-[#EADFCB] shadow-2xl relative pb-6">
+        
+        {/* Top: Mobile Autoplay Safeguard Banner */}
+        {!isAudioUnlocked && (
+          <div 
+            onClick={unlockAudio}
+            role="button"
+            tabIndex={0}
+            className="w-full bg-agri text-white py-2 px-3 text-center cursor-pointer shadow-md flex items-center justify-center space-x-2 animate-pulse hover:bg-agri-light transition-colors"
+          >
+            <Volume2 className="w-4 h-4 text-amberGold" />
+            <span className="text-xs sm:text-sm font-black tracking-wide">
+              {currentScripts.mobileAutoplayBanner} (आवाज़ शुरू करें)
+            </span>
+          </div>
+        )}
+
+        {/* Top: High-Contrast Language Toggle Pill */}
+        <HeaderLanguagePill
+          currentLang={language}
+          onSelectLang={changeLanguage}
+        />
+
+        {/* Middle Section: Dynamic Content Based on Finite State Machine */}
+        <div className="flex-1 flex flex-col justify-center px-1">
+          {/* State: VISUAL_GRID (Triggered after 2 failures) */}
+          {currentState === VOICE_STATES.VISUAL_GRID ? (
+            <VisualGridView
+              language={language}
+              onSelect={handleGridSelect}
+              onBackToVoice={returnToVoiceMode}
+            />
+          ) : currentState === VOICE_STATES.AMBIGUOUS_CONFIRM ? (
+            /* State: AMBIGUOUS_CONFIRM (0.40 - 0.70 confidence or phonetic confusion) */
+            <AmbiguousConfirmView
+              ambiguityData={ambiguityData}
+              onConfirm={confirmAmbiguity}
+              language={language}
+            />
+          ) : currentState === VOICE_STATES.NOISE_RETRY ? (
+            /* State: NOISE_RETRY (<0.40 confidence background noise) */
+            <NoiseRetryView
+              onRetry={handleMicTap}
+            />
+          ) : (
+            /* Default Flow: Mic Controller & Results */
+            <>
+              {/* Centered 160px Circular Mic Controller */}
+              <MicController
+                currentState={currentState}
+                isListening={isListening}
+                isSpeaking={isSpeaking}
+                transcript={transcript}
+                interimTranscript={interimTranscript}
+                activeSlots={activeSlots}
+                countdownSeconds={countdownSeconds}
+                isCountdownActive={isCountdownActive}
+                onMicTap={handleMicTap}
+                language={language}
+              />
+
+              {/* Result Summary Card (Mandi Price or Weather Alert) */}
+              <ResultCard
+                result={activeResult}
+                language={language}
+                isSpeaking={isSpeaking}
+                onReplayAudio={replayAudio}
+                onOpenSimulator={() => setIsSimulatorOpen(true)}
+              />
+            </>
+          )}
+        </div>
+
+        {/* Bottom Bar: Quick Simulator Launcher & Outdoor Sunlight Tip */}
+        <footer className="w-full px-4 pt-2 select-none">
+          {!activeResult && currentState !== VOICE_STATES.VISUAL_GRID && (
+            <button
+              onClick={() => setIsSimulatorOpen(true)}
+              className="w-full min-h-[50px] py-2.5 px-3 bg-cream-100 hover:bg-cream-200 active:scale-95 text-gray-900 border-2 border-gray-800 rounded-2xl font-black text-sm shadow flex items-center justify-center space-x-2 transition-transform mb-2"
+            >
+              <Sparkles className="w-5 h-5 text-amberGold-dark" />
+              <span>डेमो सिमुलेटर खोलें (Utterance Test Chips)</span>
+            </button>
+          )}
+
+          <div className="text-center text-[11px] font-bold text-gray-500 flex items-center justify-center space-x-1">
+            <span>🌾 किसानवाणी • ग्रामीण भारत के लिए आवाज़-आधारित सहायक</span>
+          </div>
+        </footer>
+
+        {/* Evaluator Demo Simulator Drawer / Modal */}
+        <DemoSimulatorModal
+          isOpen={isSimulatorOpen}
+          onClose={() => setIsSimulatorOpen(false)}
+          onSimulateUtterance={handleSimulate}
+        />
+      </main>
+    </div>
+  );
+}
