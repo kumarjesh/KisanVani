@@ -6,16 +6,16 @@ import { NoiseRetryView, AmbiguousConfirmView, VisualGridView } from './componen
 import DemoSimulatorModal from './components/DemoSimulatorModal';
 import { useVoiceEngine } from './hooks/useVoiceEngine';
 import { useKisanStateMachine, VOICE_STATES } from './hooks/useKisanStateMachine';
-import { Sparkles, Volume2, ShieldAlert } from 'lucide-react';
+import { Sparkles, Volume2 } from 'lucide-react';
 import { LOCALIZED_SCRIPTS } from './data/mockDatabase';
 
 export default function App() {
   const [isSimulatorOpen, setIsSimulatorOpen] = useState(false);
 
-  // 1. Initialize Voice Engine
+  // 1. Initialize Voice Engine with default language 'hi'
   const voiceEngine = useVoiceEngine('hi');
 
-  // 2. Initialize State Machine
+  // 2. Initialize State Machine with Voice Engine
   const kisan = useKisanStateMachine(voiceEngine, 'hi');
 
   const {
@@ -44,18 +44,22 @@ export default function App() {
   const currentScripts = LOCALIZED_SCRIPTS[language] || LOCALIZED_SCRIPTS.hi;
 
   // Evaluator Simulator Trigger
-  const handleSimulate = (utteranceText, confidence, forceFailures) => {
+  const handleSimulate = (utteranceText, confidence, forceFailures, targetLang) => {
     unlockAudio();
+    const effectiveLang = targetLang || language;
+    if (targetLang && targetLang !== language) {
+      changeLanguage(targetLang);
+    }
+
     if (forceFailures && forceFailures >= 2) {
-      // Direct trigger to 2x failures -> Visual Grid
-      processUtterance(utteranceText, confidence);
-      // Trigger a second failure to force Visual Grid
+      processUtterance(utteranceText, confidence, effectiveLang);
       setTimeout(() => {
-        processUtterance('*** Second recognition timeout ***', 0.20);
+        processUtterance('*** Second recognition timeout ***', 0.20, effectiveLang);
       }, 500);
       return;
     }
-    processUtterance(utteranceText, confidence);
+
+    processUtterance(utteranceText, confidence, effectiveLang);
   };
 
   return (
@@ -73,7 +77,7 @@ export default function App() {
           >
             <Volume2 className="w-4 h-4 text-amberGold" />
             <span className="text-xs sm:text-sm font-black tracking-wide">
-              {currentScripts.mobileAutoplayBanner} (आवाज़ शुरू करें)
+              {currentScripts.mobileAutoplayBanner} ({language === 'mr' ? 'आवाज सुरू करा' : language === 'te' ? 'వాయిస్ ప్రారంభించండి' : 'आवाज़ शुरू करें'})
             </span>
           </div>
         )}
@@ -142,12 +146,24 @@ export default function App() {
               className="w-full min-h-[50px] py-2.5 px-3 bg-cream-100 hover:bg-cream-200 active:scale-95 text-gray-900 border-2 border-gray-800 rounded-2xl font-black text-sm shadow flex items-center justify-center space-x-2 transition-transform mb-2"
             >
               <Sparkles className="w-5 h-5 text-amberGold-dark" />
-              <span>डेमो सिमुलेटर खोलें (Utterance Test Chips)</span>
+              <span>
+                {language === 'mr' 
+                  ? 'डेमो सिम्युलेटर उघडा (Test Chips)' 
+                  : language === 'te' 
+                  ? 'డెమో సిమ్యులేటర్ తెరవండి (Test Chips)' 
+                  : 'डेमो सिमुलेटर खोलें (Utterance Test Chips)'}
+              </span>
             </button>
           )}
 
           <div className="text-center text-[11px] font-bold text-gray-500 flex items-center justify-center space-x-1">
-            <span>🌾 किसानवाणी • ग्रामीण भारत के लिए आवाज़-आधारित सहायक</span>
+            <span>
+              {language === 'mr' 
+                ? '🌾 किसानवाणी • ग्रामीण भारतासाठी आवाज-आधारित शेती सहाय्यक' 
+                : language === 'te' 
+                ? '🌾 కిసాన్‌వాణి • గ్రామీణ రైతుల కోసం వాయిస్ ఆధారిత వ్యవసాయ సహాయకుడు' 
+                : '🌾 किसानवाणी • ग्रामीण भारत के लिए आवाज़-आधारित सहायक'}
+            </span>
           </div>
         </footer>
 
@@ -156,6 +172,8 @@ export default function App() {
           isOpen={isSimulatorOpen}
           onClose={() => setIsSimulatorOpen(false)}
           onSimulateUtterance={handleSimulate}
+          currentLanguage={language}
+          onChangeLanguage={changeLanguage}
         />
       </main>
     </div>

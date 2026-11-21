@@ -26,7 +26,7 @@ export const VOICE_STATES = {
 
 export function useKisanStateMachine(voiceEngine, initialLang = 'hi') {
   const [currentState, setCurrentState] = useState(VOICE_STATES.IDLE);
-  const [language, setLanguage] = useState(initialLang); // 'hi' | 'mr' | 'te'
+  const [language, setLanguageState] = useState(initialLang); // 'hi' | 'mr' | 'te'
   const [consecutiveFailures, setConsecutiveFailures] = useState(0);
 
   // Entities and Result State
@@ -46,6 +46,8 @@ export function useKisanStateMachine(voiceEngine, initialLang = 'hi') {
   const countdownIntervalRef = useRef(null);
   const stateRef = useRef(currentState);
   stateRef.current = currentState;
+  const langRef = useRef(language);
+  langRef.current = language;
 
   const {
     isListening,
@@ -59,6 +61,7 @@ export function useKisanStateMachine(voiceEngine, initialLang = 'hi') {
     speakText,
     stopSpeaking,
     setTranscript,
+    setLanguage: setVoiceLanguage,
   } = voiceEngine;
 
   // Clear all pending timeouts
@@ -179,15 +182,15 @@ export function useKisanStateMachine(voiceEngine, initialLang = 'hi') {
     transitionTo(VOICE_STATES.FOLLOW_UP);
 
     speakText(scripts.followUp, () => {
-      // Prompt finished -> open microphone for 6 seconds
+      // Prompt finished -> open microphone for 6 seconds in the selected language
       transitionTo(VOICE_STATES.LISTENING);
       startCountdown(6, () => {
-        // Timeout -> return smoothly to IDLE
         stopListening();
         transitionTo(VOICE_STATES.IDLE);
       });
 
       startListening({
+        lang: currentLang,
         onResult: (res) => {
           clearAllTimers();
           processUtterance(res.transcript, res.confidence, currentLang);
@@ -209,24 +212,21 @@ export function useKisanStateMachine(voiceEngine, initialLang = 'hi') {
     transitionTo(VOICE_STATES.SLOT_PROMPT);
 
     speakText(scripts.mandiMissingPrompt, () => {
-      // Reopen mic for 6 seconds to capture missing mandi
       transitionTo(VOICE_STATES.LISTENING);
       startCountdown(6, () => {
-        // Missing slot timed out -> count as failure
         stopListening();
         handleRecognitionFailure(currentLang);
       });
 
       startListening({
+        lang: currentLang,
         onResult: (res) => {
           clearAllTimers();
-          // Merge collected crop slot with newly spoken mandi slot
           const parsed = parseTranscript(res.transcript, res.confidence, { crop: cropKey, intent: 'mandi_rate' });
           if (parsed.slots.mandi) {
             setActiveSlots(prev => ({ ...prev, mandi: parsed.slots.mandi }));
             deliverMandiResult(cropKey, parsed.slots.mandi, currentLang);
           } else {
-            // Still no mandi detected -> failure
             handleRecognitionFailure(currentLang);
           }
         },
@@ -245,22 +245,19 @@ export function useKisanStateMachine(voiceEngine, initialLang = 'hi') {
       const scripts = LOCALIZED_SCRIPTS[currentLang] || LOCALIZED_SCRIPTS.hi;
 
       if (nextFailures >= 2) {
-        // 2 consecutive failures -> switch to 6-card Visual Grid
         transitionTo(VOICE_STATES.VISUAL_GRID);
         speakText(scripts.visualGridPrompt, null, currentLang);
       } else {
-        // 1st failure -> Prompt user to bring phone closer and auto-retry once
         transitionTo(VOICE_STATES.NOISE_RETRY);
         speakText(scripts.noiseRetry, () => {
-          // Auto retry once
           transitionTo(VOICE_STATES.LISTENING);
           startCountdown(6, () => {
             stopListening();
-            // Timed out on retry -> triggers 2nd failure
             handleRecognitionFailure(currentLang);
           });
 
           startListening({
+            lang: currentLang,
             onResult: (res) => {
               clearAllTimers();
               processUtterance(res.transcript, res.confidence, currentLang);
@@ -278,7 +275,7 @@ export function useKisanStateMachine(voiceEngine, initialLang = 'hi') {
   }, [speakText, startCountdown, startListening, stopListening, clearAllTimers, transitionTo]);
 
   // Main processing logic for any voice utterance or simulation
-  const processUtterance = useCallback((rawText, rawConfidence = 0.92, currentLang = language) => {
+  const processUtterance = useCallback((rawText, rawConfidence = 0.92, currentLang = langRef.current) => {
     clearAllTimers();
     stopListening();
     setTranscript(rawText);
@@ -287,12 +284,10 @@ export function useKisanStateMachine(voiceEngine, initialLang = 'hi') {
     if (stateRef.current === VOICE_STATES.AMBIGUOUS_CONFIRM && ambiguityData) {
       const parsedCheck = parseTranscript(rawText, rawConfidence);
       if (parsedCheck.flags.isAffirmative) {
-        // Confirmed!
         setAmbiguityData(null);
         deliverMandiResult('potato', 'nashik', currentLang);
         return;
       } else if (parsedCheck.flags.isNegative) {
-        // Rejected -> 2nd failure -> Visual Grid
         setAmbiguityData(null);
         handleRecognitionFailure(currentLang);
         return;
@@ -318,7 +313,8 @@ export function useKisanStateMachine(voiceEngine, initialLang = 'hi') {
       });
       transitionTo(VOICE_STATES.AMBIGUOUS_CONFIRM);
       const scripts = LOCALIZED_SCRIPTS[currentLang] || LOCALIZED_SCRIPTS.hi;
-      speakText(scripts.ambiguousConfirm(parsed.flags.ambiguityCandidate || 'आलू'), null, currentLang);
+      const candidateLabel = currentLang === 'mr' ? 'बटाटा' : currentLang === 'te' ? 'బంగాళాదుంప' : 'आलू';
+      speakText(scripts.ambiguousConfirm(candidateLabel), null, currentLang);
       return;
     }
 
@@ -355,14 +351,13 @@ export function useKisanStateMachine(voiceEngine, initialLang = 'hi') {
 
     // 6. Unrecognized or unexpected utterance -> count as failure
     handleRecognitionFailure(currentLang);
-  }, [language, activeSlots, ambiguityData, clearAllTimers, stopListening, setTranscript, deliverMandiResult, deliverWeatherResult, promptForMissingMandi, handleRecognitionFailure, speakText, transitionTo]);
+  }, [activeSlots, ambiguityData, clearAllTimers, stopListening, setTranscript, deliverMandiResult, deliverWeatherResult, promptForMissingMandi, handleRecognitionFailure, speakText, transitionTo]);
 
   // User taps the main 160px Mic Button
   const handleMicTap = useCallback(() => {
     unlockAudio();
 
     if (currentState === VOICE_STATES.LISTENING) {
-      // User tapped to stop listening
       stopListening();
       clearAllTimers();
       transitionTo(VOICE_STATES.IDLE);
@@ -370,27 +365,27 @@ export function useKisanStateMachine(voiceEngine, initialLang = 'hi') {
     }
 
     if (currentState === VOICE_STATES.SPEAKING) {
-      // Tap interrupts speech and restarts listening
       stopSpeaking();
       clearAllTimers();
     }
 
     transitionTo(VOICE_STATES.LISTENING);
     startListening({
+      lang: langRef.current,
       onResult: (res) => {
         clearAllTimers();
-        processUtterance(res.transcript, res.confidence, language);
+        processUtterance(res.transcript, res.confidence, langRef.current);
       },
       onError: (err) => {
         clearAllTimers();
         console.warn('Mic tap listen error:', err);
-        handleRecognitionFailure(language);
+        handleRecognitionFailure(langRef.current);
       },
       onEnd: () => {
         // Normal end handled by state transitions
       }
     });
-  }, [currentState, language, unlockAudio, stopListening, stopSpeaking, clearAllTimers, transitionTo, startListening, processUtterance, handleRecognitionFailure]);
+  }, [currentState, unlockAudio, stopListening, stopSpeaking, clearAllTimers, transitionTo, startListening, processUtterance, handleRecognitionFailure]);
 
   // Replay Audio ("Phir Se Sunein")
   const replayAudio = useCallback(() => {
@@ -402,22 +397,35 @@ export function useKisanStateMachine(voiceEngine, initialLang = 'hi') {
 
     speakText(activeResult.spokenText, () => {
       timerRef.current = setTimeout(() => {
-        initiateFollowUp(language);
+        initiateFollowUp(langRef.current);
       }, 2000);
-    }, language);
-  }, [activeResult, language, unlockAudio, stopSpeaking, clearAllTimers, transitionTo, speakText, initiateFollowUp]);
+    }, langRef.current);
+  }, [activeResult, unlockAudio, stopSpeaking, clearAllTimers, transitionTo, speakText, initiateFollowUp]);
 
   // Switch Language
   const changeLanguage = useCallback((newLang) => {
-    setLanguage(newLang);
+    setLanguageState(newLang);
+    langRef.current = newLang;
+    if (setVoiceLanguage) {
+      setVoiceLanguage(newLang);
+    }
     stopSpeaking();
     stopListening();
     clearAllTimers();
 
+    // Reset slots to fresh state on language switch
+    setActiveSlots({
+      crop: null,
+      mandi: null,
+      location: 'nashik',
+      intent: null,
+    });
+    setActiveResult(null);
+
     // Speak brief localized greeting on switch
     const scripts = LOCALIZED_SCRIPTS[newLang] || LOCALIZED_SCRIPTS.hi;
     speakText(scripts.greeting, null, newLang);
-  }, [stopSpeaking, stopListening, clearAllTimers, speakText]);
+  }, [setVoiceLanguage, stopSpeaking, stopListening, clearAllTimers, speakText]);
 
   // Trigger from Visual Grid card tap
   const handleGridSelect = useCallback((itemType, itemKey) => {
@@ -427,7 +435,7 @@ export function useKisanStateMachine(voiceEngine, initialLang = 'hi') {
 
     if (itemType === 'weather') {
       setActiveSlots(prev => ({ ...prev, intent: 'weather' }));
-      deliverWeatherResult('nashik', language);
+      deliverWeatherResult('nashik', langRef.current);
     } else {
       setActiveSlots({
         crop: itemKey,
@@ -435,9 +443,9 @@ export function useKisanStateMachine(voiceEngine, initialLang = 'hi') {
         intent: 'mandi_rate',
         location: 'nashik',
       });
-      deliverMandiResult(itemKey, 'nashik', language);
+      deliverMandiResult(itemKey, 'nashik', langRef.current);
     }
-  }, [language, unlockAudio, stopSpeaking, clearAllTimers, deliverWeatherResult, deliverMandiResult]);
+  }, [unlockAudio, stopSpeaking, clearAllTimers, deliverWeatherResult, deliverMandiResult]);
 
   // Return to Voice Mode from Visual Grid
   const returnToVoiceMode = useCallback(() => {
@@ -457,23 +465,22 @@ export function useKisanStateMachine(voiceEngine, initialLang = 'hi') {
     if (isConfirmed) {
       const crop = ambiguityData?.cropKey || 'potato';
       setAmbiguityData(null);
-      deliverMandiResult(crop, 'nashik', language);
+      deliverMandiResult(crop, 'nashik', langRef.current);
     } else {
       setAmbiguityData(null);
-      handleRecognitionFailure(language);
+      handleRecognitionFailure(langRef.current);
     }
-  }, [ambiguityData, language, unlockAudio, clearAllTimers, stopSpeaking, deliverMandiResult, handleRecognitionFailure]);
+  }, [ambiguityData, unlockAudio, clearAllTimers, stopSpeaking, deliverMandiResult, handleRecognitionFailure]);
 
   // Attempt auto-greeting on launch (Step 1)
   useEffect(() => {
     const scripts = LOCALIZED_SCRIPTS[initialLang] || LOCALIZED_SCRIPTS.hi;
-    // Short delay so DOM is ready
     const timer = setTimeout(() => {
       speakText(scripts.greeting, null, initialLang);
     }, 600);
 
     return () => clearTimeout(timer);
-  }, []); // Run once on mount
+  }, []);
 
   return {
     currentState,

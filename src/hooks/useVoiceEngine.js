@@ -3,11 +3,12 @@ import { useState, useEffect, useRef, useCallback } from 'react';
 /**
  * useVoiceEngine - Web Speech API wrapper for SpeechRecognition & SpeechSynthesis.
  * - Handles 0.9x rate speech playback.
- * - Language selection for hi-IN, mr-IN, te-IN with en-IN fallback.
+ * - Dynamic language selection for hi-IN, mr-IN, te-IN with en-IN fallback.
  * - Mobile autoplay audio unlocking.
  * - Clean synthesis cancellation to prevent overlapping speech.
  */
-export function useVoiceEngine(language = 'hi') {
+export function useVoiceEngine(initialLanguage = 'hi') {
+  const [currentLanguage, setCurrentLanguage] = useState(initialLanguage);
   const [isListening, setIsListening] = useState(false);
   const [transcript, setTranscript] = useState('');
   const [interimTranscript, setInterimTranscript] = useState('');
@@ -19,6 +20,18 @@ export function useVoiceEngine(language = 'hi') {
   const recognitionRef = useRef(null);
   const activeCallbacksRef = useRef({ onResult: null, onEnd: null, onError: null });
   const currentUtteranceRef = useRef(null);
+  const languageRef = useRef(initialLanguage);
+
+  // Sync ref when language changes
+  useEffect(() => {
+    languageRef.current = currentLanguage;
+  }, [currentLanguage]);
+
+  // Public method to update language
+  const setLanguage = useCallback((newLang) => {
+    setCurrentLanguage(newLang);
+    languageRef.current = newLang;
+  }, []);
 
   // Initialize and listen for voices
   useEffect(() => {
@@ -58,7 +71,6 @@ export function useVoiceEngine(language = 'hi') {
     if (typeof window === 'undefined') return;
     setIsAudioUnlocked(true);
 
-    // Warm up speech synthesis with silent tiny utterance if allowed
     if ('speechSynthesis' in window) {
       try {
         window.speechSynthesis.cancel();
@@ -107,7 +119,7 @@ export function useVoiceEngine(language = 'hi') {
     return matched;
   }, [voices, getLocale]);
 
-  // Speak text with 0.9x rate
+  // Speak text with 0.9x rate in the designated language
   const speakText = useCallback((text, onFinish = null, customLang = null) => {
     if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
       console.warn('SpeechSynthesis is not supported in this browser.');
@@ -125,7 +137,7 @@ export function useVoiceEngine(language = 'hi') {
 
     const utterance = new SpeechSynthesisUtterance(text);
     currentUtteranceRef.current = utterance;
-    const targetLang = customLang || language;
+    const targetLang = customLang || languageRef.current || 'hi';
     utterance.lang = getLocale(targetLang);
     utterance.rate = 0.90; // Exactly 0.9x rate for rural comprehension outdoors
     utterance.pitch = 1.0;
@@ -157,7 +169,6 @@ export function useVoiceEngine(language = 'hi') {
       }
     };
 
-    // Trigger unlock state
     setIsAudioUnlocked(true);
 
     try {
@@ -167,13 +178,12 @@ export function useVoiceEngine(language = 'hi') {
       setIsSpeaking(false);
       if (onFinish) onFinish();
     }
-  }, [language, getLocale, selectVoice]);
+  }, [getLocale, selectVoice]);
 
-  // Start Web Speech Recognition
-  const startListening = useCallback(({ onResult, onEnd, onError } = {}) => {
+  // Start Web Speech Recognition with explicit language locale
+  const startListening = useCallback(({ lang, onResult, onEnd, onError } = {}) => {
     if (typeof window === 'undefined') return;
 
-    // Check support
     const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!SpeechRecognition) {
       setHasSpeechRecognition(false);
@@ -182,10 +192,8 @@ export function useVoiceEngine(language = 'hi') {
       return;
     }
 
-    // Stop speaking before starting to listen
     stopSpeaking();
 
-    // Abort existing recognition instance
     if (recognitionRef.current) {
       try {
         recognitionRef.current.abort();
@@ -205,7 +213,11 @@ export function useVoiceEngine(language = 'hi') {
       recognition.continuous = false;
       recognition.interimResults = true;
       recognition.maxAlternatives = 1;
-      recognition.lang = getLocale(language);
+      
+      // CRITICAL: Ensure recognition uses the requested language (mr-IN, te-IN, hi-IN)
+      const activeLang = lang || languageRef.current || 'hi';
+      recognition.lang = getLocale(activeLang);
+      console.log(`[useVoiceEngine] SpeechRecognition started with lang: ${recognition.lang}`);
 
       recognition.onstart = () => {
         setIsListening(true);
@@ -262,7 +274,7 @@ export function useVoiceEngine(language = 'hi') {
       setIsListening(false);
       if (onError) onError(err);
     }
-  }, [language, getLocale, stopSpeaking]);
+  }, [getLocale, stopSpeaking]);
 
   // Stop Speech Recognition
   const stopListening = useCallback(() => {
@@ -277,6 +289,8 @@ export function useVoiceEngine(language = 'hi') {
   }, []);
 
   return {
+    currentLanguage,
+    setLanguage,
     isListening,
     isSpeaking,
     transcript,
