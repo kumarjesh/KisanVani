@@ -398,8 +398,8 @@ export function useKisanStateMachine(voiceEngine, initialLang = 'hi') {
 
     const targetMandi = parsed.slots.mandi || mandiRef.current || 'kolar';
 
-    // 1. Noise check: True acoustic noise (< 0.40 confidence on non-empty transcript)
-    if (parsed.flags.isLowConfidence) {
+    // 1. Noise check: True acoustic noise (only if text is essentially empty or less than 3 characters)
+    if (parsed.flags.isLowConfidence && (!rawText || rawText.trim().length < 3)) {
       handleRecognitionFailure(currentLang);
       return;
     }
@@ -419,8 +419,12 @@ export function useKisanStateMachine(voiceEngine, initialLang = 'hi') {
       return;
     }
 
-    // 3. Market Catalog Intent: "What vegetables are selling in my mandi today?"
-    if (parsed.flags.isMarketCatalogQuery || parsed.intent === 'market_catalog') {
+    // 3. Market Catalog Intent: "What is today's Monday/mandi rate?", "What vegetables are selling?"
+    if (
+      parsed.flags.isMarketCatalogQuery || 
+      parsed.intent === 'market_catalog' || 
+      (parsed.intent === 'mandi_rate' && !parsed.slots.crop)
+    ) {
       setActiveSlots(prev => ({ ...prev, intent: 'market_catalog', mandi: targetMandi }));
       deliverMarketCatalogResult(targetMandi, currentLang);
       return;
@@ -434,14 +438,14 @@ export function useKisanStateMachine(voiceEngine, initialLang = 'hi') {
       return;
     }
 
-    // 5. Weather Intent
+    // 5. Weather Intent: "What is today's weather?"
     if (parsed.flags.isWeatherQuery || parsed.intent === 'weather') {
       setActiveSlots(prev => ({ ...prev, intent: 'weather', location: targetMandi }));
       deliverWeatherResult(targetMandi, currentLang);
       return;
     }
 
-    // 6. Mandi Price Intent: Complete Query
+    // 6. Mandi Price Intent: Complete Query with Specific Crop (e.g. "Tomato rate in Kolar")
     if (parsed.flags.isMandiComplete || (parsed.intent === 'mandi_rate' && parsed.slots.crop)) {
       setActiveSlots({
         crop: parsed.slots.crop,
@@ -453,7 +457,7 @@ export function useKisanStateMachine(voiceEngine, initialLang = 'hi') {
       return;
     }
 
-    // 7. Mandi Price Intent: Incomplete (Missing Mandi Location)
+    // 7. Mandi Price Intent: Incomplete (Missing Mandi Location, e.g. "Tamatar ka bhav")
     if (parsed.flags.isMandiMissingLocation || (parsed.slots.crop && !parsed.slots.mandi)) {
       setActiveSlots(prev => ({
         ...prev,
@@ -464,9 +468,11 @@ export function useKisanStateMachine(voiceEngine, initialLang = 'hi') {
       return;
     }
 
-    // 8. If text was captured but no recognized intent: soft retry without immediate lockout
-    console.warn('Unrecognized query:', rawText);
-    handleRecognitionFailure(currentLang);
+    // 8. General Query Fallback: If text was spoken, deliver the City Mandi Catalog
+    // Never falsely accuse the farmer of background noise when words were clearly captured!
+    console.log('[KisanStateMachine] General query, delivering city mandi catalog:', rawText);
+    setActiveSlots(prev => ({ ...prev, intent: 'market_catalog', mandi: targetMandi }));
+    deliverMarketCatalogResult(targetMandi, currentLang);
   }, [activeSlots, ambiguityData, clearAllTimers, stopListening, setTranscript, deliverMarketCatalogResult, deliverMonthlyTrendResult, deliverMandiResult, deliverWeatherResult, promptForMissingMandi, handleRecognitionFailure, speakText, transitionTo]);
 
   processUtteranceRef.current = processUtterance;

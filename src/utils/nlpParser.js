@@ -6,7 +6,7 @@
 
 import { mandiService } from '../services/mandiService.js';
 
-// Normalized synonym maps
+// Normalized synonym maps for crops
 const CROP_SYNONYMS = {
   tomato: [
     'tomato', 'tamatar', 'tamaatar', 'tamata', 'tometo',
@@ -77,7 +77,7 @@ const MANDI_SYNONYMS = {
     'nashik', 'nasik', 'naasik', 'lasalgaon', 'नाशिक', 'नासिक', 'लासलगांव', 'నాసిక్', 'ನಾಸಿಕ್'
   ],
   indore: [
-    'indore', 'indor', 'इन्दौर', 'इंदौर', 'ఇండోర్', 'ಇಂದೋರ್'
+    'indore', 'indor', 'इन्दौर', 'इंदौर', 'ఇందోర్', 'ಇಂದೋರ್'
   ],
   azadpur: [
     'azadpur', 'azad pur', 'delhi', 'dilli', 'आजादपुर', 'आज़ादपुर', 'दिल्ली', 'ఆజాద్‌పూర్', 'ದೆಹಲಿ'
@@ -95,8 +95,19 @@ const INTENT_SYNONYMS = {
   market_catalog: [
     'kya bik raha', 'sabziyan', 'sabji', 'sabzi', 'vegetables', 'catalog', 'list',
     'all crops', 'all vegetables', 'market mein kya', 'mandi mein kya', 'market list',
+    'monday rate', 'monday rates', 'mandi rate', 'mandi rates',
+    'today monday rate', 'todays monday rate', "today's monday rate",
+    'today mandi rate', 'todays mandi rate', "today's mandi rate",
+    'today rate', 'today rates', 'todays rate', "today's rate",
+    'today price', 'today prices', "today's price",
+    'commodity rate', 'commodity rates', 'commodity price', 'commodity prices',
+    'market bhav', 'mandi bhav', 'aaj ka bhav', 'aaj ke bhav', 'aaj ka rate', 'aaj ke rate',
+    'bhav kya hai', 'rate kya hai', 'daam kya hai', 'rates', 'rate', 'bhav', 'bhaav',
+    'price', 'prices', 'daam', 'keemat',
     'सब्जियां', 'सब्जी', 'क्या बिक रहा', 'मार्केट लिस्ट', 'भाज्या', 'काय विकले',
-    'తరకారಿಗಳು', 'ಏನು ಮಾರಾಟ', 'అన్ని కూరగాయలు', 'మార్కెట్లో ఏముంది', 'కూరగాయలు'
+    'मंडी भाव', 'आज का भाव', 'आज के भाव', 'आज का रेट', 'भाव क्या है', 'दाम क्या है', 'रेट क्या है',
+    'तरకారಿಗಳು', 'ಏನು ಮಾರಾಟ', 'అన్ని కూరగాయలు', 'మార్కెట్లో ఏముంది', 'కూరగాయలు',
+    'ధరలు ఎంత', 'ఈరోజు ధరలు', 'మార్కెట్ ధరలు'
   ],
   // Monthly price trend / 30-day historical analysis
   monthly_trend: [
@@ -106,13 +117,15 @@ const INTENT_SYNONYMS = {
   ],
   // Standard single crop daily rate
   mandi_rate: [
-    'rate', 'bhav', 'bhaav', 'price', 'daam', 'dam', 'kimat', 'keemat', 'dar',
-    'भाव', 'दर', 'दाम', 'कीमत', 'रेट', 'ధర', 'ధరలు', 'రేటు', 'ಬೆಲೆ', 'ದರ'
+    'rate', 'bhav', 'bhaav', 'price', 'prices', 'daam', 'dam', 'kimat', 'keemat', 'dar',
+    'monday rate', 'mandi rate', 'monday rates', 'mandi rates',
+    'भाव', 'दर', 'दाम', 'कीमत', 'रेट', 'ధర', 'ధరలు', 'రేటు', 'బెಲೆ', 'ದರ'
   ],
   // Weather forecast
   weather: [
-    'weather', 'baarish', 'barish', 'barsaat', 'rain', 'mausam', 'mosam', 'paus', 'havaman',
+    'weather', 'baarish', 'barish', 'barsaat', 'rain', 'raining', 'mausam', 'mosam', 'paus', 'havaman',
     'varsham', 'vaatavaranam', 'megh', 'badal', 'male', 'havamana',
+    'today weather', 'todays weather', "today's weather", 'weather forecast',
     'बारिश', 'मौसम', 'बरसात', 'पाऊस', 'हवामान', 'వర్షం', 'వాతావరణం', 'ಹವಾಮಾನ', 'ಮಳೆ'
   ]
 };
@@ -143,16 +156,7 @@ export function parseTranscript(rawTranscript = '', rawConfidence = 0.90, contex
   const isAffirmative = YES_WORDS.some(w => normalized.includes(w));
   const isNegative = NO_WORDS.some(w => normalized.includes(w));
 
-  // 2. Intent Detection
-  let detectedIntent = contextSlots.intent || null;
-  for (const [intent, synonyms] of Object.entries(INTENT_SYNONYMS)) {
-    if (synonyms.some(s => normalized.includes(s))) {
-      detectedIntent = intent;
-      break;
-    }
-  }
-
-  // 3. Slot Extraction: Crop
+  // 2. Slot Extraction: Crop
   let detectedCrop = contextSlots.crop || null;
   for (const [cropKey, synonyms] of Object.entries(CROP_SYNONYMS)) {
     if (synonyms.some(s => normalized.includes(s))) {
@@ -161,7 +165,7 @@ export function parseTranscript(rawTranscript = '', rawConfidence = 0.90, contex
     }
   }
 
-  // 4. Slot Extraction: Mandi / City
+  // 3. Slot Extraction: Mandi / City
   let detectedMandi = contextSlots.mandi || null;
   for (const [mandiKey, synonyms] of Object.entries(MANDI_SYNONYMS)) {
     if (synonyms.some(s => normalized.includes(s))) {
@@ -179,6 +183,52 @@ export function parseTranscript(rawTranscript = '', rawConfidence = 0.90, contex
     }
   }
 
+  // 4. Intent Detection: Smart Context Hierarchy
+  let detectedIntent = contextSlots.intent || null;
+
+  // Check Weather first if weather keywords are present
+  if (INTENT_SYNONYMS.weather.some(s => normalized.includes(s))) {
+    detectedIntent = 'weather';
+  } 
+  // Check Monthly Trend if monthly keywords are present
+  else if (INTENT_SYNONYMS.monthly_trend.some(s => normalized.includes(s))) {
+    detectedIntent = 'monthly_trend';
+  }
+  // Check Market Catalog (General Mandi Rates / What is selling / "Monday rate")
+  else if (
+    INTENT_SYNONYMS.market_catalog.some(s => normalized.includes(s)) ||
+    normalized.includes('monday rate') ||
+    normalized.includes('mandi rate') ||
+    normalized.includes('today rate') ||
+    normalized.includes('market rate')
+  ) {
+    // If a specific crop was also named (e.g. "tomato monday rate"), route to single crop rate
+    if (detectedCrop) {
+      detectedIntent = 'mandi_rate';
+    } else {
+      detectedIntent = 'market_catalog';
+    }
+  }
+  // If a specific crop is named without explicit intent words (e.g. "Tomato", "Aloo ka bhav")
+  else if (detectedCrop) {
+    detectedIntent = 'mandi_rate';
+  }
+  // If rate words are present without any crop named (e.g. "rates", "bhav", "price")
+  else if (INTENT_SYNONYMS.mandi_rate.some(s => normalized.includes(s))) {
+    detectedIntent = 'market_catalog';
+  }
+  // Fallback: If user asks anything else with "aaj" or "today" or "mandi" or "monday"
+  else if (
+    normalized.includes('today') ||
+    normalized.includes('aaj') ||
+    normalized.includes('mandi') ||
+    normalized.includes('monday') ||
+    normalized.includes('bhav') ||
+    normalized.includes('rate')
+  ) {
+    detectedIntent = 'market_catalog';
+  }
+
   // 5. Slot Extraction: Timeframe
   let timeframe = 'today';
   if (normalized.includes('kal') || normalized.includes('tomorrow') || normalized.includes('రేపు') || normalized.includes('ನಾಳೆ')) {
@@ -187,17 +237,6 @@ export function parseTranscript(rawTranscript = '', rawConfidence = 0.90, contex
     timeframe = '2_days';
   } else if (normalized.includes('mahine') || normalized.includes('monthly') || normalized.includes('30 din') || normalized.includes('trend')) {
     timeframe = 'monthly';
-  }
-
-  // If farmer asked "what is selling in my mandi"
-  if (INTENT_SYNONYMS.market_catalog.some(s => normalized.includes(s))) {
-    detectedIntent = 'market_catalog';
-  } else if (INTENT_SYNONYMS.monthly_trend.some(s => normalized.includes(s))) {
-    detectedIntent = 'monthly_trend';
-  } else if (!detectedIntent && detectedCrop) {
-    detectedIntent = 'mandi_rate';
-  } else if (INTENT_SYNONYMS.weather.some(s => normalized.includes(s))) {
-    detectedIntent = 'weather';
   }
 
   // 6. Phonetic Ambiguity Detection
@@ -227,6 +266,11 @@ export function parseTranscript(rawTranscript = '', rawConfidence = 0.90, contex
   const isMandiMissingLocation = Boolean(detectedIntent === 'mandi_rate' && detectedCrop && !detectedMandi);
   const isWeatherQuery = Boolean(detectedIntent === 'weather');
 
+  // ONLY mark low confidence if the transcript is essentially empty or 1-2 characters
+  // If the user spoke real recognizable words, NEVER discard it as acoustic noise!
+  const hasMeaningfulText = normalized.length >= 3;
+  const isLowConfidence = !hasMeaningfulText || (rawConfidence < 0.35 && normalized.length < 5);
+
   return {
     rawTranscript,
     normalized,
@@ -249,7 +293,7 @@ export function parseTranscript(rawTranscript = '', rawConfidence = 0.90, contex
       ambiguityAlternate,
       isAffirmative,
       isNegative,
-      isLowConfidence: rawConfidence < 0.40,
+      isLowConfidence,
       isAmbiguousConfidence: rawConfidence >= 0.40 && rawConfidence < 0.70,
     }
   };
