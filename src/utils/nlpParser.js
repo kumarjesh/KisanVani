@@ -1,72 +1,125 @@
 /**
  * nlpParser.js - Agricultural NLP Code-Switching & Dialect Normalization Engine
- * Handles code-switching (Romanized Hindi/Marathi/Telugu/Punjabi and regional scripts),
- * intent classification, slot extraction, phonetic ambiguity resolution, and confidence scoring.
+ * Supports City-Specific APMCs (Karnataka, Maharashtra, MP, etc.),
+ * Vegetable Catalogs, 30-Day Monthly Trends, and Multilingual Synonyms.
  */
+
+import { mandiService } from '../services/mandiService.js';
 
 // Normalized synonym maps
 const CROP_SYNONYMS = {
-  onion: [
-    'onion', 'pyaz', 'pyaaz', 'piaz', 'kanda', 'kaanda', 'ulli', 'ullipaya', 'erragadda',
-    'प्याज', 'कांदा', 'कांदे', 'ఉల్లిపాయ', 'ఎర్రగడ్డ', 'ਪਿਆਜ਼', 'గడ్డ'
-  ],
   tomato: [
     'tomato', 'tamatar', 'tamaatar', 'tamata', 'tometo',
-    'टमाटर', 'टोमॅटो', 'టమాటా', 'టమాట', 'ਟਮਾਟਰ'
+    'टमाटर', 'टोमॅटो', 'టమాటా', 'టమాట', 'ಟೊಮೆಟೊ', 'ಟೊಮೇಟೊ'
+  ],
+  onion: [
+    'onion', 'pyaz', 'pyaaz', 'piaz', 'kanda', 'kaanda', 'ulli', 'ullipaya', 'erragadda', 'eerulli',
+    'प्याज', 'कांदा', 'कांदे', 'ఉల్లిపాయ', 'ఎర్రగడ్డ', 'ಈರುಳ್ಳಿ', 'గడ్డ'
+  ],
+  potato: [
+    'potato', 'aloo', 'alu', 'aaloo', 'batata', 'bataata', 'bangaladumpa', 'uralagadda', 'aalugadde',
+    'आलू', 'आलु', 'बटाटा', 'बटाटे', 'బంగాళాదుంప', 'బంగాళదుంప', 'ಆಲೂಗಡ್ಡೆ'
+  ],
+  chilli: [
+    'chilli', 'chili', 'mirchi', 'mirch', 'hari mirch', 'menasinakayi', 'pacchimirchi', 'byadgi',
+    'मिर्च', 'हरी मिर्च', 'मिरची', 'हिरवी मिरची', 'పచ్చిమిర్చి', 'మిరపకాయ', 'ಹಸಿರು ಮೆಣಸಿನಕಾಯಿ', 'ಮೆಣಸಿನಕಾಯಿ'
+  ],
+  capsicum: [
+    'capsicum', 'shimla mirch', 'dhobli', 'dhobali', 'dodda menasinakayi', 'bell pepper',
+    'शिमला मिर्च', 'ढोबळी मिरची', 'క్యాప్సికమ్', 'దొండకాయ', 'ದೊಡ್ಡ ಮೆಣಸಿನಕಾಯಿ', 'ಕ್ಯಾಪ್ಸಿಕಂ'
+  ],
+  beans: [
+    'beans', 'french beans', 'fali', 'farasbi', 'hurulikal', 'hurulikayi', 'ring beans',
+    'बीन्स', 'फली', 'फरसबी', 'బీన్స్', 'చిక్కుడుకాయ', 'ಹುರುಳಿಕಾಯಿ'
+  ],
+  cabbage: [
+    'cabbage', 'patta gobhi', 'kobi', 'kosu', 'yale kosu',
+    'पत्ता गोभी', 'कोबी', 'క్యాబేజీ', 'ఎలెకోసు', 'ಎಲೆಕೋಸು'
+  ],
+  carrot: [
+    'carrot', 'gajar', 'gajjari',
+    'गाजर', 'క్యారెట్', 'ಕ್ಯಾರೆಟ್', 'ಗಜ್ಜರಿ'
+  ],
+  brinjal: [
+    'brinjal', 'baingan', 'vange', 'vankaya', 'badanekayi', 'eggplant',
+    'बैंगन', 'वांगे', 'వంకాయ', 'ಬದನೆಕಾಯಿ'
   ],
   wheat: [
-    'wheat', 'gehu', 'gehun', 'genhu', 'kanak', 'gahu', 'gahun', 'godhumalu', 'godhuma',
-    'गेहूं', 'गेहू', 'गहू', 'गोధుమలు', 'గోధుమ', 'ਕਣਕ'
+    'wheat', 'gehu', 'gehun', 'genhu', 'kanak', 'gahu', 'gahun', 'godhumalu', 'godhuma', 'godhi',
+    'गेहूं', 'गेहू', 'गहू', 'गोధుమలు', 'గోధుమ', 'ಗೋಧಿ'
   ],
   soybean: [
     'soybean', 'soyabean', 'soya', 'soyabin', 'soya bean',
-    'सोयाबीन', 'सोया', 'సోయాబీన్', 'ਸੋਇਆਬੀਨ'
-  ],
-  potato: [
-    'potato', 'aloo', 'alu', 'aaloo', 'batata', 'bataata', 'bangaladumpa', 'uralagadda',
-    'आलू', 'आलु', 'बटाटा', 'बटाटे', 'బంగాళాదుంప', 'బంగాళదుంప', 'ਆਲੂ'
+    'सोयाबीन', 'सोया', 'సోయాబీన్', 'ಸೋಯಾಬೀನ್'
   ]
 };
 
 const MANDI_SYNONYMS = {
+  // Karnataka APMCs
+  kolar: [
+    'kolar', 'kolara', 'कोलार', 'ಕೋಲಾರ', 'కోలార్'
+  ],
+  bengaluru: [
+    'bengaluru', 'bangalore', 'yeshwanthpur', 'बेंगलुरु', 'यशवंतपुर', 'ಬೆಂಗಳೂರು', 'ಯಶವಂತಪುರ', 'బెంగళూరు'
+  ],
+  hubballi: [
+    'hubballi', 'hubli', 'हुबली', 'हुबळी', 'ಹುಬ್ಬಳ್ಳಿ', 'హుబ్బళ్ళి'
+  ],
+  belagavi: [
+    'belagavi', 'belgaum', 'बेलगावी', 'बेळगाव', 'ಬೆಳಗಾವಿ', 'బెలగావి'
+  ],
+  mysuru: [
+    'mysuru', 'mysore', 'bandipalya', 'मैसूर', 'म्हैसूर', 'ಮೈಸೂರು', 'మైసూరు'
+  ],
+
+  // Other Major Mandis
   nashik: [
-    'nashik', 'nasik', 'naasik', 'नाशिक', 'नासिक', 'నాసిక్', 'ਨਾਸਿਕ'
+    'nashik', 'nasik', 'naasik', 'lasalgaon', 'नाशिक', 'नासिक', 'लासलगांव', 'నాసిక్', 'ನಾಸಿಕ್'
   ],
   indore: [
-    'indore', 'indor', 'इन्दौर', 'इंदौर', 'ఇండోర్', 'ਇੰਦੌਰ'
+    'indore', 'indor', 'इन्दौर', 'इंदौर', 'ఇండోర్', 'ಇಂದೋರ್'
   ],
   azadpur: [
-    'azadpur', 'azad pur', 'delhi', 'dilli', 'आजादपुर', 'आज़ादपुर', 'दिल्ली', 'ఆజాద్‌పూర్', 'ਦਿੱਲੀ'
+    'azadpur', 'azad pur', 'delhi', 'dilli', 'आजादपुर', 'आज़ादपुर', 'दिल्ली', 'ఆజాద్‌పూర్', 'ದೆಹಲಿ'
   ],
   pune: [
-    'pune', 'poona', 'पुणे', 'పూణే', 'పునె', 'ਪੁਣੇ'
+    'pune', 'poona', 'gultekdi', 'पुणे', 'పూణే', 'ಪುಣೆ'
   ],
   karnal: [
-    'karnal', 'karnaal', 'करनाल', 'కర్నాల్', 'ਕਰਨਾਲ'
+    'karnal', 'karnaal', 'करनाल', 'కర్నాల్', 'ಕರ್ನಾಲ್'
   ]
 };
 
 const INTENT_SYNONYMS = {
+  // What is selling in the market today (Catalog of all vegetables in the local mandi)
+  market_catalog: [
+    'kya bik raha', 'sabziyan', 'sabji', 'sabzi', 'vegetables', 'catalog', 'list',
+    'all crops', 'all vegetables', 'market mein kya', 'mandi mein kya', 'market list',
+    'सब्जियां', 'सब्जी', 'क्या बिक रहा', 'मार्केट लिस्ट', 'भाज्या', 'काय विकले',
+    'తరకారಿಗಳು', 'ಏನು ಮಾರಾಟ', 'అన్ని కూరగాయలు', 'మార్కెట్లో ఏముంది', 'కూరగాయలు'
+  ],
+  // Monthly price trend / 30-day historical analysis
+  monthly_trend: [
+    'mahine', 'mahina', 'pichle mahine', 'monthly', 'month', '30 din', '30 days',
+    'trend', 'history', 'average', 'ausat', 'pichhle 30 din',
+    'महीने का भाव', 'मंथली', 'ट्रेंड', '३० दिवस', 'सरासरी', 'నెలవారీ', 'గత నెల', 'తిಂಗಳ ಬೆಲೆ'
+  ],
+  // Standard single crop daily rate
   mandi_rate: [
     'rate', 'bhav', 'bhaav', 'price', 'daam', 'dam', 'kimat', 'keemat', 'dar',
-    'भाव', 'दर', 'दाम', 'कीमत', 'रेट', 'ధర', 'ధరలు', 'రేటు', 'ਭਾਅ', 'ਰੇਟ'
+    'भाव', 'दर', 'दाम', 'कीमत', 'रेट', 'ధర', 'ధరలు', 'రేటు', 'ಬೆಲೆ', 'ದರ'
   ],
+  // Weather forecast
   weather: [
     'weather', 'baarish', 'barish', 'barsaat', 'rain', 'mausam', 'mosam', 'paus', 'havaman',
-    'varsham', 'vaatavaranam', 'megh', 'badal',
-    'बारिश', 'मौसम', 'बरसात', 'पाऊस', 'हवामान', 'వర్షం', 'వాతావరణం', 'ਬਾਰਿਸ਼', 'ਮੌਸਮ'
+    'varsham', 'vaatavaranam', 'megh', 'badal', 'male', 'havamana',
+    'बारिश', 'मौसम', 'बरसात', 'पाऊस', 'हवामान', 'వర్షం', 'వాతావరణం', 'ಹವಾಮಾನ', 'ಮಳೆ'
   ]
 };
 
 // Words that indicate affirmation (for ambiguity resolution)
-const YES_WORDS = ['haan', 'ha', 'sahi', 'barobar', 'ho', 'avunu', 'yes', 'yep', 'thik', 'bilkul', 'हाँ', 'हो', 'అవును'];
-const NO_WORDS = ['nahi', 'na', 'nako', 'vaddu', 'kaadhu', 'no', 'nope', 'galat', 'नाही', 'नहीं', 'వద్దు', 'కాదు'];
-
-// Phonetic confusion candidates
-const PHONETIC_PAIRS = {
-  potato: ['Aadu', 'Adrak', 'Arbi'],
-  onion: ['Khanda', 'Karela'],
-};
+const YES_WORDS = ['haan', 'ha', 'sahi', 'barobar', 'ho', 'avunu', 'yes', 'yep', 'thik', 'bilkul', 'हाँ', 'हो', 'అవును', 'ಹೌದು'];
+const NO_WORDS = ['nahi', 'na', 'nako', 'vaddu', 'kaadhu', 'no', 'nope', 'galat', 'नाही', 'नहीं', 'వద్దు', 'కాదు', 'ಬೇಡ', 'ಇಲ್ಲ'];
 
 /**
  * Normalizes text by removing punctuation, extra spaces, and lowercasing
@@ -81,16 +134,12 @@ export function normalizeText(text = '') {
 
 /**
  * Parses user speech transcript, detects intent, extracts entities, and scores confidence.
- * @param {string} rawTranscript - The raw speech recognition transcript
- * @param {number} [rawConfidence=0.90] - Recognition confidence (0.0 to 1.0)
- * @param {object} [contextSlots={}] - Previously collected slots (e.g. from SLOT_PROMPT)
- * @returns {object} Parsed NLU result
+ * Defaults Mandi to the farmer's preferred city mandi if not explicitly stated!
  */
 export function parseTranscript(rawTranscript = '', rawConfidence = 0.90, contextSlots = {}) {
   const normalized = normalizeText(rawTranscript);
-  const words = normalized.split(' ');
 
-  // 1. Check for quick affirmative / negative answers (e.g. when confirming ambiguity)
+  // 1. Check for quick affirmative / negative answers
   const isAffirmative = YES_WORDS.some(w => normalized.includes(w));
   const isNegative = NO_WORDS.some(w => normalized.includes(w));
 
@@ -112,7 +161,7 @@ export function parseTranscript(rawTranscript = '', rawConfidence = 0.90, contex
     }
   }
 
-  // 4. Slot Extraction: Mandi / Location
+  // 4. Slot Extraction: Mandi / City
   let detectedMandi = contextSlots.mandi || null;
   for (const [mandiKey, synonyms] of Object.entries(MANDI_SYNONYMS)) {
     if (synonyms.some(s => normalized.includes(s))) {
@@ -121,28 +170,37 @@ export function parseTranscript(rawTranscript = '', rawConfidence = 0.90, contex
     }
   }
 
+  // Default to farmer's preferred city mandi if not explicitly stated
+  if (!detectedMandi) {
+    try {
+      detectedMandi = mandiService.getPreferredMandi();
+    } catch (e) {
+      detectedMandi = 'kolar';
+    }
+  }
+
   // 5. Slot Extraction: Timeframe
   let timeframe = 'today';
-  if (normalized.includes('kal') || normalized.includes('tomorrow') || normalized.includes('రేపు')) {
+  if (normalized.includes('kal') || normalized.includes('tomorrow') || normalized.includes('రేపు') || normalized.includes('ನಾಳೆ')) {
     timeframe = 'tomorrow';
   } else if (normalized.includes('agle do din') || normalized.includes('next 2 days') || normalized.includes('2 days') || normalized.includes('రెండు రోజులు')) {
     timeframe = '2_days';
-  } else if (normalized.includes('parso') || normalized.includes('day after')) {
-    timeframe = 'day_after';
+  } else if (normalized.includes('mahine') || normalized.includes('monthly') || normalized.includes('30 din') || normalized.includes('trend')) {
+    timeframe = 'monthly';
   }
 
-  // If intent was not explicitly stated but crop is mentioned, default intent to mandi_rate
-  if (!detectedIntent && detectedCrop) {
+  // If farmer asked "what is selling in my mandi"
+  if (INTENT_SYNONYMS.market_catalog.some(s => normalized.includes(s))) {
+    detectedIntent = 'market_catalog';
+  } else if (INTENT_SYNONYMS.monthly_trend.some(s => normalized.includes(s))) {
+    detectedIntent = 'monthly_trend';
+  } else if (!detectedIntent && detectedCrop) {
     detectedIntent = 'mandi_rate';
-  }
-
-  // If user asked about weather words, ensure intent is weather
-  if (INTENT_SYNONYMS.weather.some(s => normalized.includes(s))) {
+  } else if (INTENT_SYNONYMS.weather.some(s => normalized.includes(s))) {
     detectedIntent = 'weather';
   }
 
   // 6. Phonetic Ambiguity Detection
-  // e.g., if raw transcript has "aadu" or confidence is in 0.40 - 0.70 range with potato/onion sounds
   let isPhoneticallyAmbiguous = false;
   let ambiguityCandidate = null;
   let ambiguityAlternate = null;
@@ -162,7 +220,9 @@ export function parseTranscript(rawTranscript = '', rawConfidence = 0.90, contex
     ambiguityAlternate = 'Karela (Bitter Gourd)';
   }
 
-  // 7. Check if Mandi query is complete or missing slots
+  // 7. Boolean evaluation flags
+  const isMarketCatalogQuery = Boolean(detectedIntent === 'market_catalog');
+  const isMonthlyTrendQuery = Boolean(detectedIntent === 'monthly_trend');
   const isMandiComplete = Boolean(detectedIntent === 'mandi_rate' && detectedCrop && detectedMandi);
   const isMandiMissingLocation = Boolean(detectedIntent === 'mandi_rate' && detectedCrop && !detectedMandi);
   const isWeatherQuery = Boolean(detectedIntent === 'weather');
@@ -175,10 +235,12 @@ export function parseTranscript(rawTranscript = '', rawConfidence = 0.90, contex
     slots: {
       crop: detectedCrop,
       mandi: detectedMandi,
-      location: detectedMandi || 'nashik', // Default village location
+      location: detectedMandi,
       timeframe,
     },
     flags: {
+      isMarketCatalogQuery,
+      isMonthlyTrendQuery,
       isMandiComplete,
       isMandiMissingLocation,
       isWeatherQuery,

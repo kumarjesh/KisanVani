@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import HeaderLanguagePill from './components/HeaderLanguagePill';
+import CityMandiSelector from './components/CityMandiSelector';
 import MicController from './components/MicController';
 import ResultCard from './components/ResultCard';
 import { NoiseRetryView, AmbiguousConfirmView, VisualGridView } from './components/FallbackViews';
@@ -21,6 +22,8 @@ export default function App() {
   const {
     currentState,
     language,
+    selectedMandi,
+    changeMandi,
     activeSlots,
     activeResult,
     ambiguityData,
@@ -44,11 +47,14 @@ export default function App() {
   const currentScripts = LOCALIZED_SCRIPTS[language] || LOCALIZED_SCRIPTS.hi;
 
   // Evaluator Simulator Trigger
-  const handleSimulate = (utteranceText, confidence, forceFailures, targetLang) => {
+  const handleSimulate = (utteranceText, confidence, forceFailures, targetLang, targetMandi) => {
     unlockAudio();
     const effectiveLang = targetLang || language;
     if (targetLang && targetLang !== language) {
       changeLanguage(targetLang);
+    }
+    if (targetMandi && targetMandi !== selectedMandi) {
+      changeMandi(targetMandi);
     }
 
     if (forceFailures && forceFailures >= 2) {
@@ -86,6 +92,13 @@ export default function App() {
         <HeaderLanguagePill
           currentLang={language}
           onSelectLang={changeLanguage}
+        />
+
+        {/* City / Local APMC Mandi Selector Pill */}
+        <CityMandiSelector
+          currentMandiId={selectedMandi}
+          onSelectMandi={changeMandi}
+          language={language}
         />
 
         {/* Middle Section: Dynamic Content Based on Finite State Machine */}
@@ -126,7 +139,7 @@ export default function App() {
                 language={language}
               />
 
-              {/* Result Summary Card (Mandi Price or Weather Alert) */}
+              {/* Result Summary Card (Mandi Price, Vegetable Catalog, Monthly Trend, or Weather) */}
               <ResultCard
                 result={activeResult}
                 language={language}
@@ -162,7 +175,7 @@ export default function App() {
                 ? '🌾 किसानवाणी • ग्रामीण भारतासाठी आवाज-आधारित शेती सहाय्यक' 
                 : language === 'te' 
                 ? '🌾 కిసాన్‌వాణి • గ్రామీణ రైతుల కోసం వాయిస్ ఆధారిత వ్యవసాయ సహాయకుడు' 
-                : '🌾 किसानवाणी • ग्रामीण भारत के लिए आवाज़-आधारित सहायक'}
+                : '🌾 किसानवाणी • सिर्फ आपके शहर की स्थानीय मंडी का भाव'}
             </span>
           </div>
         </footer>

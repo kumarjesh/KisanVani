@@ -1,10 +1,10 @@
 import React, { useState } from 'react';
-import { X, Sparkles, ArrowRight } from 'lucide-react';
+import { X, Sparkles, ArrowRight, Layers, Calendar } from 'lucide-react';
 
 /**
  * DemoSimulatorModal - Evaluator-friendly drawer / chips to trigger every flow
  * without needing a microphone or regional accent.
- * Now includes regional language test chips for Hindi (हिंदी), Marathi (मराठी), and Telugu (తెలుగు).
+ * Includes local city vegetable catalog and 30-day monthly trend simulation.
  */
 export default function DemoSimulatorModal({
   isOpen,
@@ -18,7 +18,33 @@ export default function DemoSimulatorModal({
   if (!isOpen) return null;
 
   const scenarios = [
-    // Standard prompt scenarios
+    // 1. City Market Vegetable Catalog (NEW)
+    {
+      id: 'city_market_catalog',
+      lang: 'hi',
+      langBadge: 'Mandi Catalog',
+      badge: 'City Market: All Vegetables Today',
+      badgeColor: 'bg-emerald-100 text-emerald-950 border-emerald-600',
+      utterance: 'Aaj hamare Kolar mandi mein kaun kaun si sabziyan bik rahi hain?',
+      meaning: 'Lists all vegetables currently trading in Kolar APMC with prices',
+      confidence: 0.96,
+      targetMandi: 'kolar',
+      desc: 'Triggers full local vegetable catalog: Tomato, Capsicum, Green Chilli, Beans, Onion, Potato.',
+    },
+    // 2. 30-Day Monthly Trend (NEW)
+    {
+      id: 'monthly_price_trend',
+      lang: 'hi',
+      langBadge: 'Monthly Trend',
+      badge: 'Prices Per Month: 30-Day Trend',
+      badgeColor: 'bg-indigo-100 text-indigo-950 border-indigo-600',
+      utterance: 'Tamatar ka pichle 30 din ka bhav kaisa raha?',
+      meaning: 'Monthly historical price analysis for Tomato',
+      confidence: 0.95,
+      targetMandi: 'kolar',
+      desc: 'Compares today (₹1,800) vs 30-day monthly avg (₹1,450). Advises: +₹350 above average.',
+    },
+    // 3. Complete Mandi Query (Code-switched)
     {
       id: 'mandi_complete_hi',
       lang: 'hi',
@@ -28,8 +54,10 @@ export default function DemoSimulatorModal({
       utterance: 'Aaj Nashik mandi mein kanda ka rate kya hai?',
       meaning: 'Nashik Onion price query (Code-switched "kanda" synonym)',
       confidence: 0.94,
+      targetMandi: 'nashik',
       desc: 'Matches ₹2,100 modal, ₹2,450 high, +₹100 trend. Speaks Hindi aloud.',
     },
+    // 4. Marathi Mandi Query
     {
       id: 'mandi_complete_mr',
       lang: 'mr',
@@ -39,8 +67,10 @@ export default function DemoSimulatorModal({
       utterance: 'आज नाशिक बाजारपेठेत कांद्याचा भाव काय आहे?',
       meaning: 'Nashik Onion price query in pure Marathi script',
       confidence: 0.95,
+      targetMandi: 'nashik',
       desc: 'मराठी आवाज: "आज नाशिक बाजारपेठेत कांद्याचा सरासरी भाव २,१०० रुपये..."',
     },
+    // 5. Telugu Mandi Query
     {
       id: 'mandi_complete_te',
       lang: 'te',
@@ -50,8 +80,10 @@ export default function DemoSimulatorModal({
       utterance: 'ఈరోజు నాసిక్ మార్కెట్‌లో ఉల్లిపాయ ధర ఎంత?',
       meaning: 'Nashik Onion price query in pure Telugu script',
       confidence: 0.96,
+      targetMandi: 'nashik',
       desc: 'తెలుగు స్వరం: "ఈరోజు నాసిక్ మార్కెట్‌లో ఉల్లిపాయ సగటు ధర క్వింటాలుకు 2,100 రూపాయలు..."',
     },
+    // 6. Incomplete Mandi Slot Filling
     {
       id: 'mandi_incomplete',
       lang: 'hi',
@@ -65,6 +97,7 @@ export default function DemoSimulatorModal({
       hasQuickReply: true,
       quickReplySlot: 'Indore',
     },
+    // 7. Weather Alert & Crossed-Out Sprayer
     {
       id: 'weather_alert_hi',
       lang: 'hi',
@@ -76,28 +109,7 @@ export default function DemoSimulatorModal({
       confidence: 0.95,
       desc: 'Returns 29°C, 80% Rain, CROSSED-OUT pesticide sprayer warning.',
     },
-    {
-      id: 'weather_alert_mr',
-      lang: 'mr',
-      langBadge: 'मराठी हवामान',
-      badge: 'मराठी हवामान व फवारणी इशारा',
-      badgeColor: 'bg-blue-100 text-blue-950 border-blue-600',
-      utterance: 'पुढील दोन दिवस माझ्या गावात पाऊस पडेल का?',
-      meaning: 'Marathi weather forecast & spray alert query',
-      confidence: 0.94,
-      desc: 'दुपारी मुसळधार पाऊस (८०%) आणि औषध फवारणी करू नका इशारा.',
-    },
-    {
-      id: 'weather_alert_te',
-      lang: 'te',
-      langBadge: 'తెలుగు వాతావరణం',
-      badge: 'తెలుగు వాతావరణ హెచ్చరిక',
-      badgeColor: 'bg-teal-100 text-teal-950 border-teal-600',
-      utterance: 'రాబోయే రెండు రోజుల్లో మా ఊరిలో వర్షం పడుతుందా?',
-      meaning: 'Telugu weather forecast & spray alert query',
-      confidence: 0.95,
-      desc: 'భారీ వర్షం (80%) మరియు మందులు పిచికారీ చేయవద్దు హెచ్చరిక.',
-    },
+    // 8. Noisy Outdoor Field
     {
       id: 'noisy_field',
       lang: 'hi',
@@ -109,6 +121,7 @@ export default function DemoSimulatorModal({
       confidence: 0.28,
       desc: 'Triggers "Hold phone closer" screen and auto-retries listening once.',
     },
+    // 9. Phonetic Ambiguity (Aloo vs Aadu)
     {
       id: 'ambiguous_phonetic',
       lang: 'hi',
@@ -120,6 +133,7 @@ export default function DemoSimulatorModal({
       confidence: 0.56,
       desc: 'Triggers 2-Card ambiguous confirmation screen with vocal "Haan/Nahi".',
     },
+    // 10. 2x Failures -> Visual Grid
     {
       id: 'consecutive_failures',
       lang: 'hi',
@@ -154,7 +168,7 @@ export default function DemoSimulatorModal({
                 डेमो सिमुलेटर (Utterance Simulator)
               </h3>
               <p className="text-xs text-green-100 font-semibold">
-                हिंदी, मराठी व तेलुगू भाषेतील सर्व प्रवाह टेस्ट करा
+                मंडी की सभी सब्जियां, मासिक ट्रेंड व क्षेत्रीय भाषाएं टेस्ट करें
               </p>
             </div>
           </div>
@@ -227,11 +241,10 @@ export default function DemoSimulatorModal({
                 <button
                   onClick={() => {
                     onClose();
-                    // Automatically switch language if scenario is in another language
                     if (onChangeLanguage && sc.lang && sc.lang !== currentLanguage) {
                       onChangeLanguage(sc.lang);
                     }
-                    onSimulateUtterance(sc.utterance, sc.confidence, sc.forceFailures, sc.lang);
+                    onSimulateUtterance(sc.utterance, sc.confidence, sc.forceFailures, sc.lang, sc.targetMandi);
                   }}
                   className="flex-1 min-h-[46px] py-2 px-3 bg-agri hover:bg-agri-light active:scale-95 text-white font-black text-sm rounded-xl border-2 border-gray-900 shadow flex items-center justify-center space-x-1.5 transition-transform"
                 >
@@ -239,14 +252,13 @@ export default function DemoSimulatorModal({
                   <ArrowRight className="w-4 h-4" />
                 </button>
 
-                {/* Quick Reply for Incomplete Slot */}
                 {sc.hasQuickReply && (
                   <button
                     onClick={() => {
                       onClose();
-                      onSimulateUtterance(sc.utterance, sc.confidence, null, sc.lang);
+                      onSimulateUtterance(sc.utterance, sc.confidence, null, sc.lang, sc.targetMandi);
                       setTimeout(() => {
-                        onSimulateUtterance('Indore', 0.95, null, sc.lang);
+                        onSimulateUtterance('Indore', 0.95, null, sc.lang, 'indore');
                       }, 2500);
                     }}
                     className="min-h-[46px] py-2 px-3 bg-amberGold hover:bg-amberGold-light active:scale-95 text-black font-black text-xs rounded-xl border-2 border-gray-900 shadow transition-transform"
@@ -260,7 +272,7 @@ export default function DemoSimulatorModal({
         </div>
 
         {/* Footer */}
-        <div className="p-3 bg-cream-100 border-t-2 border-gray-300 text-center">
+        <div className="p-3 bg-cream-100 border-t border-gray-300 text-center">
           <p className="text-xs font-bold text-gray-600">
             प्रत्येक टेस्ट चिप सीधे असली NLP पार्सर आणि ०.९x स्पीच इंजिन चालवते.
           </p>

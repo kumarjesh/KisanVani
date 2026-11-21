@@ -1,0 +1,221 @@
+import React, { useState } from 'react';
+import { MapPin, Navigation, Check, ChevronDown, X } from 'lucide-react';
+import { MANDIS } from '../data/mockDatabase';
+import { mandiService } from '../services/mandiService';
+
+/**
+ * CityMandiSelector - High-contrast city & APMC mandi lock
+ * Ensures farmer gets prices ONLY from their city/APMC yard.
+ */
+export default function CityMandiSelector({
+  currentMandiId,
+  onSelectMandi,
+  language = 'hi',
+}) {
+  const [isOpen, setIsOpen] = useState(false);
+  const [gpsStatus, setGpsStatus] = useState('');
+
+  const currentMandi = MANDIS[currentMandiId] || MANDIS.kolar;
+
+  const getLocalizedMandiName = (mandi) => {
+    if (!mandi) return '';
+    if (language === 'mr') return mandi.marathiName || mandi.name;
+    if (language === 'te') return mandi.teluguName || mandi.name;
+    return mandi.hindiName || mandi.name;
+  };
+
+  // Group mandis by State
+  const allMandis = Object.values(MANDIS);
+  const karnatakaMandis = allMandis.filter(m => m.state === 'Karnataka');
+  const otherMandis = allMandis.filter(m => m.state !== 'Karnataka');
+
+  // Handle GPS detection
+  const handleGPSDetect = () => {
+    if (typeof window === 'undefined' || !navigator.geolocation) {
+      setGpsStatus('GPS उपलब्ध नहीं है');
+      return;
+    }
+
+    setGpsStatus('स्थान खोज रहा हूँ...');
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        // e.g., if user is near Karnataka coordinates, pick Kolar/Bengaluru
+        const lat = pos.coords.latitude;
+        if (lat < 16.0) {
+          // Southern India / Karnataka belt
+          onSelectMandi('kolar');
+          setGpsStatus('✅ कोलार एपीएमसी चुना गया');
+        } else {
+          onSelectMandi('nashik');
+          setGpsStatus('✅ नासिक मंडी चुना गया');
+        }
+        setTimeout(() => {
+          setIsOpen(false);
+          setGpsStatus('');
+        }, 1200);
+      },
+      () => {
+        setGpsStatus('GPS अनुमति नहीं मिली');
+        setTimeout(() => setGpsStatus(''), 2000);
+      },
+      { timeout: 8000 }
+    );
+  };
+
+  return (
+    <div className="w-full px-3 mb-2 select-none">
+      {/* City Mandi Pill Header */}
+      <button
+        onClick={() => setIsOpen(true)}
+        aria-label="Change city APMC mandi"
+        className="w-full min-h-[46px] py-1.5 px-3 bg-white border-2 border-agri rounded-2xl shadow-sm flex items-center justify-between active:scale-98 transition-transform hover:bg-cream-100/80"
+      >
+        <div className="flex items-center space-x-2 text-left">
+          <div className="w-7 h-7 rounded-full bg-agri-surface border border-agri flex items-center justify-center text-agri">
+            <MapPin className="w-4 h-4 text-agri" strokeWidth={2.5} />
+          </div>
+          <div>
+            <div className="text-[10px] font-black uppercase text-gray-500 tracking-wider">
+              {language === 'mr' ? 'तुमची निवडलेली बाजारपेठ' : language === 'te' ? 'మీ మార్కెట్ (కేవలం మీ నగరం)' : 'आपकी चुनी हुई मंडी (सिर्फ आपका शहर)'}
+            </div>
+            <div className="text-sm font-black text-gray-950 leading-tight">
+              {getLocalizedMandiName(currentMandi)} • <span className="text-agri text-xs font-bold">{currentMandi.state}</span>
+            </div>
+          </div>
+        </div>
+
+        <div className="flex items-center space-x-1 text-agri font-extrabold text-xs">
+          <span>{language === 'mr' ? 'बदला' : language === 'te' ? 'మార్చండి' : 'बदलें'}</span>
+          <ChevronDown className="w-4 h-4" />
+        </div>
+      </button>
+
+      {/* City Selection Modal / Drawer */}
+      {isOpen && (
+        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/60 backdrop-blur-sm p-2 sm:p-4 animate-in fade-in">
+          <div className="w-full max-w-md bg-[#FFFDF7] border-4 border-gray-900 rounded-3xl shadow-2xl overflow-hidden max-h-[85vh] flex flex-col">
+            
+            {/* Modal Header */}
+            <div className="p-3.5 bg-agri text-white flex items-center justify-between border-b-2 border-gray-900">
+              <div className="flex items-center space-x-2">
+                <MapPin className="w-5 h-5 text-amberGold" />
+                <div>
+                  <h3 className="text-lg font-black leading-tight">
+                    {language === 'mr' ? 'आपली बाजारपेठ निवडा' : language === 'te' ? 'మీ మార్కెట్ ఎంచుకోండి' : 'अपनी मंडी / शहर चुनें'}
+                  </h3>
+                  <p className="text-[11px] text-green-100 font-semibold">
+                    सिर्फ आपके शहर के वास्तविक एपीएमसी भाव दिखाए जाएंगे
+                  </p>
+                </div>
+              </div>
+              <button
+                onClick={() => setIsOpen(false)}
+                className="w-8 h-8 rounded-full bg-white/20 text-white flex items-center justify-center font-bold"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            {/* GPS Auto-Detect Button */}
+            <div className="p-3 border-b border-gray-200 bg-cream-100">
+              <button
+                onClick={handleGPSDetect}
+                className="w-full py-2 px-3 bg-white border-2 border-agri text-agri rounded-xl font-black text-xs flex items-center justify-center space-x-2 shadow-sm active:scale-95"
+              >
+                <Navigation className="w-4 h-4 text-agri animate-spin-slow" />
+                <span>फोन GPS से नजदीकी मंडी खोजें (Auto-Detect GPS)</span>
+              </button>
+              {gpsStatus && (
+                <p className="text-center text-xs font-bold text-amber-900 mt-1">
+                  {gpsStatus}
+                </p>
+              )}
+            </div>
+
+            {/* Mandi List */}
+            <div className="p-3 overflow-y-auto space-y-3">
+              {/* Karnataka APMCs */}
+              <div>
+                <span className="text-xs font-black uppercase text-agri tracking-wider block mb-1.5 px-1">
+                  🌾 कर्नाटक एपीएमसी (Karnataka APMCs):
+                </span>
+                <div className="space-y-1.5">
+                  {karnatakaMandis.map((m) => {
+                    const isSelected = m.id === currentMandiId;
+                    return (
+                      <button
+                        key={m.id}
+                        onClick={() => {
+                          onSelectMandi(m.id);
+                          setIsOpen(false);
+                        }}
+                        className={`w-full p-2.5 rounded-xl border-2 text-left flex items-center justify-between transition-all ${
+                          isSelected
+                            ? 'bg-agri text-white border-agri shadow font-black'
+                            : 'bg-white hover:bg-cream-100 border-gray-300 text-gray-900 font-bold'
+                        }`}
+                      >
+                        <div>
+                          <div className="text-sm font-black">
+                            {getLocalizedMandiName(m)}
+                          </div>
+                          <div className={`text-[11px] ${isSelected ? 'text-green-100' : 'text-gray-500'}`}>
+                            {m.famousFor} • {m.district}
+                          </div>
+                        </div>
+                        {isSelected && <Check className="w-5 h-5 text-white" strokeWidth={3} />}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Other States */}
+              <div className="pt-2 border-t border-gray-200">
+                <span className="text-xs font-black uppercase text-gray-600 tracking-wider block mb-1.5 px-1">
+                  📍 अन्य प्रमुख मंडियां (Other Major Hubs):
+                </span>
+                <div className="space-y-1.5">
+                  {otherMandis.map((m) => {
+                    const isSelected = m.id === currentMandiId;
+                    return (
+                      <button
+                        key={m.id}
+                        onClick={() => {
+                          onSelectMandi(m.id);
+                          setIsOpen(false);
+                        }}
+                        className={`w-full p-2.5 rounded-xl border-2 text-left flex items-center justify-between transition-all ${
+                          isSelected
+                            ? 'bg-agri text-white border-agri shadow font-black'
+                            : 'bg-white hover:bg-cream-100 border-gray-300 text-gray-900 font-bold'
+                        }`}
+                      >
+                        <div>
+                          <div className="text-sm font-black">
+                            {getLocalizedMandiName(m)}
+                          </div>
+                          <div className={`text-[11px] ${isSelected ? 'text-green-100' : 'text-gray-500'}`}>
+                            {m.famousFor} • {m.state}
+                          </div>
+                        </div>
+                        {isSelected && <Check className="w-5 h-5 text-white" strokeWidth={3} />}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+
+            {/* Footer */}
+            <div className="p-3 bg-cream-100 border-t border-gray-300 text-center">
+              <p className="text-[11px] font-bold text-gray-600">
+                आपकी चुनी हुई मंडी सेव रहेगी। कोई भी सवाल पूछने पर इसी शहर के भाव बताए जाएंगे।
+              </p>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

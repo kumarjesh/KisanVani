@@ -1,18 +1,8 @@
 import { useState, useRef, useEffect, useCallback } from 'react';
 import { parseTranscript } from '../utils/nlpParser';
 import { MANDI_PRICES, WEATHER_FORECASTS, LOCALIZED_SCRIPTS, MANDIS, CROPS } from '../data/mockDatabase';
+import { mandiService } from '../services/mandiService.js';
 
-/**
- * Voice States:
- * - IDLE: Awaiting tap to listen / shows initial greeting
- * - LISTENING: User is speaking, mic is active with waveform
- * - SLOT_PROMPT: Asking for missing slot (e.g. missing Mandi location) with 6s timeout
- * - SPEAKING: Delivering mandi or weather response at 0.9x rate
- * - FOLLOW_UP: Post-response continuous query loop ("Kya aap kisi aur fasal...") with 6s timeout
- * - NOISE_RETRY: High background noise (<0.40 conf) hold-phone-closer prompt
- * - AMBIGUOUS_CONFIRM: Medium confidence (0.40-0.70) 2-card confirmation view (Aloo vs Aadu)
- * - VISUAL_GRID: 2 consecutive failures -> 6-button illustrated visual grid
- */
 export const VOICE_STATES = {
   IDLE: 'IDLE',
   LISTENING: 'LISTENING',
@@ -27,17 +17,18 @@ export const VOICE_STATES = {
 export function useKisanStateMachine(voiceEngine, initialLang = 'hi') {
   const [currentState, setCurrentState] = useState(VOICE_STATES.IDLE);
   const [language, setLanguageState] = useState(initialLang); // 'hi' | 'mr' | 'te'
+  const [selectedMandi, setSelectedMandi] = useState(() => mandiService.getPreferredMandi());
   const [consecutiveFailures, setConsecutiveFailures] = useState(0);
 
   // Entities and Result State
   const [activeSlots, setActiveSlots] = useState({
     crop: null,
-    mandi: null,
-    location: 'nashik',
+    mandi: mandiService.getPreferredMandi(),
+    location: mandiService.getPreferredMandi(),
     intent: null,
   });
-  const [activeResult, setActiveResult] = useState(null); // { type: 'mandi' | 'weather', data: object, spokenText: string }
-  const [ambiguityData, setAmbiguityData] = useState(null); // { candidate: string, alternate: string, rawTranscript: string }
+  const [activeResult, setActiveResult] = useState(null);
+  const [ambiguityData, setAmbiguityData] = useState(null);
   const [countdownSeconds, setCountdownSeconds] = useState(6);
   const [isCountdownActive, setIsCountdownActive] = useState(false);
 
@@ -48,6 +39,8 @@ export function useKisanStateMachine(voiceEngine, initialLang = 'hi') {
   stateRef.current = currentState;
   const langRef = useRef(language);
   langRef.current = language;
+  const mandiRef = useRef(selectedMandi);
+  mandiRef.current = selectedMandi;
 
   const {
     isListening,
@@ -97,25 +90,23 @@ export function useKisanStateMachine(voiceEngine, initialLang = 'hi') {
     }, 1000);
   }, [clearAllTimers]);
 
-  // Clean up timers on unmount
   useEffect(() => {
     return () => {
       clearAllTimers();
     };
   }, [clearAllTimers]);
 
-  // Transition helper
   const transitionTo = useCallback((nextState) => {
     console.log(`[KisanStateMachine] ${stateRef.current} -> ${nextState}`);
     setCurrentState(nextState);
   }, []);
 
-  // Format and speak Mandi Price result
-  const deliverMandiResult = useCallback((cropKey, mandiKey, currentLang) => {
-    const key = `${mandiKey}-${cropKey}`;
-    const priceData = MANDI_PRICES[key] || MANDI_PRICES[`nashik-${cropKey}`] || MANDI_PRICES['nashik-onion'];
-    const cropInfo = CROPS[cropKey] || CROPS.onion;
-    const mandiInfo = MANDIS[mandiKey] || MANDIS.nashik;
+  // 1. Format and speak Single Mandi Price result
+  const deliverMandiResult = useCallback((cropKey, mandiKey = mandiRef.current, currentLang = langRef.current) => {
+    const market = mandiKey || mandiRef.current || 'kolar';
+    const priceData = mandiService.getCropPrice(cropKey, market);
+    const cropInfo = CROPS[cropKey] || CROPS.tomato;
+    const mandiInfo = MANDIS[market] || MANDIS.kolar;
 
     const scripts = LOCALIZED_SCRIPTS[currentLang] || LOCALIZED_SCRIPTS.hi;
     const spokenCropName = currentLang === 'mr' ? cropInfo.marathiName : currentLang === 'te' ? cropInfo.teluguName : cropInfo.hindiName;
@@ -141,16 +132,89 @@ export function useKisanStateMachine(voiceEngine, initialLang = 'hi') {
     setConsecutiveFailures(0);
 
     speakText(spokenText, () => {
-      // 2 seconds after TTS completes, transition to continuous follow-up loop
       timerRef.current = setTimeout(() => {
         initiateFollowUp(currentLang);
       }, 2000);
     }, currentLang);
   }, [speakText, transitionTo]);
 
-  // Format and speak Weather result
-  const deliverWeatherResult = useCallback((mandiKey, currentLang) => {
-    const weatherData = WEATHER_FORECASTS[mandiKey] || WEATHER_FORECASTS.nashik;
+  // 2. Deliver Full City Vegetable Catalog ("What is selling in my mandi today?")
+  const deliverMarketCatalogResult = useCallback((mandiKey = mandiRef.current, currentLang = langRef.current) => {
+    const market = mandiKey || mandiRef.current || 'kolar';
+    const catalog = mandiService.getCityCatalog(market);
+    const mandiInfo = MANDIS[market] || MANDIS.kolar;
+    const scripts = LOCALIZED_SCRIPTS[currentLang] || LOCALIZED_SCRIPTS.hi;
+
+    const spokenMandiName = currentLang === 'mr' ? mandiInfo.marathiName : currentLang === 'te' ? mandiInfo.teluguName : mandiInfo.hindiName;
+
+    // Build brief voice highlight of top 3 vegetables
+    const topItems = catalog.items.slice(0, 3).map(it => {
+      const name = currentLang === 'mr' ? it.cropInfo?.marathiName : currentLang === 'te' ? it.cropInfo?.teluguName : it.cropInfo?.hindiName;
+      return `${name || it.cropName} ${it.modalPrice} रुपये`;
+    }).join(', ');
+
+    const spokenText = scripts.marketCatalogResponse(
+      spokenMandiName,
+      catalog.total,
+      topItems
+    );
+
+    setActiveResult({
+      type: 'market_catalog',
+      catalog,
+      mandiInfo,
+      spokenText,
+    });
+
+    transitionTo(VOICE_STATES.SPEAKING);
+    setConsecutiveFailures(0);
+
+    speakText(spokenText, () => {
+      timerRef.current = setTimeout(() => {
+        initiateFollowUp(currentLang);
+      }, 2000);
+    }, currentLang);
+  }, [speakText, transitionTo]);
+
+  // 3. Deliver 30-Day Monthly Trend ("What are the prices per month?")
+  const deliverMonthlyTrendResult = useCallback((cropKey = 'tomato', mandiKey = mandiRef.current, currentLang = langRef.current) => {
+    const market = mandiKey || mandiRef.current || 'kolar';
+    const trendData = mandiService.getMonthlyTrend(cropKey, market);
+    const scripts = LOCALIZED_SCRIPTS[currentLang] || LOCALIZED_SCRIPTS.hi;
+
+    const spokenCropName = currentLang === 'mr' ? trendData.cropInfo.marathiName : currentLang === 'te' ? trendData.cropInfo.teluguName : trendData.cropInfo.hindiName;
+    const spokenMandiName = currentLang === 'mr' ? trendData.mandiInfo.marathiName : currentLang === 'te' ? trendData.mandiInfo.teluguName : trendData.mandiInfo.hindiName;
+    const recText = currentLang === 'mr' ? trendData.recommendationMr : currentLang === 'te' ? trendData.recommendationTe : trendData.recommendationHi;
+
+    const spokenText = scripts.monthlyTrendResponse(
+      spokenMandiName,
+      spokenCropName,
+      trendData.currentPrice.toLocaleString('en-IN'),
+      trendData.monthlyAverage.toLocaleString('en-IN'),
+      trendData.diff,
+      trendData.trend,
+      recText
+    );
+
+    setActiveResult({
+      type: 'monthly_trend',
+      trendData,
+      spokenText,
+    });
+
+    transitionTo(VOICE_STATES.SPEAKING);
+    setConsecutiveFailures(0);
+
+    speakText(spokenText, () => {
+      timerRef.current = setTimeout(() => {
+        initiateFollowUp(currentLang);
+      }, 2000);
+    }, currentLang);
+  }, [speakText, transitionTo]);
+
+  // 4. Format and speak Weather result
+  const deliverWeatherResult = useCallback((mandiKey = mandiRef.current, currentLang = langRef.current) => {
+    const weatherData = WEATHER_FORECASTS[mandiKey] || WEATHER_FORECASTS.kolar || WEATHER_FORECASTS.nashik;
     const scripts = LOCALIZED_SCRIPTS[currentLang] || LOCALIZED_SCRIPTS.hi;
 
     const spokenText = scripts.weatherResponse(
@@ -182,7 +246,6 @@ export function useKisanStateMachine(voiceEngine, initialLang = 'hi') {
     transitionTo(VOICE_STATES.FOLLOW_UP);
 
     speakText(scripts.followUp, () => {
-      // Prompt finished -> open microphone for 6 seconds in the selected language
       transitionTo(VOICE_STATES.LISTENING);
       startCountdown(6, () => {
         stopListening();
@@ -199,14 +262,11 @@ export function useKisanStateMachine(voiceEngine, initialLang = 'hi') {
           clearAllTimers();
           transitionTo(VOICE_STATES.IDLE);
         },
-        onEnd: () => {
-          // Handled by countdown or result
-        }
       });
     }, currentLang);
   }, [speakText, startCountdown, startListening, stopListening, clearAllTimers, transitionTo]);
 
-  // Handle Missing Mandi Slot Prompt (Step 3)
+  // Handle Missing Mandi Slot Prompt
   const promptForMissingMandi = useCallback((cropKey, currentLang) => {
     const scripts = LOCALIZED_SCRIPTS[currentLang] || LOCALIZED_SCRIPTS.hi;
     transitionTo(VOICE_STATES.SLOT_PROMPT);
@@ -280,12 +340,12 @@ export function useKisanStateMachine(voiceEngine, initialLang = 'hi') {
     stopListening();
     setTranscript(rawText);
 
-    // If currently in AMBIGUOUS_CONFIRM state, check for "Haan" / "Nahi"
+    // If currently in AMBIGUOUS_CONFIRM state
     if (stateRef.current === VOICE_STATES.AMBIGUOUS_CONFIRM && ambiguityData) {
       const parsedCheck = parseTranscript(rawText, rawConfidence);
       if (parsedCheck.flags.isAffirmative) {
         setAmbiguityData(null);
-        deliverMandiResult('potato', 'nashik', currentLang);
+        deliverMandiResult('potato', mandiRef.current, currentLang);
         return;
       } else if (parsedCheck.flags.isNegative) {
         setAmbiguityData(null);
@@ -294,8 +354,13 @@ export function useKisanStateMachine(voiceEngine, initialLang = 'hi') {
       }
     }
 
-    // Standard parse with existing slot context
-    const parsed = parseTranscript(rawText, rawConfidence, activeSlots);
+    // Parse transcript with active context
+    const parsed = parseTranscript(rawText, rawConfidence, {
+      ...activeSlots,
+      mandi: activeSlots.mandi || mandiRef.current,
+    });
+
+    const targetMandi = parsed.slots.mandi || mandiRef.current || 'kolar';
 
     // 1. Noise check (< 0.40 confidence)
     if (parsed.flags.isLowConfidence) {
@@ -318,27 +383,41 @@ export function useKisanStateMachine(voiceEngine, initialLang = 'hi') {
       return;
     }
 
-    // 3. Weather Intent
-    if (parsed.flags.isWeatherQuery || parsed.intent === 'weather') {
-      const mandiKey = parsed.slots.mandi || activeSlots.mandi || 'nashik';
-      setActiveSlots(prev => ({ ...prev, intent: 'weather', location: mandiKey }));
-      deliverWeatherResult(mandiKey, currentLang);
+    // 3. Market Catalog Intent: "What vegetables are selling in my mandi today?"
+    if (parsed.flags.isMarketCatalogQuery || parsed.intent === 'market_catalog') {
+      setActiveSlots(prev => ({ ...prev, intent: 'market_catalog', mandi: targetMandi }));
+      deliverMarketCatalogResult(targetMandi, currentLang);
       return;
     }
 
-    // 4. Mandi Price Intent: Complete Query
-    if (parsed.flags.isMandiComplete) {
+    // 4. Monthly Trend Intent: "What are the prices per month?"
+    if (parsed.flags.isMonthlyTrendQuery || parsed.intent === 'monthly_trend') {
+      const crop = parsed.slots.crop || 'tomato';
+      setActiveSlots(prev => ({ ...prev, intent: 'monthly_trend', crop, mandi: targetMandi }));
+      deliverMonthlyTrendResult(crop, targetMandi, currentLang);
+      return;
+    }
+
+    // 5. Weather Intent
+    if (parsed.flags.isWeatherQuery || parsed.intent === 'weather') {
+      setActiveSlots(prev => ({ ...prev, intent: 'weather', location: targetMandi }));
+      deliverWeatherResult(targetMandi, currentLang);
+      return;
+    }
+
+    // 6. Mandi Price Intent: Complete Query
+    if (parsed.flags.isMandiComplete || (parsed.intent === 'mandi_rate' && parsed.slots.crop)) {
       setActiveSlots({
         crop: parsed.slots.crop,
-        mandi: parsed.slots.mandi,
+        mandi: targetMandi,
         intent: 'mandi_rate',
-        location: parsed.slots.mandi,
+        location: targetMandi,
       });
-      deliverMandiResult(parsed.slots.crop, parsed.slots.mandi, currentLang);
+      deliverMandiResult(parsed.slots.crop, targetMandi, currentLang);
       return;
     }
 
-    // 5. Mandi Price Intent: Incomplete (Missing Mandi Location)
+    // 7. Mandi Price Intent: Incomplete (Missing Mandi Location)
     if (parsed.flags.isMandiMissingLocation || (parsed.slots.crop && !parsed.slots.mandi)) {
       setActiveSlots(prev => ({
         ...prev,
@@ -349,9 +428,9 @@ export function useKisanStateMachine(voiceEngine, initialLang = 'hi') {
       return;
     }
 
-    // 6. Unrecognized or unexpected utterance -> count as failure
+    // 8. Unrecognized or unexpected utterance -> count as failure
     handleRecognitionFailure(currentLang);
-  }, [activeSlots, ambiguityData, clearAllTimers, stopListening, setTranscript, deliverMandiResult, deliverWeatherResult, promptForMissingMandi, handleRecognitionFailure, speakText, transitionTo]);
+  }, [activeSlots, ambiguityData, clearAllTimers, stopListening, setTranscript, deliverMarketCatalogResult, deliverMonthlyTrendResult, deliverMandiResult, deliverWeatherResult, promptForMissingMandi, handleRecognitionFailure, speakText, transitionTo]);
 
   // User taps the main 160px Mic Button
   const handleMicTap = useCallback(() => {
@@ -381,9 +460,6 @@ export function useKisanStateMachine(voiceEngine, initialLang = 'hi') {
         console.warn('Mic tap listen error:', err);
         handleRecognitionFailure(langRef.current);
       },
-      onEnd: () => {
-        // Normal end handled by state transitions
-      }
     });
   }, [currentState, unlockAudio, stopListening, stopSpeaking, clearAllTimers, transitionTo, startListening, processUtterance, handleRecognitionFailure]);
 
@@ -402,6 +478,19 @@ export function useKisanStateMachine(voiceEngine, initialLang = 'hi') {
     }, langRef.current);
   }, [activeResult, unlockAudio, stopSpeaking, clearAllTimers, transitionTo, speakText, initiateFollowUp]);
 
+  // Switch City / Mandi
+  const changeMandi = useCallback((mandiId) => {
+    if (MANDIS[mandiId]) {
+      mandiService.setPreferredMandi(mandiId);
+      setSelectedMandi(mandiId);
+      mandiRef.current = mandiId;
+      setActiveSlots(prev => ({ ...prev, mandi: mandiId, location: mandiId }));
+      
+      // Auto-deliver catalog of newly selected mandi
+      deliverMarketCatalogResult(mandiId, langRef.current);
+    }
+  }, [deliverMarketCatalogResult]);
+
   // Switch Language
   const changeLanguage = useCallback((newLang) => {
     setLanguageState(newLang);
@@ -413,16 +502,6 @@ export function useKisanStateMachine(voiceEngine, initialLang = 'hi') {
     stopListening();
     clearAllTimers();
 
-    // Reset slots to fresh state on language switch
-    setActiveSlots({
-      crop: null,
-      mandi: null,
-      location: 'nashik',
-      intent: null,
-    });
-    setActiveResult(null);
-
-    // Speak brief localized greeting on switch
     const scripts = LOCALIZED_SCRIPTS[newLang] || LOCALIZED_SCRIPTS.hi;
     speakText(scripts.greeting, null, newLang);
   }, [setVoiceLanguage, stopSpeaking, stopListening, clearAllTimers, speakText]);
@@ -435,15 +514,15 @@ export function useKisanStateMachine(voiceEngine, initialLang = 'hi') {
 
     if (itemType === 'weather') {
       setActiveSlots(prev => ({ ...prev, intent: 'weather' }));
-      deliverWeatherResult('nashik', langRef.current);
+      deliverWeatherResult(mandiRef.current, langRef.current);
     } else {
       setActiveSlots({
         crop: itemKey,
-        mandi: 'nashik',
+        mandi: mandiRef.current,
         intent: 'mandi_rate',
-        location: 'nashik',
+        location: mandiRef.current,
       });
-      deliverMandiResult(itemKey, 'nashik', langRef.current);
+      deliverMandiResult(itemKey, mandiRef.current, langRef.current);
     }
   }, [unlockAudio, stopSpeaking, clearAllTimers, deliverWeatherResult, deliverMandiResult]);
 
@@ -465,7 +544,7 @@ export function useKisanStateMachine(voiceEngine, initialLang = 'hi') {
     if (isConfirmed) {
       const crop = ambiguityData?.cropKey || 'potato';
       setAmbiguityData(null);
-      deliverMandiResult(crop, 'nashik', langRef.current);
+      deliverMandiResult(crop, mandiRef.current, langRef.current);
     } else {
       setAmbiguityData(null);
       handleRecognitionFailure(langRef.current);
@@ -485,6 +564,8 @@ export function useKisanStateMachine(voiceEngine, initialLang = 'hi') {
   return {
     currentState,
     language,
+    selectedMandi,
+    changeMandi,
     consecutiveFailures,
     activeSlots,
     activeResult,
