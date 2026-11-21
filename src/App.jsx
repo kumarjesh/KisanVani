@@ -37,6 +37,7 @@ export default function App() {
     unlockAudio,
     handleMicTap,
     replayAudio,
+    speakGreeting,
     changeLanguage,
     processUtterance,
     handleGridSelect,
@@ -76,12 +77,12 @@ export default function App() {
         {/* Top: Mobile Autoplay Safeguard Banner */}
         {!isAudioUnlocked && (
           <div 
-            onClick={unlockAudio}
+            onClick={() => speakGreeting(language)}
             role="button"
             tabIndex={0}
-            className="w-full bg-agri text-white py-2 px-3 text-center cursor-pointer shadow-md flex items-center justify-center space-x-2 animate-pulse hover:bg-agri-light transition-colors"
+            className="w-full bg-agri text-white py-2.5 px-3 text-center cursor-pointer shadow-md flex items-center justify-center space-x-2 animate-pulse hover:bg-agri-light transition-colors"
           >
-            <Volume2 className="w-4 h-4 text-amberGold" />
+            <Volume2 className="w-5 h-5 text-amberGold" />
             <span className="text-xs sm:text-sm font-black tracking-wide">
               {currentScripts.mobileAutoplayBanner} ({language === 'mr' ? 'आवाज सुरू करा' : language === 'te' ? 'వాయిస్ ప్రారంభించండి' : 'आवाज़ शुरू करें'})
             </span>

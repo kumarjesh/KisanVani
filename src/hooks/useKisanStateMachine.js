@@ -29,7 +29,7 @@ export function useKisanStateMachine(voiceEngine, initialLang = 'hi') {
   });
   const [activeResult, setActiveResult] = useState(null);
   const [ambiguityData, setAmbiguityData] = useState(null);
-  const [countdownSeconds, setCountdownSeconds] = useState(6);
+  const [countdownSeconds, setCountdownSeconds] = useState(8);
   const [isCountdownActive, setIsCountdownActive] = useState(false);
 
   // Timers and references
@@ -70,8 +70,8 @@ export function useKisanStateMachine(voiceEngine, initialLang = 'hi') {
     setIsCountdownActive(false);
   }, []);
 
-  // Start 6-second countdown
-  const startCountdown = useCallback((durationSec = 6, onTimeout) => {
+  // Start countdown timer
+  const startCountdown = useCallback((durationSec = 8, onTimeout) => {
     clearAllTimers();
     setCountdownSeconds(durationSec);
     setIsCountdownActive(true);
@@ -101,8 +101,8 @@ export function useKisanStateMachine(voiceEngine, initialLang = 'hi') {
     setCurrentState(nextState);
   }, []);
 
-  // Forward declarations
-  let processUtteranceRef = useRef(null);
+  // Forward ref for utterance processor
+  const processUtteranceRef = useRef(null);
 
   // 1. Format and speak Single Mandi Price result
   const deliverMandiResult = useCallback((cropKey, mandiKey = mandiRef.current, currentLang = langRef.current) => {
@@ -242,14 +242,14 @@ export function useKisanStateMachine(voiceEngine, initialLang = 'hi') {
     }, currentLang);
   }, [speakText, transitionTo]);
 
-  // Step 5: Continuous Follow-Up Loop
+  // Continuous Follow-Up Loop
   const initiateFollowUp = useCallback((currentLang) => {
     const scripts = LOCALIZED_SCRIPTS[currentLang] || LOCALIZED_SCRIPTS.hi;
     transitionTo(VOICE_STATES.SPEAKING);
 
     speakText(scripts.followUp, () => {
       transitionTo(VOICE_STATES.LISTENING);
-      startCountdown(6, () => {
+      startCountdown(8, () => {
         stopListening();
         transitionTo(VOICE_STATES.IDLE);
       });
@@ -263,16 +263,18 @@ export function useKisanStateMachine(voiceEngine, initialLang = 'hi') {
           }
         },
         onNoSpeech: () => {
-          // Farmer stayed silent; waiting for countdown timeout
+          // Waiting for user to answer
         },
         onError: () => {
           clearAllTimers();
           transitionTo(VOICE_STATES.IDLE);
         },
         onEnd: () => {
-          if (stateRef.current === VOICE_STATES.LISTENING) {
-            transitionTo(VOICE_STATES.IDLE);
-          }
+          setTimeout(() => {
+            if (stateRef.current === VOICE_STATES.LISTENING) {
+              transitionTo(VOICE_STATES.IDLE);
+            }
+          }, 1200);
         }
       });
     }, currentLang);
@@ -285,7 +287,7 @@ export function useKisanStateMachine(voiceEngine, initialLang = 'hi') {
 
     speakText(scripts.mandiMissingPrompt, () => {
       transitionTo(VOICE_STATES.LISTENING);
-      startCountdown(6, () => {
+      startCountdown(8, () => {
         stopListening();
         transitionTo(VOICE_STATES.IDLE);
       });
@@ -310,9 +312,11 @@ export function useKisanStateMachine(voiceEngine, initialLang = 'hi') {
           transitionTo(VOICE_STATES.IDLE);
         },
         onEnd: () => {
-          if (stateRef.current === VOICE_STATES.LISTENING) {
-            transitionTo(VOICE_STATES.IDLE);
-          }
+          setTimeout(() => {
+            if (stateRef.current === VOICE_STATES.LISTENING) {
+              transitionTo(VOICE_STATES.IDLE);
+            }
+          }, 1200);
         }
       });
     }, currentLang);
@@ -333,7 +337,7 @@ export function useKisanStateMachine(voiceEngine, initialLang = 'hi') {
         transitionTo(VOICE_STATES.NOISE_RETRY);
         speakText(scripts.noiseRetry, () => {
           transitionTo(VOICE_STATES.LISTENING);
-          startCountdown(6, () => {
+          startCountdown(8, () => {
             stopListening();
             transitionTo(VOICE_STATES.IDLE);
           });
@@ -346,17 +350,17 @@ export function useKisanStateMachine(voiceEngine, initialLang = 'hi') {
                 processUtteranceRef.current(res.transcript, res.confidence, currentLang);
               }
             },
-            onNoSpeech: () => {
-              // Silence during noise retry
-            },
+            onNoSpeech: () => {},
             onError: () => {
               clearAllTimers();
               transitionTo(VOICE_STATES.IDLE);
             },
             onEnd: () => {
-              if (stateRef.current === VOICE_STATES.LISTENING) {
-                transitionTo(VOICE_STATES.IDLE);
-              }
+              setTimeout(() => {
+                if (stateRef.current === VOICE_STATES.LISTENING) {
+                  transitionTo(VOICE_STATES.IDLE);
+                }
+              }, 1200);
             }
           });
         }, currentLang);
@@ -367,7 +371,7 @@ export function useKisanStateMachine(voiceEngine, initialLang = 'hi') {
   }, [speakText, startCountdown, startListening, stopListening, clearAllTimers, transitionTo]);
 
   // Main processing logic for any voice utterance or simulation
-  const processUtterance = useCallback((rawText, rawConfidence = 0.92, currentLang = langRef.current) => {
+  const processUtterance = useCallback((rawText, rawConfidence = 0.90, currentLang = langRef.current) => {
     clearAllTimers();
     stopListening();
     setTranscript(rawText);
@@ -488,13 +492,13 @@ export function useKisanStateMachine(voiceEngine, initialLang = 'hi') {
     // Transition immediately to LISTENING state
     transitionTo(VOICE_STATES.LISTENING);
 
-    // Start 6-second countdown
-    startCountdown(6, () => {
+    // Start 8-second countdown for farmer voice input
+    startCountdown(8, () => {
       stopListening();
-      // On countdown timeout with silence, gently return to IDLE without noise penalty
       transitionTo(VOICE_STATES.IDLE);
     });
 
+    // Start listening synchronously within the tap gesture
     startListening({
       lang: langRef.current,
       onResult: (res) => {
@@ -510,9 +514,11 @@ export function useKisanStateMachine(voiceEngine, initialLang = 'hi') {
         transitionTo(VOICE_STATES.IDLE);
       },
       onEnd: () => {
-        if (stateRef.current === VOICE_STATES.LISTENING) {
-          transitionTo(VOICE_STATES.IDLE);
-        }
+        setTimeout(() => {
+          if (stateRef.current === VOICE_STATES.LISTENING) {
+            transitionTo(VOICE_STATES.IDLE);
+          }
+        }, 1200);
       }
     });
   }, [currentState, isSpeaking, unlockAudio, stopListening, stopSpeaking, clearAllTimers, transitionTo, startCountdown, startListening, processUtterance]);
@@ -531,6 +537,18 @@ export function useKisanStateMachine(voiceEngine, initialLang = 'hi') {
       }, 1500);
     }, langRef.current);
   }, [activeResult, unlockAudio, stopSpeaking, clearAllTimers, transitionTo, speakText, initiateFollowUp]);
+
+  // Play Welcome Greeting (invoked on user gesture)
+  const speakGreeting = useCallback((langToSpeak = langRef.current) => {
+    unlockAudio();
+    stopSpeaking();
+    clearAllTimers();
+    const scripts = LOCALIZED_SCRIPTS[langToSpeak] || LOCALIZED_SCRIPTS.hi;
+    transitionTo(VOICE_STATES.SPEAKING);
+    speakText(scripts.greeting, () => {
+      transitionTo(VOICE_STATES.IDLE);
+    }, langToSpeak);
+  }, [unlockAudio, stopSpeaking, clearAllTimers, transitionTo, speakText]);
 
   // Switch City / Mandi
   const changeMandi = useCallback((mandiId) => {
@@ -609,19 +627,6 @@ export function useKisanStateMachine(voiceEngine, initialLang = 'hi') {
     }
   }, [ambiguityData, unlockAudio, clearAllTimers, stopSpeaking, deliverMandiResult, handleRecognitionFailure]);
 
-  // Auto-greeting on launch (Step 1)
-  useEffect(() => {
-    const scripts = LOCALIZED_SCRIPTS[initialLang] || LOCALIZED_SCRIPTS.hi;
-    const timer = setTimeout(() => {
-      transitionTo(VOICE_STATES.SPEAKING);
-      speakText(scripts.greeting, () => {
-        transitionTo(VOICE_STATES.IDLE);
-      }, initialLang);
-    }, 700);
-
-    return () => clearTimeout(timer);
-  }, []);
-
   return {
     currentState,
     language,
@@ -641,6 +646,7 @@ export function useKisanStateMachine(voiceEngine, initialLang = 'hi') {
     unlockAudio,
     handleMicTap,
     replayAudio,
+    speakGreeting,
     changeLanguage,
     processUtterance,
     handleGridSelect,
