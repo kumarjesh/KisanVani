@@ -1,11 +1,12 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 
 /**
- * useVoiceEngine - Web Speech API wrapper for SpeechRecognition & SpeechSynthesis.
- * - Handles 0.9x rate speech playback.
- * - Dynamic language selection for hi-IN, mr-IN, te-IN with en-IN fallback.
- * - Mobile autoplay audio unlocking.
- * - Clean synthesis cancellation to prevent overlapping speech.
+ * useVoiceEngine - Robust Web Speech API wrapper for SpeechRecognition & SpeechSynthesis.
+ * - Handles 0.9x rate speech playback with dynamic language voices (hi-IN, mr-IN, te-IN).
+ * - Yields 200ms audio device release between SpeechSynthesis cancellation and SpeechRecognition start.
+ * - Filters false 'no-speech' / 'aborted' events to avoid premature noise-retry / visual-grid lockouts.
+ * - Recovers mobile interim transcripts when mobile browsers close recognition before marking isFinal.
+ * - Handles mobile autoplay audio unlocking and permission checks.
  */
 export function useVoiceEngine(initialLanguage = 'hi') {
   const [currentLanguage, setCurrentLanguage] = useState(initialLanguage);
@@ -18,9 +19,12 @@ export function useVoiceEngine(initialLanguage = 'hi') {
   const [hasSpeechRecognition, setHasSpeechRecognition] = useState(true);
 
   const recognitionRef = useRef(null);
-  const activeCallbacksRef = useRef({ onResult: null, onEnd: null, onError: null });
+  const activeCallbacksRef = useRef({ onResult: null, onEnd: null, onError: null, onNoSpeech: null });
   const currentUtteranceRef = useRef(null);
   const languageRef = useRef(initialLanguage);
+  const latestSpokenTextRef = useRef('');
+  const hasDispatchedResultRef = useRef(false);
+  const startListeningTimerRef = useRef(null);
 
   // Sync ref when language changes
   useEffect(() => {
@@ -87,7 +91,11 @@ export function useVoiceEngine(initialLanguage = 'hi') {
   // Stop currently playing speech cleanly
   const stopSpeaking = useCallback(() => {
     if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-      window.speechSynthesis.cancel();
+      try {
+        window.speechSynthesis.cancel();
+      } catch (err) {
+        // Ignore cancel errors
+      }
     }
     setIsSpeaking(false);
     currentUtteranceRef.current = null;
@@ -133,7 +141,7 @@ export function useVoiceEngine(initialLanguage = 'hi') {
     }
 
     // Cleanly cancel previous utterances
-    window.speechSynthesis.cancel();
+    stopSpeaking();
 
     const utterance = new SpeechSynthesisUtterance(text);
     currentUtteranceRef.current = utterance;
@@ -178,10 +186,44 @@ export function useVoiceEngine(initialLanguage = 'hi') {
       setIsSpeaking(false);
       if (onFinish) onFinish();
     }
-  }, [getLocale, selectVoice]);
+  }, [getLocale, selectVoice, stopSpeaking]);
 
-  // Start Web Speech Recognition with explicit language locale
-  const startListening = useCallback(({ lang, onResult, onEnd, onError } = {}) => {
+  // Cleanly abort any existing recognition session
+  const abortExistingRecognition = useCallback(() => {
+    if (recognitionRef.current) {
+      try {
+        const oldRec = recognitionRef.current;
+        oldRec.onstart = null;
+        oldRec.onresult = null;
+        oldRec.onerror = null;
+        oldRec.onend = null;
+        oldRec.abort();
+      } catch (e) {
+        // Ignore abort exceptions
+      }
+      recognitionRef.current = null;
+    }
+    setIsListening(false);
+  }, []);
+
+  // Pre-check / request microphone permission
+  const checkMicPermission = useCallback(async () => {
+    if (typeof navigator !== 'undefined' && navigator.mediaDevices?.getUserMedia) {
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        // Immediately release tracks so SpeechRecognition has sole hardware access
+        stream.getTracks().forEach(t => t.stop());
+        return true;
+      } catch (err) {
+        console.warn('Microphone permission check warning:', err);
+        return false;
+      }
+    }
+    return true;
+  }, []);
+
+  // Start Web Speech Recognition with explicit language locale & mobile hardware yield
+  const startListening = useCallback(({ lang, onResult, onEnd, onError, onNoSpeech } = {}) => {
     if (typeof window === 'undefined') return;
 
     const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -192,101 +234,144 @@ export function useVoiceEngine(initialLanguage = 'hi') {
       return;
     }
 
+    // 1. Immediately stop any active speech synthesis output
     stopSpeaking();
 
-    if (recognitionRef.current) {
-      try {
-        recognitionRef.current.abort();
-      } catch (e) {
-        // Ignore abort errors
-      }
+    // 2. Clear any pending start timers and abort previous recognition
+    if (startListeningTimerRef.current) {
+      clearTimeout(startListeningTimerRef.current);
+      startListeningTimerRef.current = null;
     }
+    abortExistingRecognition();
 
-    activeCallbacksRef.current = { onResult, onEnd, onError };
+    activeCallbacksRef.current = { onResult, onEnd, onError, onNoSpeech };
+    latestSpokenTextRef.current = '';
+    hasDispatchedResultRef.current = false;
     setTranscript('');
     setInterimTranscript('');
 
-    try {
-      const recognition = new SpeechRecognition();
-      recognitionRef.current = recognition;
+    // 3. Mobile Audio Hardware Yield:
+    // Wait 200ms so mobile OS audio subsystem transitions from Speaker Output to Mic Input
+    startListeningTimerRef.current = setTimeout(async () => {
+      startListeningTimerRef.current = null;
 
-      recognition.continuous = false;
-      recognition.interimResults = true;
-      recognition.maxAlternatives = 1;
-      
-      // CRITICAL: Ensure recognition uses the requested language (mr-IN, te-IN, hi-IN)
-      const activeLang = lang || languageRef.current || 'hi';
-      recognition.lang = getLocale(activeLang);
-      console.log(`[useVoiceEngine] SpeechRecognition started with lang: ${recognition.lang}`);
+      try {
+        await checkMicPermission();
 
-      recognition.onstart = () => {
-        setIsListening(true);
-      };
+        const recognition = new SpeechRecognition();
+        recognitionRef.current = recognition;
 
-      recognition.onresult = (event) => {
-        let interim = '';
-        let final = '';
-        let confidence = 0.92;
+        recognition.continuous = false;
+        recognition.interimResults = true;
+        recognition.maxAlternatives = 1;
 
-        for (let i = event.resultIndex; i < event.results.length; ++i) {
-          const item = event.results[i];
-          if (item.isFinal) {
-            final += item[0].transcript;
-            if (item[0].confidence && item[0].confidence > 0) {
-              confidence = item[0].confidence;
+        // Ensure recognition uses requested language (mr-IN, te-IN, hi-IN)
+        const activeLang = lang || languageRef.current || 'hi';
+        recognition.lang = getLocale(activeLang);
+        console.log(`[useVoiceEngine] SpeechRecognition active with lang: ${recognition.lang}`);
+
+        recognition.onstart = () => {
+          setIsListening(true);
+        };
+
+        recognition.onresult = (event) => {
+          let interim = '';
+          let final = '';
+          let confidence = 0.92;
+
+          for (let i = event.resultIndex; i < event.results.length; ++i) {
+            const item = event.results[i];
+            if (item.isFinal) {
+              final += item[0].transcript;
+              if (item[0].confidence && item[0].confidence > 0) {
+                confidence = item[0].confidence;
+              }
+            } else {
+              interim += item[0].transcript;
+              if (item[0].confidence && item[0].confidence > 0) {
+                confidence = item[0].confidence;
+              }
             }
-          } else {
-            interim += item[0].transcript;
           }
-        }
 
-        if (interim) {
-          setInterimTranscript(interim);
-        }
-
-        if (final) {
-          setTranscript(final);
-          setInterimTranscript('');
-          if (activeCallbacksRef.current.onResult) {
-            activeCallbacksRef.current.onResult({ transcript: final, confidence });
+          if (interim) {
+            setInterimTranscript(interim);
+            latestSpokenTextRef.current = interim;
           }
-        }
-      };
 
-      recognition.onerror = (event) => {
-        console.warn('Speech recognition event error:', event.error);
+          if (final) {
+            latestSpokenTextRef.current = final;
+            hasDispatchedResultRef.current = true;
+            setTranscript(final);
+            setInterimTranscript('');
+            if (activeCallbacksRef.current.onResult) {
+              activeCallbacksRef.current.onResult({ transcript: final, confidence });
+            }
+          }
+        };
+
+        recognition.onerror = (event) => {
+          const errorType = event.error;
+          console.warn('[useVoiceEngine] Speech recognition event error:', errorType);
+          setIsListening(false);
+
+          // Ignore intentional aborts
+          if (errorType === 'aborted') {
+            return;
+          }
+
+          // User paused or hesitated: soft silence, NOT background noise failure!
+          if (errorType === 'no-speech') {
+            if (activeCallbacksRef.current.onNoSpeech) {
+              activeCallbacksRef.current.onNoSpeech();
+            }
+            return;
+          }
+
+          if (activeCallbacksRef.current.onError) {
+            activeCallbacksRef.current.onError(event);
+          }
+        };
+
+        recognition.onend = () => {
+          setIsListening(false);
+
+          // Mobile Fallback: If mobile browser closed recognition with spoken interim text
+          // but didn't set isFinal, dispatch the captured interim text!
+          if (!hasDispatchedResultRef.current && latestSpokenTextRef.current.trim().length >= 2) {
+            hasDispatchedResultRef.current = true;
+            const recoveredText = latestSpokenTextRef.current.trim();
+            setTranscript(recoveredText);
+            setInterimTranscript('');
+            if (activeCallbacksRef.current.onResult) {
+              activeCallbacksRef.current.onResult({ transcript: recoveredText, confidence: 0.88 });
+            }
+          }
+
+          if (activeCallbacksRef.current.onEnd) {
+            activeCallbacksRef.current.onEnd();
+          }
+        };
+
+        recognition.start();
+      } catch (err) {
+        console.error('Failed to start speech recognition:', err);
         setIsListening(false);
         if (activeCallbacksRef.current.onError) {
-          activeCallbacksRef.current.onError(event);
+          activeCallbacksRef.current.onError(err);
         }
-      };
-
-      recognition.onend = () => {
-        setIsListening(false);
-        if (activeCallbacksRef.current.onEnd) {
-          activeCallbacksRef.current.onEnd();
-        }
-      };
-
-      recognition.start();
-    } catch (err) {
-      console.error('Failed to start speech recognition:', err);
-      setIsListening(false);
-      if (onError) onError(err);
-    }
-  }, [getLocale, stopSpeaking]);
-
-  // Stop Speech Recognition
-  const stopListening = useCallback(() => {
-    if (recognitionRef.current) {
-      try {
-        recognitionRef.current.stop();
-      } catch (e) {
-        // Ignore stop error
       }
+    }, 200);
+  }, [getLocale, stopSpeaking, abortExistingRecognition, checkMicPermission]);
+
+  // Stop Speech Recognition cleanly
+  const stopListening = useCallback(() => {
+    if (startListeningTimerRef.current) {
+      clearTimeout(startListeningTimerRef.current);
+      startListeningTimerRef.current = null;
     }
-    setIsListening(false);
-  }, []);
+    abortExistingRecognition();
+  }, [abortExistingRecognition]);
 
   return {
     currentLanguage,

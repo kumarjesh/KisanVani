@@ -121,6 +121,7 @@ export default function App() {
             /* State: NOISE_RETRY (<0.40 confidence background noise) */
             <NoiseRetryView
               onRetry={handleMicTap}
+              language={language}
             />
           ) : (
             /* Default Flow: Mic Controller & Results */

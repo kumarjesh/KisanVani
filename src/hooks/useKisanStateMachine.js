@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect, useCallback } from 'react';
-import { parseTranscript } from '../utils/nlpParser';
-import { MANDI_PRICES, WEATHER_FORECASTS, LOCALIZED_SCRIPTS, MANDIS, CROPS } from '../data/mockDatabase';
+import { parseTranscript } from '../utils/nlpParser.js';
+import { WEATHER_FORECASTS, LOCALIZED_SCRIPTS, MANDIS, CROPS } from '../data/mockDatabase.js';
 import { mandiService } from '../services/mandiService.js';
 
 export const VOICE_STATES = {
@@ -101,6 +101,9 @@ export function useKisanStateMachine(voiceEngine, initialLang = 'hi') {
     setCurrentState(nextState);
   }, []);
 
+  // Forward declarations
+  let processUtteranceRef = useRef(null);
+
   // 1. Format and speak Single Mandi Price result
   const deliverMandiResult = useCallback((cropKey, mandiKey = mandiRef.current, currentLang = langRef.current) => {
     const market = mandiKey || mandiRef.current || 'kolar';
@@ -134,7 +137,7 @@ export function useKisanStateMachine(voiceEngine, initialLang = 'hi') {
     speakText(spokenText, () => {
       timerRef.current = setTimeout(() => {
         initiateFollowUp(currentLang);
-      }, 2000);
+      }, 1500);
     }, currentLang);
   }, [speakText, transitionTo]);
 
@@ -147,7 +150,6 @@ export function useKisanStateMachine(voiceEngine, initialLang = 'hi') {
 
     const spokenMandiName = currentLang === 'mr' ? mandiInfo.marathiName : currentLang === 'te' ? mandiInfo.teluguName : mandiInfo.hindiName;
 
-    // Build brief voice highlight of top 3 vegetables
     const topItems = catalog.items.slice(0, 3).map(it => {
       const name = currentLang === 'mr' ? it.cropInfo?.marathiName : currentLang === 'te' ? it.cropInfo?.teluguName : it.cropInfo?.hindiName;
       return `${name || it.cropName} ${it.modalPrice} रुपये`;
@@ -172,7 +174,7 @@ export function useKisanStateMachine(voiceEngine, initialLang = 'hi') {
     speakText(spokenText, () => {
       timerRef.current = setTimeout(() => {
         initiateFollowUp(currentLang);
-      }, 2000);
+      }, 1500);
     }, currentLang);
   }, [speakText, transitionTo]);
 
@@ -208,7 +210,7 @@ export function useKisanStateMachine(voiceEngine, initialLang = 'hi') {
     speakText(spokenText, () => {
       timerRef.current = setTimeout(() => {
         initiateFollowUp(currentLang);
-      }, 2000);
+      }, 1500);
     }, currentLang);
   }, [speakText, transitionTo]);
 
@@ -236,14 +238,14 @@ export function useKisanStateMachine(voiceEngine, initialLang = 'hi') {
     speakText(spokenText, () => {
       timerRef.current = setTimeout(() => {
         initiateFollowUp(currentLang);
-      }, 2000);
+      }, 1500);
     }, currentLang);
   }, [speakText, transitionTo]);
 
   // Step 5: Continuous Follow-Up Loop
   const initiateFollowUp = useCallback((currentLang) => {
     const scripts = LOCALIZED_SCRIPTS[currentLang] || LOCALIZED_SCRIPTS.hi;
-    transitionTo(VOICE_STATES.FOLLOW_UP);
+    transitionTo(VOICE_STATES.SPEAKING);
 
     speakText(scripts.followUp, () => {
       transitionTo(VOICE_STATES.LISTENING);
@@ -256,12 +258,22 @@ export function useKisanStateMachine(voiceEngine, initialLang = 'hi') {
         lang: currentLang,
         onResult: (res) => {
           clearAllTimers();
-          processUtterance(res.transcript, res.confidence, currentLang);
+          if (processUtteranceRef.current) {
+            processUtteranceRef.current(res.transcript, res.confidence, currentLang);
+          }
+        },
+        onNoSpeech: () => {
+          // Farmer stayed silent; waiting for countdown timeout
         },
         onError: () => {
           clearAllTimers();
           transitionTo(VOICE_STATES.IDLE);
         },
+        onEnd: () => {
+          if (stateRef.current === VOICE_STATES.LISTENING) {
+            transitionTo(VOICE_STATES.IDLE);
+          }
+        }
       });
     }, currentLang);
   }, [speakText, startCountdown, startListening, stopListening, clearAllTimers, transitionTo]);
@@ -269,13 +281,13 @@ export function useKisanStateMachine(voiceEngine, initialLang = 'hi') {
   // Handle Missing Mandi Slot Prompt
   const promptForMissingMandi = useCallback((cropKey, currentLang) => {
     const scripts = LOCALIZED_SCRIPTS[currentLang] || LOCALIZED_SCRIPTS.hi;
-    transitionTo(VOICE_STATES.SLOT_PROMPT);
+    transitionTo(VOICE_STATES.SPEAKING);
 
     speakText(scripts.mandiMissingPrompt, () => {
       transitionTo(VOICE_STATES.LISTENING);
       startCountdown(6, () => {
         stopListening();
-        handleRecognitionFailure(currentLang);
+        transitionTo(VOICE_STATES.IDLE);
       });
 
       startListening({
@@ -290,41 +302,61 @@ export function useKisanStateMachine(voiceEngine, initialLang = 'hi') {
             handleRecognitionFailure(currentLang);
           }
         },
+        onNoSpeech: () => {
+          // Waiting for user to answer
+        },
         onError: () => {
           clearAllTimers();
-          handleRecognitionFailure(currentLang);
+          transitionTo(VOICE_STATES.IDLE);
+        },
+        onEnd: () => {
+          if (stateRef.current === VOICE_STATES.LISTENING) {
+            transitionTo(VOICE_STATES.IDLE);
+          }
         }
       });
     }, currentLang);
   }, [speakText, startCountdown, startListening, stopListening, clearAllTimers, transitionTo, deliverMandiResult]);
 
-  // Handle Low Confidence Noise / Timeout Failures
+  // Handle Genuine Low Confidence Noise or Repeated Unknown Queries
   const handleRecognitionFailure = useCallback((currentLang) => {
     setConsecutiveFailures(prev => {
       const nextFailures = prev + 1;
       const scripts = LOCALIZED_SCRIPTS[currentLang] || LOCALIZED_SCRIPTS.hi;
 
       if (nextFailures >= 2) {
+        // After 2 genuine failures, lock into 6-card visual grid
         transitionTo(VOICE_STATES.VISUAL_GRID);
         speakText(scripts.visualGridPrompt, null, currentLang);
       } else {
+        // First genuine failure: NOISE_RETRY
         transitionTo(VOICE_STATES.NOISE_RETRY);
         speakText(scripts.noiseRetry, () => {
           transitionTo(VOICE_STATES.LISTENING);
           startCountdown(6, () => {
             stopListening();
-            handleRecognitionFailure(currentLang);
+            transitionTo(VOICE_STATES.IDLE);
           });
 
           startListening({
             lang: currentLang,
             onResult: (res) => {
               clearAllTimers();
-              processUtterance(res.transcript, res.confidence, currentLang);
+              if (processUtteranceRef.current) {
+                processUtteranceRef.current(res.transcript, res.confidence, currentLang);
+              }
+            },
+            onNoSpeech: () => {
+              // Silence during noise retry
             },
             onError: () => {
               clearAllTimers();
-              handleRecognitionFailure(currentLang);
+              transitionTo(VOICE_STATES.IDLE);
+            },
+            onEnd: () => {
+              if (stateRef.current === VOICE_STATES.LISTENING) {
+                transitionTo(VOICE_STATES.IDLE);
+              }
             }
           });
         }, currentLang);
@@ -362,7 +394,7 @@ export function useKisanStateMachine(voiceEngine, initialLang = 'hi') {
 
     const targetMandi = parsed.slots.mandi || mandiRef.current || 'kolar';
 
-    // 1. Noise check (< 0.40 confidence)
+    // 1. Noise check: True acoustic noise (< 0.40 confidence on non-empty transcript)
     if (parsed.flags.isLowConfidence) {
       handleRecognitionFailure(currentLang);
       return;
@@ -428,14 +460,18 @@ export function useKisanStateMachine(voiceEngine, initialLang = 'hi') {
       return;
     }
 
-    // 8. Unrecognized or unexpected utterance -> count as failure
+    // 8. If text was captured but no recognized intent: soft retry without immediate lockout
+    console.warn('Unrecognized query:', rawText);
     handleRecognitionFailure(currentLang);
   }, [activeSlots, ambiguityData, clearAllTimers, stopListening, setTranscript, deliverMarketCatalogResult, deliverMonthlyTrendResult, deliverMandiResult, deliverWeatherResult, promptForMissingMandi, handleRecognitionFailure, speakText, transitionTo]);
+
+  processUtteranceRef.current = processUtterance;
 
   // User taps the main 160px Mic Button
   const handleMicTap = useCallback(() => {
     unlockAudio();
 
+    // If currently listening, tap stops listening and returns to IDLE
     if (currentState === VOICE_STATES.LISTENING) {
       stopListening();
       clearAllTimers();
@@ -443,25 +479,43 @@ export function useKisanStateMachine(voiceEngine, initialLang = 'hi') {
       return;
     }
 
-    if (currentState === VOICE_STATES.SPEAKING) {
+    // If currently speaking, interrupt speech cleanly
+    if (currentState === VOICE_STATES.SPEAKING || isSpeaking) {
       stopSpeaking();
       clearAllTimers();
     }
 
+    // Transition immediately to LISTENING state
     transitionTo(VOICE_STATES.LISTENING);
+
+    // Start 6-second countdown
+    startCountdown(6, () => {
+      stopListening();
+      // On countdown timeout with silence, gently return to IDLE without noise penalty
+      transitionTo(VOICE_STATES.IDLE);
+    });
+
     startListening({
       lang: langRef.current,
       onResult: (res) => {
         clearAllTimers();
         processUtterance(res.transcript, res.confidence, langRef.current);
       },
+      onNoSpeech: () => {
+        // Silence or pause: wait for countdown or user re-tap
+      },
       onError: (err) => {
         clearAllTimers();
-        console.warn('Mic tap listen error:', err);
-        handleRecognitionFailure(langRef.current);
+        console.warn('[handleMicTap] Speech recognition error:', err);
+        transitionTo(VOICE_STATES.IDLE);
       },
+      onEnd: () => {
+        if (stateRef.current === VOICE_STATES.LISTENING) {
+          transitionTo(VOICE_STATES.IDLE);
+        }
+      }
     });
-  }, [currentState, unlockAudio, stopListening, stopSpeaking, clearAllTimers, transitionTo, startListening, processUtterance, handleRecognitionFailure]);
+  }, [currentState, isSpeaking, unlockAudio, stopListening, stopSpeaking, clearAllTimers, transitionTo, startCountdown, startListening, processUtterance]);
 
   // Replay Audio ("Phir Se Sunein")
   const replayAudio = useCallback(() => {
@@ -474,7 +528,7 @@ export function useKisanStateMachine(voiceEngine, initialLang = 'hi') {
     speakText(activeResult.spokenText, () => {
       timerRef.current = setTimeout(() => {
         initiateFollowUp(langRef.current);
-      }, 2000);
+      }, 1500);
     }, langRef.current);
   }, [activeResult, unlockAudio, stopSpeaking, clearAllTimers, transitionTo, speakText, initiateFollowUp]);
 
@@ -503,14 +557,18 @@ export function useKisanStateMachine(voiceEngine, initialLang = 'hi') {
     clearAllTimers();
 
     const scripts = LOCALIZED_SCRIPTS[newLang] || LOCALIZED_SCRIPTS.hi;
-    speakText(scripts.greeting, null, newLang);
-  }, [setVoiceLanguage, stopSpeaking, stopListening, clearAllTimers, speakText]);
+    transitionTo(VOICE_STATES.SPEAKING);
+    speakText(scripts.greeting, () => {
+      transitionTo(VOICE_STATES.IDLE);
+    }, newLang);
+  }, [setVoiceLanguage, stopSpeaking, stopListening, clearAllTimers, transitionTo, speakText]);
 
   // Trigger from Visual Grid card tap
   const handleGridSelect = useCallback((itemType, itemKey) => {
     unlockAudio();
     stopSpeaking();
     clearAllTimers();
+    setConsecutiveFailures(0);
 
     if (itemType === 'weather') {
       setActiveSlots(prev => ({ ...prev, intent: 'weather' }));
@@ -551,12 +609,15 @@ export function useKisanStateMachine(voiceEngine, initialLang = 'hi') {
     }
   }, [ambiguityData, unlockAudio, clearAllTimers, stopSpeaking, deliverMandiResult, handleRecognitionFailure]);
 
-  // Attempt auto-greeting on launch (Step 1)
+  // Auto-greeting on launch (Step 1)
   useEffect(() => {
     const scripts = LOCALIZED_SCRIPTS[initialLang] || LOCALIZED_SCRIPTS.hi;
     const timer = setTimeout(() => {
-      speakText(scripts.greeting, null, initialLang);
-    }, 600);
+      transitionTo(VOICE_STATES.SPEAKING);
+      speakText(scripts.greeting, () => {
+        transitionTo(VOICE_STATES.IDLE);
+      }, initialLang);
+    }, 700);
 
     return () => clearTimeout(timer);
   }, []);

@@ -4,9 +4,12 @@ import { VOICE_STATES } from '../hooks/useKisanStateMachine';
 import { CROPS, MANDIS } from '../data/mockDatabase';
 
 /**
- * MicController - Centered 160px circular pulsing button with animated waveform
+ * MicController - Centered 160px circular pulsing button with animated waveform.
  * Displays live transcripts, entity chips, and 6s countdown indicator.
- * Fully localized across Hindi, Marathi, and Telugu.
+ * State-driven styling:
+ * - LISTENING: #FF8F00 (Amber orange) + Waveform + "सुन रहा हूँ... बोलिए"
+ * - SPEAKING:  #2E7D32 (Speaking green) + Volume Pulse + "उत्तर दे रहा हूँ..."
+ * - IDLE:      #1B5E20 (Deep agricultural green) + Mic + "बोलने के लिए हरा बटन दबाएं"
  */
 export default function MicController({
   currentState,
@@ -20,17 +23,20 @@ export default function MicController({
   onMicTap,
   language = 'hi',
 }) {
-  const isListeningState = currentState === VOICE_STATES.LISTENING || isListening;
-  const isSpeakingState = currentState === VOICE_STATES.SPEAKING || isSpeaking;
-  const isSlotPrompt = currentState === VOICE_STATES.SLOT_PROMPT;
+  // Single source of truth is currentState
+  const isListeningState = currentState === VOICE_STATES.LISTENING;
+  const isSpeakingState = currentState === VOICE_STATES.SPEAKING || (isSpeaking && !isListeningState);
+  const isIdleState = !isListeningState && !isSpeakingState;
 
   // Visual status text localized
   const getStatusText = () => {
+    if (isListeningState) {
+      return language === 'mr' ? 'ऐकत आहे... बोला' : language === 'te' ? 'వింటున్నాను... మాట్లాడండి' : 'सुन रहा हूँ... बोलिए';
+    }
+    if (isSpeakingState) {
+      return language === 'mr' ? 'उत्तर देत आहे...' : language === 'te' ? 'సమాధానం ఇస్తున్నాను...' : 'उत्तर दे रहा हूँ...';
+    }
     switch (currentState) {
-      case VOICE_STATES.LISTENING:
-        return language === 'mr' ? 'ऐकत आहे... बोला' : language === 'te' ? 'వింటున్నాను... మాట్లాడండి' : 'सुन रहा हूँ... बोलिए';
-      case VOICE_STATES.SPEAKING:
-        return language === 'mr' ? 'उत्तर देत आहे...' : language === 'te' ? 'సమాధానం ఇస్తున్నాను...' : 'उत्तर दे रहा हूँ...';
       case VOICE_STATES.SLOT_PROMPT:
         return language === 'mr' ? 'बाजारपेठेचे नाव सांगा' : language === 'te' ? 'మార్కెట్ పేరు చెప్పండి' : 'मंडी का नाम बताइए';
       case VOICE_STATES.FOLLOW_UP:
@@ -94,9 +100,9 @@ export default function MicController({
   const mandiName = activeSlots.mandi ? getLocalizedMandiName(activeSlots.mandi) : null;
 
   return (
-    <div className="w-full flex flex-col items-center justify-center my-3 px-4 select-none">
-      {/* 6-Second Countdown Ring Badge (when active) */}
-      {isCountdownActive && (
+    <div className="w-full flex flex-col items-center justify-center my-3 px-4 select-none touch-manipulation">
+      {/* 6-Second Countdown Ring Badge (when active in listening mode) */}
+      {isCountdownActive && isListeningState && (
         <div className="mb-2 flex items-center space-x-2 bg-amber-100 border-2 border-amber-600 px-3 py-1 rounded-full text-amber-900 font-black text-sm animate-bounce shadow">
           <span className="w-2.5 h-2.5 rounded-full bg-amber-600 animate-ping"></span>
           <span>{getCountdownLabel()}</span>
@@ -110,24 +116,27 @@ export default function MicController({
           className={`absolute w-44 h-44 rounded-full transition-all duration-300 pointer-events-none ${
             isListeningState
               ? 'mic-halo-listening'
+              : isSpeakingState
+              ? 'mic-halo-speaking'
               : 'mic-halo-idle'
           }`}
         />
 
         <button
           onClick={onMicTap}
+          type="button"
           aria-label={isListeningState ? 'Stop listening' : 'Start speaking'}
-          className={`relative z-10 w-40 h-40 rounded-full flex flex-col items-center justify-center transition-all duration-300 transform active:scale-95 shadow-2xl focus:outline-none focus:ring-4 ${
+          className={`relative z-10 w-40 h-40 rounded-full flex flex-col items-center justify-center transition-all duration-300 transform active:scale-95 shadow-2xl focus:outline-none focus:ring-4 select-none cursor-pointer ${
             isListeningState
-              ? 'bg-[#FF8F00] text-gray-950 focus:ring-amber-400'
+              ? 'bg-[#FF8F00] text-gray-950 focus:ring-amber-400 shadow-[0_0_35px_rgba(255,143,0,0.6)]'
               : isSpeakingState
-              ? 'bg-[#2E7D32] text-white focus:ring-green-400'
-              : 'bg-[#1B5E20] text-white hover:bg-[#256d2b] focus:ring-green-500'
+              ? 'bg-[#2E7D32] text-white focus:ring-green-400 shadow-[0_0_30px_rgba(46,125,50,0.5)]'
+              : 'bg-[#1B5E20] text-white hover:bg-[#256d2b] focus:ring-green-500 shadow-xl'
           }`}
         >
           {/* Animated Audio Waveform when listening */}
           {isListeningState ? (
-            <div className="flex flex-col items-center justify-center">
+            <div className="flex flex-col items-center justify-center pointer-events-none">
               <div className="flex items-center space-x-2 h-12 mb-1">
                 <span className="w-2.5 bg-black rounded-full animate-wave-1 h-8"></span>
                 <span className="w-2.5 bg-black rounded-full animate-wave-2 h-12"></span>
@@ -140,16 +149,16 @@ export default function MicController({
               </span>
             </div>
           ) : isSpeakingState ? (
-            <div className="flex flex-col items-center justify-center">
+            <div className="flex flex-col items-center justify-center pointer-events-none">
               <Volume2 className="w-16 h-16 animate-pulse" strokeWidth={2.5} />
               <span className="text-xs font-black tracking-wider uppercase text-white mt-1">
                 {getMicButtonLabel()}
               </span>
             </div>
           ) : (
-            <div className="flex flex-col items-center justify-center">
-              <Mic className="w-16 h-16 text-white" strokeWidth={2.5} />
-              <span className="text-sm font-black tracking-wider uppercase text-white mt-1">
+            <div className="flex flex-col items-center justify-center pointer-events-none">
+              <Mic className="w-16 h-16 mb-1 text-white" strokeWidth={2.5} />
+              <span className="text-xs font-black tracking-wider uppercase text-white">
                 {getMicButtonLabel()}
               </span>
             </div>
@@ -157,61 +166,52 @@ export default function MicController({
         </button>
       </div>
 
-      {/* Status Prompt Line */}
-      <p className="mt-4 text-center text-lg font-black text-gray-900 tracking-tight">
-        {getStatusText()}
-      </p>
+      {/* Primary Voice Action Helper Prompt */}
+      <div className="mt-4 text-center">
+        <p className={`text-base font-black transition-colors ${
+          isListeningState 
+            ? 'text-amber-800 animate-pulse font-extrabold' 
+            : isSpeakingState 
+            ? 'text-emerald-800' 
+            : 'text-gray-900'
+        }`}>
+          {getStatusText()}
+        </p>
 
-      {/* Live Transcript Box (Sunlight-readable) */}
-      <div className="w-full mt-3 bg-white border-2 border-gray-800 rounded-2xl p-3 shadow-sm min-h-[56px] flex flex-col justify-center">
-        <div className="text-xs font-extrabold uppercase text-gray-600 mb-0.5 flex items-center justify-between">
-          <span>{getTranscriptTitle()}</span>
-          {isListeningState && (
-            <span className="text-amber-800 font-black animate-pulse flex items-center space-x-1">
-              <span className="w-2 h-2 rounded-full bg-amber-600"></span>
-              <span>LIVE</span>
-            </span>
-          )}
-        </div>
-        <p className="text-base sm:text-lg font-bold text-gray-900 leading-snug">
-          {interimTranscript ? (
-            <span className="text-amber-700 italic">{interimTranscript}</span>
-          ) : transcript ? (
-            transcript
+        {/* Dynamic Context Extraction Chips (Crop / Mandi) */}
+        {(cropName || mandiName) && (
+          <div className="flex items-center justify-center space-x-2 mt-2">
+            {cropName && (
+              <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-black bg-green-100 text-green-900 border border-green-700">
+                🌱 {cropName}
+              </span>
+            )}
+            {mandiName && (
+              <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-black bg-amber-100 text-amber-900 border border-amber-700">
+                📍 {mandiName}
+              </span>
+            )}
+          </div>
+        )}
+      </div>
+
+      {/* Real-Time Live Transcript Display Box */}
+      <div className="w-full mt-3 bg-white border-2 border-[#D8C7B0] rounded-2xl p-3 shadow-inner">
+        <span className="text-[11px] font-black text-gray-500 uppercase tracking-wider block mb-1">
+          {getTranscriptTitle()}
+        </span>
+        <p className="text-sm font-bold text-gray-800 min-h-[22px] leading-snug">
+          {transcript ? (
+            <span className="text-gray-950 font-black">&ldquo;{transcript}&rdquo;</span>
+          ) : interimTranscript ? (
+            <span className="text-amber-700 italic font-bold">&ldquo;{interimTranscript}...&rdquo;</span>
           ) : (
-            <span className="text-gray-400 font-normal">
+            <span className="text-gray-400 italic">
               {getTranscriptPlaceholder()}
             </span>
           )}
         </p>
       </div>
-
-      {/* Extracted Entity Chips */}
-      {(cropName || mandiName || activeSlots.intent || isSlotPrompt) && (
-        <div className="w-full flex flex-wrap gap-2 mt-2.5 justify-center">
-          {cropName && (
-            <span className="inline-flex items-center px-3 py-1.5 rounded-full text-xs font-black bg-emerald-100 text-emerald-950 border-2 border-emerald-700 shadow-sm">
-              🌾 {language === 'mr' ? 'पीक' : language === 'te' ? 'పంట' : 'फसल'}: {cropName}
-            </span>
-          )}
-
-          {mandiName ? (
-            <span className="inline-flex items-center px-3 py-1.5 rounded-full text-xs font-black bg-blue-100 text-blue-950 border-2 border-blue-700 shadow-sm">
-              📍 {language === 'mr' ? 'बाजार' : language === 'te' ? 'మార్కెట్' : 'मंडी'}: {mandiName}
-            </span>
-          ) : isSlotPrompt ? (
-            <span className="inline-flex items-center px-3 py-1.5 rounded-full text-xs font-black bg-amber-100 text-amber-950 border-2 border-amber-600 animate-pulse shadow-sm">
-              ⚠️ {language === 'mr' ? 'बाजारपेठ: बाकी आहे' : language === 'te' ? 'మార్కెట్: అవసరం' : 'मंडी: बाकी है (बताएं)'}
-            </span>
-          ) : null}
-
-          {activeSlots.intent === 'weather' && (
-            <span className="inline-flex items-center px-3 py-1.5 rounded-full text-xs font-black bg-cyan-100 text-cyan-950 border-2 border-cyan-700 shadow-sm">
-              🌧️ {language === 'mr' ? 'हवामान माहिती' : language === 'te' ? 'వాతావరణ సమాచారం' : 'मौसम जानकारी'}
-            </span>
-          )}
-        </div>
-      )}
     </div>
   );
 }
