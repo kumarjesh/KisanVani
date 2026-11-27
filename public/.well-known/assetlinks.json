@@ -1,0 +1,14 @@
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.kisanvani.app",
+      "sha256_cert_fingerprints": [
+        "56:9D:F5:B6:22:D9:0F:8D:77:EB:D1:DA:3A:A4:F6:06:35:BB:3D:5E:AA:B3:C1:B1:2F:E2:FA:DD:BA:48:7B:DB"
+      ]
+    }
+  }
+]
