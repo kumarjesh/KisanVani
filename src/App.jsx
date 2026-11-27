@@ -84,7 +84,7 @@ export default function App() {
           >
             <Volume2 className="w-5 h-5 text-amberGold" />
             <span className="text-xs sm:text-sm font-black tracking-wide">
-              {currentScripts.mobileAutoplayBanner} ({language === 'mr' ? 'आवाज सुरू करा' : language === 'te' ? 'వాయిస్ ప్రారంభించండి' : 'आवाज़ शुरू करें'})
+              {currentScripts.mobileAutoplayBanner} ({language === 'kn' ? 'ಧ್ವನಿ ಪ್ರಾರಂಭಿಸಿ' : language === 'te' ? 'వాయిస్ ప్రారంభించండి' : language === 'en' ? 'Start Voice' : 'आवाज़ शुरू करें'})
             </span>
           </div>
         )}
@@ -162,10 +162,12 @@ export default function App() {
             >
               <Sparkles className="w-5 h-5 text-amberGold-dark" />
               <span>
-                {language === 'mr' 
-                  ? 'डेमो सिम्युलेटर उघडा (Test Chips)' 
+                {language === 'kn' 
+                  ? 'ಡೆಮೋ ಸಿಮ್ಯುಲೇಟರ್ ತೆರೆಯಿರಿ (Test Chips)' 
                   : language === 'te' 
                   ? 'డెమో సిమ్యులేటర్ తెరవండి (Test Chips)' 
+                  : language === 'en'
+                  ? 'Open Test Simulator (Utterance Chips)'
                   : 'डेमो सिमुलेटर खोलें (Utterance Test Chips)'}
               </span>
             </button>
@@ -173,10 +175,12 @@ export default function App() {
 
           <div className="text-center text-[11px] font-bold text-gray-500 flex items-center justify-center space-x-1">
             <span>
-              {language === 'mr' 
-                ? '🌾 किसानवाणी • ग्रामीण भारतासाठी आवाज-आधारित शेती सहाय्यक' 
+              {language === 'kn' 
+                ? '🌾 ಕಿಸಾನ್‌ವಾಣಿ • ನಿಮ್ಮ ನಗರದ ಸ್ಥಳೀಯ ಮಂಡಿ ಬೆಲೆಗಳು' 
                 : language === 'te' 
-                ? '🌾 కిసాన్‌వాణి • గ్రామీణ రైతుల కోసం వాయిస్ ఆధారిత వ్యవసాయ సహాయకుడు' 
+                ? '🌾 కిసాన్‌వాణి • మీ నగర స్థానిక మార్కెట్ ధరలు' 
+                : language === 'en'
+                ? '🌾 KisanVani • Real-time APMC Mandi rates for your city'
                 : '🌾 किसानवाणी • सिर्फ आपके शहर की स्थानीय मंडी का भाव'}
             </span>
           </div>

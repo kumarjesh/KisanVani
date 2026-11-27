@@ -57,18 +57,31 @@ export default function DemoSimulatorModal({
       targetMandi: 'nashik',
       desc: 'Matches ₹2,100 modal, ₹2,450 high, +₹100 trend. Speaks Hindi aloud.',
     },
-    // 4. Marathi Mandi Query
+    // 4. Kannada Mandi Query (Ballari APMC)
     {
-      id: 'mandi_complete_mr',
-      lang: 'mr',
-      langBadge: 'मराठी (Marathi)',
-      badge: 'मराठी बाजार भाव (Marathi Mandi Query)',
-      badgeColor: 'bg-orange-100 text-orange-950 border-orange-600',
-      utterance: 'आज नाशिक बाजारपेठेत कांद्याचा भाव काय आहे?',
-      meaning: 'Nashik Onion price query in pure Marathi script',
-      confidence: 0.95,
-      targetMandi: 'nashik',
-      desc: 'मराठी आवाज: "आज नाशिक बाजारपेठेत कांद्याचा सरासरी भाव २,१०० रुपये..."',
+      id: 'mandi_complete_kn',
+      lang: 'kn',
+      langBadge: 'ಕನ್ನಡ (Kannada)',
+      badge: 'ಕನ್ನಡ ಮಾರುಕಟ್ಟೆ ಬೆಲೆ (Kannada Mandi Query)',
+      badgeColor: 'bg-amber-100 text-amber-950 border-amber-600',
+      utterance: 'ಇಂದು ಬಳ್ಳಾರಿ ಮಾರುಕಟ್ಟೆಯಲ್ಲಿ ಈರುಳ್ಳಿ ಬೆಲೆ ಎಷ್ಟು?',
+      meaning: 'Ballari Onion price query in pure Kannada script',
+      confidence: 0.96,
+      targetMandi: 'ballari',
+      desc: 'ಕನ್ನಡ ಧ್ವನಿ: "ಇಂದು ಬಳ್ಳಾರಿ ಮಾರುಕಟ್ಟೆಯಲ್ಲಿ ಈರುಳ್ಳಿಯ ಸರಾಸರಿ ಬೆಲೆ 2,100 ರೂಪಾಯಿ..."',
+    },
+    // 5. English UI & Voice Test Mode
+    {
+      id: 'mandi_complete_en',
+      lang: 'en',
+      langBadge: 'English (Test UI)',
+      badge: 'English UI & Voice Test Mode',
+      badgeColor: 'bg-blue-100 text-blue-950 border-blue-600',
+      utterance: "What is today's tomato rate in Ballari mandi?",
+      meaning: 'Ballari Tomato price query in English for UI inspection',
+      confidence: 0.98,
+      targetMandi: 'ballari',
+      desc: 'English Voice: "In Ballari mandi, modal price of Tomato today is Rs 1,800 per quintal..."',
     },
     // 5. Telugu Mandi Query
     {
@@ -184,10 +197,11 @@ export default function DemoSimulatorModal({
         {/* Language Filter Tabs */}
         <div className="flex items-center bg-[#EAE3D2] p-1.5 border-b border-gray-300 space-x-1">
           {[
-            { id: 'all', label: 'सर्व (All)' },
-            { id: 'hi', label: 'हिंदी (Hindi)' },
-            { id: 'mr', label: 'मराठी (Marathi)' },
-            { id: 'te', label: 'తెలుగు (Telugu)' },
+            { id: 'all', label: 'All' },
+            { id: 'hi', label: 'हिंदी' },
+            { id: 'kn', label: 'ಕನ್ನಡ' },
+            { id: 'te', label: 'తెలుగు' },
+            { id: 'en', label: 'English' },
           ].map(tab => (
             <button
               key={tab.id}

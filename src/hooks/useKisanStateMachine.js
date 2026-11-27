@@ -112,8 +112,8 @@ export function useKisanStateMachine(voiceEngine, initialLang = 'hi') {
     const mandiInfo = MANDIS[market] || MANDIS.kolar;
 
     const scripts = LOCALIZED_SCRIPTS[currentLang] || LOCALIZED_SCRIPTS.hi;
-    const spokenCropName = currentLang === 'mr' ? cropInfo.marathiName : currentLang === 'te' ? cropInfo.teluguName : cropInfo.hindiName;
-    const spokenMandiName = currentLang === 'mr' ? mandiInfo.marathiName : currentLang === 'te' ? mandiInfo.teluguName : mandiInfo.hindiName;
+    const spokenCropName = currentLang === 'kn' ? cropInfo.kannadaName : currentLang === 'te' ? cropInfo.teluguName : currentLang === 'en' ? cropInfo.name : cropInfo.hindiName;
+    const spokenMandiName = currentLang === 'kn' ? mandiInfo.kannadaName : currentLang === 'te' ? mandiInfo.teluguName : currentLang === 'en' ? mandiInfo.name : mandiInfo.hindiName;
 
     const spokenText = scripts.mandiResponse(
       spokenMandiName,
@@ -148,11 +148,12 @@ export function useKisanStateMachine(voiceEngine, initialLang = 'hi') {
     const mandiInfo = MANDIS[market] || MANDIS.kolar;
     const scripts = LOCALIZED_SCRIPTS[currentLang] || LOCALIZED_SCRIPTS.hi;
 
-    const spokenMandiName = currentLang === 'mr' ? mandiInfo.marathiName : currentLang === 'te' ? mandiInfo.teluguName : mandiInfo.hindiName;
+    const spokenMandiName = currentLang === 'kn' ? mandiInfo.kannadaName : currentLang === 'te' ? mandiInfo.teluguName : currentLang === 'en' ? mandiInfo.name : mandiInfo.hindiName;
 
     const topItems = catalog.items.slice(0, 3).map(it => {
-      const name = currentLang === 'mr' ? it.cropInfo?.marathiName : currentLang === 'te' ? it.cropInfo?.teluguName : it.cropInfo?.hindiName;
-      return `${name || it.cropName} ${it.modalPrice} रुपये`;
+      const name = currentLang === 'kn' ? it.cropInfo?.kannadaName : currentLang === 'te' ? it.cropInfo?.teluguName : currentLang === 'en' ? it.cropInfo?.name : it.cropInfo?.hindiName;
+      const rupeeWord = currentLang === 'en' ? 'Rupees' : currentLang === 'kn' ? 'ರೂಪಾಯಿ' : currentLang === 'te' ? 'రూపాయలు' : 'रुपये';
+      return `${name || it.cropName} ${it.modalPrice} ${rupeeWord}`;
     }).join(', ');
 
     const spokenText = scripts.marketCatalogResponse(
@@ -184,9 +185,9 @@ export function useKisanStateMachine(voiceEngine, initialLang = 'hi') {
     const trendData = mandiService.getMonthlyTrend(cropKey, market);
     const scripts = LOCALIZED_SCRIPTS[currentLang] || LOCALIZED_SCRIPTS.hi;
 
-    const spokenCropName = currentLang === 'mr' ? trendData.cropInfo.marathiName : currentLang === 'te' ? trendData.cropInfo.teluguName : trendData.cropInfo.hindiName;
-    const spokenMandiName = currentLang === 'mr' ? trendData.mandiInfo.marathiName : currentLang === 'te' ? trendData.mandiInfo.teluguName : trendData.mandiInfo.hindiName;
-    const recText = currentLang === 'mr' ? trendData.recommendationMr : currentLang === 'te' ? trendData.recommendationTe : trendData.recommendationHi;
+    const spokenCropName = currentLang === 'kn' ? trendData.cropInfo.kannadaName : currentLang === 'te' ? trendData.cropInfo.teluguName : currentLang === 'en' ? trendData.cropInfo.name : trendData.cropInfo.hindiName;
+    const spokenMandiName = currentLang === 'kn' ? trendData.mandiInfo.kannadaName : currentLang === 'te' ? trendData.mandiInfo.teluguName : currentLang === 'en' ? trendData.mandiInfo.name : trendData.mandiInfo.hindiName;
+    const recText = currentLang === 'kn' ? trendData.recommendationKn : currentLang === 'te' ? trendData.recommendationTe : currentLang === 'en' ? trendData.recommendationEn : trendData.recommendationHi;
 
     const spokenText = scripts.monthlyTrendResponse(
       spokenMandiName,
@@ -414,7 +415,7 @@ export function useKisanStateMachine(voiceEngine, initialLang = 'hi') {
       });
       transitionTo(VOICE_STATES.AMBIGUOUS_CONFIRM);
       const scripts = LOCALIZED_SCRIPTS[currentLang] || LOCALIZED_SCRIPTS.hi;
-      const candidateLabel = currentLang === 'mr' ? 'बटाटा' : currentLang === 'te' ? 'బంగాళాదుంప' : 'आलू';
+      const candidateLabel = currentLang === 'kn' ? 'ಆಲೂಗಡ್ಡೆ' : currentLang === 'te' ? 'బంగాళాదుంప' : currentLang === 'en' ? 'Potato' : 'आलू';
       speakText(scripts.ambiguousConfirm(candidateLabel), null, currentLang);
       return;
     }

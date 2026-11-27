@@ -19,8 +19,9 @@ export default function CityMandiSelector({
 
   const getLocalizedMandiName = (mandi) => {
     if (!mandi) return '';
-    if (language === 'mr') return mandi.marathiName || mandi.name;
+    if (language === 'kn') return mandi.kannadaName || mandi.name;
     if (language === 'te') return mandi.teluguName || mandi.name;
+    if (language === 'en') return mandi.name;
     return mandi.hindiName || mandi.name;
   };
 
@@ -103,7 +104,7 @@ export default function CityMandiSelector({
           </div>
           <div>
             <div className="text-[10px] font-black uppercase text-gray-500 tracking-wider">
-              {language === 'mr' ? 'तुमची निवडलेली बाजारपेठ' : language === 'te' ? 'మీ మార్కెట్ (కేవలం మీ నగరం)' : 'आपकी चुनी हुई मंडी (सिर्फ आपका शहर)'}
+              {language === 'kn' ? 'ನಿಮ್ಮ ಮಂಡಿ (ಕೇವಲ ನಿಮ್ಮ ನಗರ)' : language === 'te' ? 'మీ మార్కెట్ (కేవలం మీ నగరం)' : language === 'en' ? 'Your Mandi (Your City Only)' : 'आपकी चुनी हुई मंडी (सिर्फ आपका शहर)'}
             </div>
             <div className="text-sm font-black text-gray-950 leading-tight">
               {getLocalizedMandiName(currentMandi)} • <span className="text-agri text-xs font-bold">{currentMandi.state}</span>
@@ -112,7 +113,7 @@ export default function CityMandiSelector({
         </div>
 
         <div className="flex items-center space-x-1 text-agri font-extrabold text-xs">
-          <span>{language === 'mr' ? 'बदला' : language === 'te' ? 'మార్చండి' : 'बदलें'}</span>
+          <span>{language === 'kn' ? 'ಬದಲಿಸಿ' : language === 'te' ? 'మార్చండి' : language === 'en' ? 'Change' : 'बदलें'}</span>
           <ChevronDown className="w-4 h-4" />
         </div>
       </button>
@@ -128,10 +129,10 @@ export default function CityMandiSelector({
                 <MapPin className="w-5 h-5 text-amberGold" />
                 <div>
                   <h3 className="text-lg font-black leading-tight">
-                    {language === 'mr' ? 'आपली बाजारपेठ निवडा' : language === 'te' ? 'మీ మార్కెట్ ఎంచుకోండి' : 'अपनी मंडी / शहर चुनें'}
+                    {language === 'kn' ? 'ನಿಮ್ಮ ಮಾರುಕಟ್ಟೆ / ನಗರವನ್ನು ಆಯ್ಕೆಮಾಡಿ' : language === 'te' ? 'మీ మార్కెట్ ఎంచుకోండి' : language === 'en' ? 'Select Mandi / City' : 'अपनी मंडी / शहर चुनें'}
                   </h3>
                   <p className="text-[11px] text-green-100 font-semibold">
-                    सिर्फ आपके शहर के वास्तविक एपीएमसी भाव दिखाए जाएंगे
+                    {language === 'kn' ? 'ನಿಮ್ಮ ನಗರದ ನೈಜ ಎಪಿಎಂಸಿ ದರಗಳನ್ನು ಮಾತ್ರ ತೋರಿಸಲಾಗುತ್ತದೆ' : language === 'te' ? 'మీ నగరం యొక్క నిజమైన APMC ధరలు మాత్రమే చూపబడతాయి' : language === 'en' ? 'Real APMC rates from your city will be shown' : 'सिर्फ आपके शहर के वास्तविक एपीएमसी भाव दिखाए जाएंगे'}
                   </p>
                 </div>
               </div>
@@ -150,7 +151,7 @@ export default function CityMandiSelector({
                 className="w-full py-2 px-3 bg-white border-2 border-agri text-agri rounded-xl font-black text-xs flex items-center justify-center space-x-2 shadow-sm active:scale-95"
               >
                 <Navigation className="w-4 h-4 text-agri animate-spin-slow" />
-                <span>फोन GPS से नजदीकी मंडी खोजें (Auto-Detect GPS)</span>
+                <span>{language === 'kn' ? 'ಫೋನ್ GPS ಮೂಲಕ ಹತ್ತಿರದ ಮಂಡಿ ಹುಡುಕಿ (Auto-Detect GPS)' : language === 'te' ? 'ఫోన్ GPS ద్వారా సమీప మార్కెಟ್ కనుగొనండి (Auto-Detect GPS)' : language === 'en' ? 'Find Nearest Mandi with GPS (Auto-Detect)' : 'फोन GPS से नजदीकी मंडी खोजें (Auto-Detect GPS)'}</span>
               </button>
               {gpsStatus && (
                 <p className="text-center text-xs font-bold text-amber-900 mt-1">
@@ -164,7 +165,7 @@ export default function CityMandiSelector({
               {/* Karnataka APMCs */}
               <div>
                 <span className="text-xs font-black uppercase text-agri tracking-wider block mb-1.5 px-1">
-                  🌾 कर्नाटक एपीएमसी (Karnataka APMCs):
+                  {language === 'kn' ? '🌾 ಕರ್ನಾಟಕ ಎಪಿಎಂಸಿ ಮಾರುಕಟ್ಟೆಗಳು (Karnataka APMCs):' : language === 'te' ? '🌾 కర్ణాటక మార్కెట్లు (Karnataka APMCs):' : language === 'en' ? '🌾 Karnataka APMCs:' : '🌾 कर्नाटक एपीएमसी (Karnataka APMCs):'}
                 </span>
                 <div className="space-y-1.5">
                   {karnatakaMandis.map((m) => {
@@ -200,7 +201,7 @@ export default function CityMandiSelector({
               {/* Other States */}
               <div className="pt-2 border-t border-gray-200">
                 <span className="text-xs font-black uppercase text-gray-600 tracking-wider block mb-1.5 px-1">
-                  📍 अन्य प्रमुख मंडियां (Other Major Hubs):
+                  {language === 'kn' ? '📍 ಇತರೆ ಪ್ರಮುಖ ಮಂಡಿಗಳು (Other Major Hubs):' : language === 'te' ? '📍 ఇతర ముఖ్య మార్కెట్లు:' : language === 'en' ? '📍 Other Major Mandis:' : '📍 अन्य प्रमुख मंडियां (Other Major Hubs):'}
                 </span>
                 <div className="space-y-1.5">
                   {otherMandis.map((m) => {
@@ -237,7 +238,7 @@ export default function CityMandiSelector({
             {/* Footer */}
             <div className="p-3 bg-cream-100 border-t border-gray-300 text-center">
               <p className="text-[11px] font-bold text-gray-600">
-                आपकी चुनी हुई मंडी सेव रहेगी। कोई भी सवाल पूछने पर इसी शहर के भाव बताए जाएंगे।
+                {language === 'kn' ? 'ನಿಮ್ಮ ಆಯ್ಕೆ ಮಾಡಿದ ಮಂಡಿ ಉಳಿಯುತ್ತದೆ. ಯಾವುದೇ ಪ್ರಶ್ನೆ ಕೇಳಿದಾಗ ಈ ನಗರದ ದರಗಳನ್ನೇ ನೀಡಲಾಗುತ್ತದೆ.' : language === 'te' ? 'మీ ఎంపిక చేసిన మార్కెట్ సేవ్ అవుతుంది. ప్రశ్నలకు ఈ నగర ధరలే చెప్పబడతాయి.' : language === 'en' ? 'Your chosen Mandi is saved. All queries will fetch rates from this city APMC.' : 'आपकी चुनी हुई मंडी सेव रहेगी। कोई भी सवाल पूछने पर इसी शहर के भाव बताए जाएंगे।'}
               </p>
             </div>
           </div>

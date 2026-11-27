@@ -122,20 +122,22 @@ const INTENT_SYNONYMS = {
   mandi_rate: [
     'rate', 'bhav', 'bhaav', 'price', 'prices', 'daam', 'dam', 'kimat', 'keemat', 'dar',
     'monday rate', 'mandi rate', 'monday rates', 'mandi rates',
-    'भाव', 'दर', 'दाम', 'कीमत', 'रेट', 'ధర', 'ధరలు', 'రేటు', 'బెಲೆ', 'ದರ'
+    'भाव', 'दर', 'दाम', 'कीमत', 'रेट', 'ಬೆಲೆ', 'ದರ', 'ರೇಟ್', 'ರೇಟು', 'ಬೆಲೆಗಳು', 'ధర', 'ధరలు', 'రేటు'
   ],
   // Weather forecast
   weather: [
-    'weather', 'baarish', 'barish', 'barsaat', 'rain', 'raining', 'mausam', 'mosam', 'paus', 'havaman',
+    'weather', 'baarish', 'barish', 'barsaat', 'rain', 'raining', 'mausam', 'mosam',
     'varsham', 'vaatavaranam', 'megh', 'badal', 'male', 'havamana',
     'today weather', 'todays weather', "today's weather", 'weather forecast',
-    'बारिश', 'मौसम', 'बरसात', 'पाऊस', 'हवामान', 'వర్షం', 'వాతావరణం', 'ಹವಾಮಾನ', 'ಮಳೆ'
+    'बारिश', 'मौसम', 'बरसात', 'हवामान',
+    'ಹವಾಮಾನ', 'ಮಳೆ', 'ಇಂದಿನ ಹವಾಮಾನ', 'ಮಳೆ ಬರುತ್ತಾ',
+    'వర్షం', 'వాతావరణం'
   ]
 };
 
 // Words that indicate affirmation (for ambiguity resolution)
-const YES_WORDS = ['haan', 'ha', 'sahi', 'barobar', 'ho', 'avunu', 'yes', 'yep', 'thik', 'bilkul', 'हाँ', 'हो', 'అవును', 'ಹೌದು'];
-const NO_WORDS = ['nahi', 'na', 'nako', 'vaddu', 'kaadhu', 'no', 'nope', 'galat', 'नाही', 'नहीं', 'వద్దు', 'కాదు', 'ಬೇಡ', 'ಇಲ್ಲ'];
+const YES_WORDS = ['haan', 'ha', 'sahi', 'avunu', 'yes', 'yep', 'thik', 'bilkul', 'हाँ', 'అవును', 'ಹೌದು', 'ಸರಿ', 'ಖಂಡಿತ'];
+const NO_WORDS = ['nahi', 'na', 'vaddu', 'kaadhu', 'no', 'nope', 'galat', 'नहीं', 'వద్దు', 'కాదు', 'ಬೇಡ', 'ಇಲ್ಲ', 'ತಪ್ಪು'];
 
 /**
  * Normalizes text by removing punctuation, extra spaces, and lowercasing

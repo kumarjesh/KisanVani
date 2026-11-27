@@ -12,28 +12,36 @@ import { CROP_ICONS, PotatoIcon, RaincloudIcon } from './icons/CustomIcons';
 
 // 1. Noise Retry View
 export function NoiseRetryView({ onRetry, language = 'hi' }) {
-  const badgeText = language === 'mr' 
-    ? 'मागे जास्त आवाज आहे (Background Noise)' 
+  const badgeText = language === 'kn' 
+    ? 'ಹಿನ್ನೆಲೆಯಲ್ಲಿ ಶಬ್ದ ಹೆಚ್ಚಾಗಿದೆ (Background Noise)' 
     : language === 'te' 
     ? 'వెనుక శబ్దం ఎక్కువగా ఉంది (Background Noise)' 
+    : language === 'en'
+    ? 'Too Much Background Noise'
     : 'पीछे शोर अधिक है (Background Noise)';
 
-  const headingText = language === 'mr' 
-    ? 'कृपया फोन तोंडाजवळ आणा' 
+  const headingText = language === 'kn' 
+    ? 'ದಯವಿಟ್ಟು ಫೋನ್ ಅನ್ನು ಹತ್ತಿರ ಹಿಡಿಯಿರಿ' 
     : language === 'te' 
     ? 'దయచేసి ఫోన్ నోటి దగ్గర పెట్టండి' 
+    : language === 'en'
+    ? 'Please Bring Phone Closer to Mouth'
     : 'कृपया फोन को मुंह के पास लाएं';
 
-  const subText = language === 'mr' 
-    ? 'शेतात मागे खूप आवाज आहे. कृपया फोन तोंडाजवळ आणून पुन्हा बोला.' 
+  const subText = language === 'kn' 
+    ? 'ಹೊಲದಲ್ಲಿ ಶಬ್ದ ಹೆಚ್ಚಾಗಿದೆ. ದಯವಿಟ್ಟು ಫೋನ್ ಹತ್ತಿರ ತಂದು ಮತ್ತೆ ಮಾತನಾಡಿ.' 
     : language === 'te' 
-    ? 'పొలంలో వెనుక శబ్దం ఉంది. దయచేసి ఫోన్ దగ్గరగా పెట్టి మళ్ళీ మాట్లాడండి.' 
+    ? 'పొలంలో వెనుక శబ్దం ఉంది. దಯచేసి ఫోನ್ దగ్గరగా పెట్టి మళ్ళీ మాట్లాడండి.' 
+    : language === 'en'
+    ? 'Field noise detected. Please bring phone closer and speak again.'
     : 'खेत में पीछे शोर ज्यादा है। कृपया फोन को मुंह के पास लाकर दोबारा बोलें।';
 
-  const btnText = language === 'mr' 
-    ? 'जवळ आणून पुन्हा बोला (Retry)' 
+  const btnText = language === 'kn' 
+    ? 'ಹತ್ತಿರ ತಂದು ಮತ್ತೆ ಮಾತನಾಡಿ (Retry)' 
     : language === 'te' 
     ? 'మళ్ళీ మాట్లాడండి (Retry)' 
+    : language === 'en'
+    ? 'Bring Closer & Speak (Retry)'
     : 'पास लाकर दोबारा बोलें (Retry)';
 
   return (
@@ -67,20 +75,24 @@ export function NoiseRetryView({ onRetry, language = 'hi' }) {
 
 // 2. 2-Card Ambiguous Confirmation View (e.g. Aloo vs Aadu)
 export function AmbiguousConfirmView({ ambiguityData, onConfirm, language = 'hi' }) {
-  const badgeText = language === 'mr' ? 'खात्री करा (Confirmation)' : language === 'te' ? 'నిర్ధారణ (Confirmation)' : 'संदेह पुष्टि (Check Confirmation)';
-  const headingText = language === 'mr' 
-    ? 'तुम्ही "बटाटा" म्हणालात का?' 
+  const badgeText = language === 'kn' ? 'ದೃಢೀಕರಣ (Confirmation)' : language === 'te' ? 'నిర్ధారణ (Confirmation)' : language === 'en' ? 'Confirm Crop' : 'संदेह पुष्टि (Check Confirmation)';
+  const headingText = language === 'kn' 
+    ? 'ನೀವು "ಆಲೂಗಡ್ಡೆ" ಎಂದು ಹೇಳಿದ್ದೀರಾ?' 
     : language === 'te' 
     ? 'మీరు "బంగాళాదుంప" అన్నారా?' 
+    : language === 'en'
+    ? 'Did you say "Potato"?'
     : 'क्या आपने "आलू" कहा?';
-  const subText = language === 'mr' 
-    ? '"हो" बोला, किंवा खालील योग्य चित्रावर हात लावा:' 
+  const subText = language === 'kn' 
+    ? '"ಹೌದು" ಎಂದು ಹೇಳಿ ಅಥವಾ ಕೆಳಗಿನ ಚಿತ್ರವನ್ನು ಒತ್ತಿ:' 
     : language === 'te' 
     ? '"అవును" చెప్పండి, లేదా కింద సరైన చిత్రాన్ని తాకండి:' 
+    : language === 'en'
+    ? 'Say "Yes" or tap the correct picture below:'
     : '"हाँ" बोलें, या नीचे सही चित्र पर हाथ लगाएं:';
 
-  const yesLabel = language === 'mr' ? 'हो, बटाटा' : language === 'te' ? 'అవును, బంగాళాదుంప' : 'हाँ, आलू';
-  const noLabel = language === 'mr' ? 'नाही, इतर पीक' : language === 'te' ? 'కాదు, ఇతర పంట' : 'नहीं, आडू / अन्य';
+  const yesLabel = language === 'kn' ? 'ಹೌದು, ಆಲೂಗಡ್ಡೆ' : language === 'te' ? 'అవును, బంగాళాదుంప' : language === 'en' ? 'Yes, Potato' : 'हाँ, आलू';
+  const noLabel = language === 'kn' ? 'ಇಲ್ಲ, ಬೇರೆ ಬೆಳೆ' : language === 'te' ? 'కాదు, ఇతర పంట' : language === 'en' ? 'No, Other Crop' : 'नहीं, आडू / अन्य';
 
   return (
     <div className="w-full bg-white border-3 border-gray-900 rounded-3xl p-4 my-3 shadow-2xl text-center select-none">
@@ -140,7 +152,7 @@ export function AmbiguousConfirmView({ ambiguityData, onConfirm, language = 'hi'
       <div className="mt-2 text-xs font-extrabold text-gray-500 flex items-center justify-center space-x-1">
         <Volume2 className="w-4 h-4 text-agri" />
         <span>
-          {language === 'mr' ? 'माइक सुरू आहे: "हो" किंवा "नाही" बोलू शकता' : language === 'te' ? 'మైక్ ఆన్‌లో ఉంది: "అవును" లేదా "కాదు" అనవచ్చు' : 'माइक चालू है: "हाँ" या "नहीं" बोल सकते हैं'}
+          {language === 'kn' ? 'ಮೈಕ್ ಆನ್ ಆಗಿದೆ: "ಹೌದು" ಅಥವಾ "ಇಲ್ಲ" ಎಂದು ಹೇಳಬಹುದು' : language === 'te' ? 'మైక్ ఆన్‌లో ఉంది: "అవును" లేదా "కాదు" అనవచ్చు' : language === 'en' ? 'Mic active: Say "Yes" or "No"' : 'माइक चालू है: "हाँ" या "नहीं" बोल सकते हैं'}
         </span>
       </div>
     </div>
@@ -150,24 +162,25 @@ export function AmbiguousConfirmView({ ambiguityData, onConfirm, language = 'hi'
 // 3. 6-Button Voice-Guided Visual Grid (After 2 consecutive failures)
 export function VisualGridView({ onSelect, onBackToVoice, language = 'hi' }) {
   const getCropTitle = (item) => {
-    if (language === 'mr') return item.mr;
+    if (language === 'kn') return item.kn;
     if (language === 'te') return item.te;
+    if (language === 'en') return item.en;
     return item.hi;
   };
 
   const gridItems = [
-    { id: 'onion', type: 'crop', hi: 'प्याज़ (कांदा)', mr: 'कांदा', te: 'ఉల్లిపాయ', eng: 'Onion', icon: CROP_ICONS.onion, bg: 'bg-purple-50', border: 'border-purple-600' },
-    { id: 'tomato', type: 'crop', hi: 'टमाटर', mr: 'टोमॅटो', te: 'టమాటా', eng: 'Tomato', icon: CROP_ICONS.tomato, bg: 'bg-red-50', border: 'border-red-600' },
-    { id: 'wheat', type: 'crop', hi: 'गेहूं (गहू)', mr: 'गहू', te: 'గోధుమలు', eng: 'Wheat', icon: CROP_ICONS.wheat, bg: 'bg-amber-50', border: 'border-amber-600' },
-    { id: 'soybean', type: 'crop', hi: 'सोयाबीन', mr: 'सोयाबीन', te: 'సోయాబీన్', eng: 'Soybean', icon: CROP_ICONS.soybean, bg: 'bg-lime-50', border: 'border-lime-600' },
-    { id: 'potato', type: 'crop', hi: 'आलू (बटाटा)', mr: 'बटाटा', te: 'బంగాళాదుంప', eng: 'Potato', icon: CROP_ICONS.potato, bg: 'bg-yellow-50', border: 'border-yellow-700' },
-    { id: 'weather', type: 'weather', hi: 'गाँव का मौसम', mr: 'गावातील हवामान', te: 'గ్రామ వాతావరణం', eng: 'Village Weather', icon: RaincloudIcon, bg: 'bg-sky-50', border: 'border-sky-700' },
+    { id: 'onion', type: 'crop', hi: 'प्याज़ (कांदा)', kn: 'ಈರುಳ್ಳಿ (Onion)', te: 'ఉల్లిపాయ', en: 'Onion', icon: CROP_ICONS.onion, bg: 'bg-purple-50', border: 'border-purple-600' },
+    { id: 'tomato', type: 'crop', hi: 'टमाटर', kn: 'ಟೊಮೆಟೊ (Tomato)', te: 'టమాటా', en: 'Tomato', icon: CROP_ICONS.tomato, bg: 'bg-red-50', border: 'border-red-600' },
+    { id: 'wheat', type: 'crop', hi: 'गेहूं (गहू)', kn: 'ಗೋಧಿ (Wheat)', te: 'గోధుಮలు', en: 'Wheat', icon: CROP_ICONS.wheat, bg: 'bg-amber-50', border: 'border-amber-600' },
+    { id: 'soybean', type: 'crop', hi: 'सोयाबीन', kn: 'ಸೋಯಾಬೀನ್ (Soybean)', te: 'సోయాబీన్', en: 'Soybean', icon: CROP_ICONS.soybean, bg: 'bg-lime-50', border: 'border-lime-600' },
+    { id: 'potato', type: 'crop', hi: 'आलू (बटाटा)', kn: 'ಆಲೂಗಡ್ಡೆ (Potato)', te: 'బంగాళాదుంప', en: 'Potato', icon: CROP_ICONS.potato, bg: 'bg-yellow-50', border: 'border-yellow-700' },
+    { id: 'weather', type: 'weather', hi: 'गाँव का मौसम', kn: 'ಊರಿನ ಹವಾಮಾನ', te: 'గ್ರಾಮ వాతావరణం', en: 'Village Weather', icon: RaincloudIcon, bg: 'bg-sky-50', border: 'border-sky-700' },
   ];
 
-  const badgeText = language === 'mr' ? 'दृश्य मदत मोड (Visual Assistant)' : language === 'te' ? 'దృశ్య సహాయ మోడ్ (Visual Assistant)' : 'दृश्य सहायता मोड (Visual Assistant)';
-  const headingText = language === 'mr' ? 'पीक किंवा हवामानावर हात लावा' : language === 'te' ? 'పంట లేదా వాతావరణాన్ని తాకండి' : 'फसल या मौसम पर हाथ लगाएं';
-  const subText = language === 'mr' ? 'दाबताच भाव किंवा हवामान बोलून सांगितले जाईल' : language === 'te' ? 'తాకగానే ధర లేదా వాతావరణం వినిపిస్తుంది' : 'दबाते ही भाव या मौसम बोलकर बताया जाएगा';
-  const backText = language === 'mr' ? 'आवाजाने विचारा (माइक सुरू करा)' : language === 'te' ? 'స్వరంతో అడగండి (మైక్ ప్రారంభించండి)' : 'आवाज़ से पूछें (माइक चालू करें)';
+  const badgeText = language === 'kn' ? 'ದೃಶ್ಯ ಸಹಾಯ ಮೋಡ್ (Visual Assistant)' : language === 'te' ? 'దృశ్య సహాయ మోడ్ (Visual Assistant)' : language === 'en' ? 'Visual Assistant Mode' : 'दृश्य सहायता मोड (Visual Assistant)';
+  const headingText = language === 'kn' ? 'ಬೆಳೆ ಅಥವಾ ಹವಾಮಾನದ ಮೇಲೆ ಕೈ ಇಡಿ' : language === 'te' ? 'పంట లేదా వాతావరణాన్ని తాకండి' : language === 'en' ? 'Tap Crop or Weather' : 'फसल या मौसम पर हाथ लगाएं';
+  const subText = language === 'kn' ? 'ಒತ್ತಿದ ತಕ್ಷಣ ಬೆಲೆ ಅಥವಾ ಹವಾಮಾನವನ್ನು ಧ್ವನಿಯಲ್ಲಿ ತಿಳಿಸಲಾಗುವುದು' : language === 'te' ? 'తాకగానే ధర లేదా వాతావరణం వినిపిస్తుంది' : language === 'en' ? 'Spoken rates or weather forecast will play immediately' : 'दबाते ही भाव या मौसम बोलकर बताया जाएगा';
+  const backText = language === 'kn' ? 'ಧ್ವನಿಯ ಮೂಲಕ ಕೇಳಿ (ಮೈಕ್ ಆನ್ ಮಾಡಿ)' : language === 'te' ? 'స్వరంతో అడగండి (మైక్ ప్రారంభించండి)' : language === 'en' ? 'Ask by Voice (Turn on Mic)' : 'आवाज़ से पूछें (माइक चालू करें)';
 
   return (
     <div className="w-full bg-white border-3 border-gray-900 rounded-3xl p-4 my-2 shadow-2xl select-none">

@@ -149,8 +149,9 @@ export const mandiService = {
       diff,
       trend,
       recommendationHi: priceData.recommendationHi || `भाव 30 दिनों के औसत (₹${monthlyAverage}) से ₹${Math.abs(diff)} ${diff >= 0 ? 'अधिक' : 'कम'} है।`,
-      recommendationMr: priceData.recommendationMr || `भाव सरासरीपेक्षा ₹${Math.abs(diff)} ने ${diff >= 0 ? 'जास्त' : 'कमी'} आहे.`,
+      recommendationKn: priceData.recommendationKn || `ದರ 30 ದಿನಗಳ ಸರಾಸರಿಗಿಂತ (₹${monthlyAverage}) ₹${Math.abs(diff)} ${diff >= 0 ? 'ಹೆಚ್ಚಾಗಿದೆ' : 'ಕಡಿಮೆಯಾಗಿದೆ'}.`,
       recommendationTe: priceData.recommendationTe || `ధర సగటు కంటే ₹${Math.abs(diff)} ${diff >= 0 ? 'ఎక్కువ' : 'తక్కువ'}గా ఉంది.`,
+      recommendationEn: priceData.recommendationEn || `Current price is ₹${Math.abs(diff)} ${diff >= 0 ? 'above' : 'below'} 30-day average (₹${monthlyAverage}).`,
     };
   },
 

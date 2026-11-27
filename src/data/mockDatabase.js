@@ -1163,39 +1163,39 @@ export const LOCALIZED_SCRIPTS = {
     },
     visualGridPrompt: "पहचानने में परेशानी हो रही है। अपनी पसंद की फसल या मौसम का चित्र दबाएं।"
   },
-  mr: {
-    greeting: "नमस्कार शेतकरी मित्र! हिरवे बटन दाबा आणि आजचा बाजार भाव किंवा हवामान विचारा.",
-    mobileAutoplayBanner: "नमस्कार ऐकण्यासाठी कुठेही स्पर्श करा",
-    mandiMissingPrompt: "तुम्हाला कोणत्या बाजारपेठेचा भाव हवा आहे? जसे कोलार, नाशिक, किंवा पुणे?",
-    followUp: "तुम्हाला अजून कोणत्या पिकाचा भाव किंवा हवामान जाणून घ्यायचे आहे का?",
-    noiseRetry: "शेतात मागे गोंधळ जास्त आहे. कृपया फोन तोंडाजवळ आणून पुन्हा बोला.",
-    ambiguousConfirm: (candidate) => `मला वाटले तुम्ही ${candidate} म्हंटले. बरोबर असल्यास 'हो' म्हणा किंवा खालील चित्र दाबा.`,
+  kn: {
+    greeting: "ನಮಸ್ಕಾರ ರೈತ ಬಾಂಧವರೇ! ಹಸಿರು ಬಟನ್ ಒತ್ತಿ ಇಂದಿನ ಮಾರುಕಟ್ಟೆ ಬೆಲೆ ಅಥವಾ ಹವಾಮಾನ ಕೇಳಿ.",
+    mobileAutoplayBanner: "ನಮಸ್ಕಾರ ಧ್ವನಿ ಕೇಳಲು ಇಲ್ಲಿ ಸ್ಪರ್ಶಿಸಿ (ಆಡಿಯೋ ಆನ್ ಮಾಡಿ)",
+    mandiMissingPrompt: "ನೀವು ಯಾವ ಮಾರುಕಟ್ಟೆಯ ಬೆಲೆ ತಿಳಿಯಲು ಬಯಸುತ್ತೀರಿ? ಉದಾಹರಣೆಗೆ ಬಳ್ಳಾರಿ, ಕೋಲಾರ, ಅಥವಾ ಬೆಂಗಳೂರು?",
+    followUp: "ಇನ್ನಾವುದೇ ಬೆಳೆಯ ದರ ಅಥವಾ ಹವಾಮಾನ ತಿಳಿಯಬೇಕೇ?",
+    noiseRetry: "ಹೊಲದಲ್ಲಿ ಹಿನ್ನೆಲೆ ಶಬ್ದ ಹೆಚ್ಚಾಗಿದೆ. ದಯವಿಟ್ಟು ಫೋನ್ ಹತ್ತಿರ ಹಿಡಿದು ಮತ್ತೆ ಮಾತನಾಡಿ.",
+    ambiguousConfirm: (candidate) => `ನೀವು "${candidate}" ಎಂದು ಹೇಳಿದಿರಾ? ಹೌದಾದರೆ 'ಹೌದು' ಎಂದು ಹೇಳಿ, ಅಥವಾ ಕೆಳಗಿನ ಚಿತ್ರ ಮುಟ್ಟಿ.`,
     mandiResponse: (mandi, crop, modal, high, change) => {
       const changeText = change > 0 
-        ? `काल पेक्षा भाव ${change} रुपयांनी वाढला आहे.` 
+        ? `ನಿನ್ನೆಗಿಂತ ಬೆಲೆ ${change} ರೂಪಾಯಿ ಹೆಚ್ಚಾಗಿದೆ.` 
         : change < 0 
-        ? `काल पेक्षा भाव ${Math.abs(change)} रुपयांनी घसरला आहे.` 
-        : `कालच्या तुलनेत भाव स्थिर आहे.`;
-      return `आज ${mandi} मध्ये ${crop} चा सरासरी भाव ${modal} रुपये प्रति क्विंटल आहे, आणि सर्वोच्च भाव ${high} रुपये आहे. ${changeText}`;
+        ? `ನಿನ್ನೆಗಿಂತ ಬೆಲೆ ${Math.abs(change)} ರೂಪಾಯಿ ಕಡಿಮೆಯಾಗಿದೆ.` 
+        : `ನಿನ್ನೆಯಷ್ಟೇ ಬೆಲೆ ಸ್ಥಿರವಾಗಿದೆ.`;
+      return `ಇಂದು ${mandi}ಯಲ್ಲಿ ${crop} ಸರಾಸರಿ ದರ ಕ್ವಿಂಟಾಲ್‌ಗೆ ${modal} ರೂಪಾಯಿ ಮತ್ತು ಗರಿಷ್ಠ ದರ ${high} ರೂಪಾಯಿ ಇದೆ. ${changeText}`;
     },
     marketCatalogResponse: (mandi, totalItems, topItemsText) => {
-      return `आज ${mandi} मध्ये एकूण ${totalItems} शेतमालाची आवक झाली आहे. प्रमुख भाव: ${topItemsText}. संपूर्ण यादी स्क्रीनवर आहे.`;
+      return `ಇಂದು ${mandi}ಯಲ್ಲಿ ಒಟ್ಟು ${totalItems} ತರಕಾರಿ ಮತ್ತು ಬೆಳೆಗಳು ಮಾರಾಟವಾಗುತ್ತಿವೆ. ಪ್ರಮುಖ ದರಗಳು: ${topItemsText}. ಪೂರ್ಣ ವಿವರ ಪರದೆಯ ಮೇಲಿದೆ.`;
     },
     monthlyTrendResponse: (mandi, crop, currentPrice, avgPrice, diff, trend, rec) => {
       const diffText = diff > 0 
-        ? `३० दिवसांच्या सरासरीपेक्षा (${avgPrice} रुपये) ₹${diff} ने जास्त आहे` 
+        ? `ಕಳೆದ 30 ದಿನಗಳ ಸರಾಸರಿಗಿಂತ (${avgPrice} ರೂ.) ₹${diff} ಹೆಚ್ಚಾಗಿದೆ` 
         : diff < 0 
-        ? `३० दिवसांच्या सरासरीपेक्षा (${avgPrice} रुपये) ₹${Math.abs(diff)} ने कमी आहे`
-        : `३० दिवसांच्या सरासरीइतका स्थिर आहे`;
-      return `आज ${mandi} मध्ये ${crop} चा भाव ${currentPrice} रुपये आहे, जो ${diffText}. सल्ला: ${rec}`;
+        ? `ಕಳೆದ 30 ದಿನಗಳ ಸರಾಸರಿಗಿಂತ (${avgPrice} ರೂ.) ₹${Math.abs(diff)} ಕಡಿಮೆಯಾಗಿದೆ`
+        : `ಕಳೆದ 30 ದಿನಗಳ ಸರಾಸರಿಗೆ ಸಮನಾಗಿದೆ`;
+      return `ಇಂದು ${mandi}ಯಲ್ಲಿ ${crop} ದರ ${currentPrice} ರೂಪಾಯಿ, ಇದು ${diffText}. ಸಲಹೆ: ${rec}`;
     },
     weatherResponse: (location, temp, rain, spray) => {
       const sprayText = spray 
-        ? "हवामान अनुकूल आहे, फवारणी करता येईल." 
-        : "आज शेतात औषध फवारणी करू नका.";
-      return `आज हवामान अंदाज: तापमान ${temp} अंश राहील आणि पाऊस ${rain} टक्के आहे. ${sprayText}`;
+        ? "ಹವಾಮಾನ ಅನುಕೂಲಕರವಾಗಿದೆ, ಔಷಧಿ ಸಿಂಪಡಣೆ ಮಾಡಬಹುದು." 
+        : "ಇಂದು ಹೊಲದಲ್ಲಿ ಔಷಧಿ ಸಿಂಪಡಣೆ ಮಾಡಬೇಡಿ.";
+      return `ಇಂದಿನ ಹವಾಮಾನ: ತಾಪಮಾನ ${temp} ಡಿಗ್ರಿ, ಮಳೆಯ ಸಾಧ್ಯತೆ ${rain} ಪ್ರತಿಶತ ಇದೆ. ${sprayText}`;
     },
-    visualGridPrompt: "ओळखण्यात अडचण येत आहे. खालील चित्रावर बोट ठेवून माहिती मिळवा."
+    visualGridPrompt: "ಧ್ವನಿ ಸರಿಯಾಗಿ ಕೇಳಿಸಲಿಲ್ಲ. ದಯವಿಟ್ಟು ಕೆಳಗಿನ ಚಿತ್ರಗಳ ಮೇಲೆ ಮುಟ್ಟಿ ಮಾಹಿತಿ ಪಡೆಯಿರಿ."
   },
   te: {
     greeting: "నమస్కారం రైతు సోదరుడా! పచ్చ బటన్ నొక్కి ఈరోజు మార్కెట్ ధరలు లేదా వాతావరణం అడగండి.",
@@ -1230,5 +1230,39 @@ export const LOCALIZED_SCRIPTS = {
       return `ఈరోజు వాతావరణం: ఉష్ణోగ్రత ${temp} డిగ్రీలు, వర్ష సూచన ${rain} శాతం. ${sprayText}`;
     },
     visualGridPrompt: "గుర్తించడంలో ఇబ్బందిగా ఉంది. దయచేసి కింద ఉన్న బొమ్మను నొక్కండి."
+  },
+  en: {
+    greeting: "Namaste Farmer! Tap the green button to ask today's mandi rates or weather.",
+    mobileAutoplayBanner: "Tap anywhere to enable audio voice",
+    mandiMissingPrompt: "Which mandi would you like to check? For example, Ballari, Kolar, or Bengaluru?",
+    followUp: "Would you like to check another crop price or weather?",
+    noiseRetry: "There is background noise in the field. Please hold phone closer and speak again.",
+    ambiguousConfirm: (candidate) => `Did you say "${candidate}"? If yes, say 'Yes', or tap the card below.`,
+    mandiResponse: (mandi, crop, modal, high, change) => {
+      const changeText = change > 0 
+        ? `Price is up by ₹${change} compared to yesterday.` 
+        : change < 0 
+        ? `Price is down by ₹${Math.abs(change)} compared to yesterday.` 
+        : `Prices are stable compared to yesterday.`;
+      return `Today in ${mandi}, modal price of ${crop} is ₹${modal} per quintal, with a high of ₹${high}. ${changeText}`;
+    },
+    marketCatalogResponse: (mandi, totalItems, topItemsText) => {
+      return `Today in ${mandi}, ${totalItems} commodities are trading. Highlights: ${topItemsText}. Full list is on your screen.`;
+    },
+    monthlyTrendResponse: (mandi, crop, currentPrice, avgPrice, diff, trend, rec) => {
+      const diffText = diff > 0 
+        ? `₹${diff} above the 30-day average (₹${avgPrice})` 
+        : diff < 0 
+        ? `₹${Math.abs(diff)} below the 30-day average (₹${avgPrice})`
+        : `stable at the 30-day average (₹${avgPrice})`;
+      return `Today in ${mandi}, ${crop} is ₹${currentPrice}, which is ${diffText}. Advice: ${rec}`;
+    },
+    weatherResponse: (location, temp, rain, spray) => {
+      const sprayText = spray 
+        ? "Weather is favorable, safe to spray pesticides." 
+        : "Do not spray pesticides today due to rain risk.";
+      return `Today's weather: Temperature ${temp}°C, rain probability ${rain}%. ${sprayText}`;
+    },
+    visualGridPrompt: "Having trouble hearing voice. Please tap your crop or weather on the screen."
   }
 };

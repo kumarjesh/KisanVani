@@ -31,68 +31,72 @@ export default function MicController({
   // Visual status text localized
   const getStatusText = () => {
     if (isListeningState) {
-      return language === 'mr' ? 'ऐकत आहे... बोला' : language === 'te' ? 'వింటున్నాను... మాట్లాడండి' : 'सुन रहा हूँ... बोलिए';
+      return language === 'kn' ? 'ಆಲಿಸುತ್ತಿದೆ... ಮಾತನಾಡಿ' : language === 'te' ? 'వింటున్నాను... మాట్లాడండి' : language === 'en' ? 'Listening... Speak now' : 'सुन रहा हूँ... बोलिए';
     }
     if (isSpeakingState) {
-      return language === 'mr' ? 'उत्तर देत आहे...' : language === 'te' ? 'సమాధానం ఇస్తున్నాను...' : 'उत्तर दे रहा हूँ...';
+      return language === 'kn' ? 'ಉತ್ತರಿಸುತ್ತಿದೆ...' : language === 'te' ? 'సమాధానం ఇస్తున్నాను...' : language === 'en' ? 'Answering...' : 'उत्तर दे रहा हूँ...';
     }
     switch (currentState) {
       case VOICE_STATES.SLOT_PROMPT:
-        return language === 'mr' ? 'बाजारपेठेचे नाव सांगा' : language === 'te' ? 'మార్కెట్ పేరు చెప్పండి' : 'मंडी का नाम बताइए';
+        return language === 'kn' ? 'ಮಂಡಿಯ ಹೆಸರನ್ನು ತಿಳಿಸಿ' : language === 'te' ? 'మార్కెట్ పేరు చెప్పండి' : language === 'en' ? 'Please specify Mandi / Market' : 'मंडी का नाम बताइए';
       case VOICE_STATES.FOLLOW_UP:
-        return language === 'mr' ? 'आणखी काही विचारायचे आहे?' : language === 'te' ? 'ఇంకేమైనా అడగాలా?' : 'कुछ और पूछना है?';
+        return language === 'kn' ? 'ಇನ್ನೇನಾದರೂ ಕೇಳಬೇಕೆ?' : language === 'te' ? 'ఇంకేమైనా ಅడಗాలా?' : language === 'en' ? 'Ask anything else?' : 'कुछ और पूछना है?';
       case VOICE_STATES.NOISE_RETRY:
-        return language === 'mr' ? 'फोन तोंडाजवळ आणा' : language === 'te' ? 'ఫోన్ దగ్గరగా పెట్టండి' : 'फोन मुंह के पास लाएं';
+        return language === 'kn' ? 'ಫೋನ್ ಅನ್ನು ಹತ್ತಿರ ಹಿಡಿಯಿರಿ' : language === 'te' ? 'ఫోన్ దగ్గరగా పెట్టండి' : language === 'en' ? 'Bring phone closer' : 'फोन मुंह के पास लाएं';
       case VOICE_STATES.IDLE:
       default:
-        return language === 'mr' ? 'बोलण्यासाठी हिरवे बटन दाबा' : language === 'te' ? 'మాట్లాడటానికి పచ్చ బటన్ నొక్కండి' : 'बोलने के लिए हरा बटन दबाएं';
+        return language === 'kn' ? 'ಮಾತನಾಡಲು ಹಸಿರು ಬಟನ್ ಒತ್ತಿರಿ' : language === 'te' ? 'మాట్లాడటానికి పచ్చ బటన్ నొక్కండి' : language === 'en' ? 'Tap green button to speak' : 'बोलने के लिए हरा बटन दबाएं';
     }
   };
 
   // Button center label localized
   const getMicButtonLabel = () => {
     if (isListeningState) {
-      return language === 'mr' ? 'ऐकत आहे' : language === 'te' ? 'వింటున్నాను' : 'सुन रहा हूँ';
+      return language === 'kn' ? 'ಆಲಿಸುತ್ತಿದೆ' : language === 'te' ? 'వింటున్నాను' : language === 'en' ? 'Listening' : 'सुन रहा हूँ';
     }
     if (isSpeakingState) {
-      return language === 'mr' ? 'बोलत आहे' : language === 'te' ? 'మాట్లాడుతున్నాను' : 'बोल रहा हूँ';
+      return language === 'kn' ? 'ಮಾತನಾಡುತ್ತಿದೆ' : language === 'te' ? 'మాట్లాడుతున్నాను' : language === 'en' ? 'Speaking' : 'बोल रहा हूँ';
     }
-    return language === 'mr' ? 'माइक दाबा' : language === 'te' ? 'మైక్ నొక్కండి' : 'माइक दबाएं';
+    return language === 'kn' ? 'ಮೈಕ್ ಒತ್ತಿ' : language === 'te' ? 'మైక్ నొక్కండి' : language === 'en' ? 'Tap Mic' : 'माइक दबाएं';
   };
 
   // Transcript title localized
   const getTranscriptTitle = () => {
-    return language === 'mr' ? 'तुमचा आवाज (Transcript):' : language === 'te' ? 'మీ స్వరం (Transcript):' : 'आपकी आवाज़ (Transcript):';
+    return language === 'kn' ? 'ನಿಮ್ಮ ಧ್ವನಿ (Transcript):' : language === 'te' ? 'మీ స్వరం (Transcript):' : language === 'en' ? 'Your Voice (Transcript):' : 'आपकी आवाज़ (Transcript):';
   };
 
   // Transcript placeholder example localized
   const getTranscriptPlaceholder = () => {
-    return language === 'mr' 
-      ? 'उदाहरण: "आज नाशिक बाजारपेठेत कांद्याचा भाव काय आहे?"' 
+    return language === 'kn' 
+      ? 'ಉದಾಹರಣೆ: "ಇಂದು ಬಳ್ಳಾರಿ ಮಾರುಕಟ್ಟೆಯಲ್ಲಿ ಈರುಳ್ಳಿ ಬೆಲೆ ಎಷ್ಟು?"' 
       : language === 'te' 
-      ? 'ఉదాహరణ: "ఈరోజు నాసిక్ మార్కెట్‌లో ఉల్లిపాయ ధర ఎంత?"' 
+      ? 'ఉదాహరణ: "ఈరోజు బళ్లారి మార్కెట్‌లో ఉల్లిపాయ ధర ఎంత?"' 
+      : language === 'en'
+      ? 'Example: "What is today\'s onion rate in Ballari mandi?"'
       : 'उदाहरण: "आज नासिक मंडी में प्याज का भाव क्या है?"';
   };
 
   // Countdown badge label localized
   const getCountdownLabel = () => {
-    return language === 'mr' ? `वेळ शिल्लक: ${countdownSeconds}s` : language === 'te' ? `సమయం మిగిలింది: ${countdownSeconds}s` : `समय शेष: ${countdownSeconds}s`;
+    return language === 'kn' ? `ಸಮಯ ಬಾಕಿ: ${countdownSeconds}s` : language === 'te' ? `సమయం మిగిలింది: ${countdownSeconds}s` : language === 'en' ? `Time left: ${countdownSeconds}s` : `समय शेष: ${countdownSeconds}s`;
   };
 
   // Entity names localized
   const getLocalizedCropName = (cropKey) => {
     const crop = CROPS[cropKey];
     if (!crop) return cropKey;
-    if (language === 'mr') return crop.marathiName || crop.name;
+    if (language === 'kn') return crop.kannadaName || crop.name;
     if (language === 'te') return crop.teluguName || crop.name;
+    if (language === 'en') return crop.name;
     return crop.hindiName || crop.name;
   };
 
   const getLocalizedMandiName = (mandiKey) => {
     const mandi = MANDIS[mandiKey];
     if (!mandi) return mandiKey;
-    if (language === 'mr') return mandi.marathiName || mandi.name;
+    if (language === 'kn') return mandi.kannadaName || mandi.name;
     if (language === 'te') return mandi.teluguName || mandi.name;
+    if (language === 'en') return mandi.name;
     return mandi.hindiName || mandi.name;
   };
 

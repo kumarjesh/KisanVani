@@ -1,12 +1,10 @@
 import React from 'react';
-import { Volume2, Sparkles, TrendingUp, TrendingDown, ArrowUpRight, ArrowDownRight, Layers, Calendar, CheckCircle2, AlertCircle } from 'lucide-react';
+import { Volume2, Sparkles, TrendingUp, TrendingDown, Calendar, CheckCircle2 } from 'lucide-react';
 import { 
   CROP_ICONS, 
   RaincloudIcon, 
   CrossedOutSprayerIcon, 
-  AllowedSprayerIcon, 
-  UpwardTrendArrow, 
-  DownwardTrendArrow 
+  AllowedSprayerIcon
 } from './icons/CustomIcons';
 
 /**
@@ -15,6 +13,7 @@ import {
  * 2. Full City Market Catalog Card ("What vegetables are selling in my mandi today?")
  * 3. 30-Day Monthly Trend Card ("How have prices been over the past month?")
  * 4. Weather Forecast Card with Pesticide Spray Advisory
+ * Fully localized for: Hindi (hi) | Kannada (kn) | Telugu (te) | English (en)
  */
 export default function ResultCard({
   result,
@@ -32,16 +31,38 @@ export default function ResultCard({
 
   const getCropDisplayName = (cropInfo) => {
     if (!cropInfo) return 'Crop';
-    if (language === 'mr') return cropInfo.marathiName || cropInfo.name;
+    if (language === 'kn') return cropInfo.kannadaName || cropInfo.name;
     if (language === 'te') return cropInfo.teluguName || cropInfo.name;
+    if (language === 'en') return cropInfo.name || cropInfo.hindiName;
     return cropInfo.hindiName || cropInfo.name;
   };
 
   const getMandiDisplayName = (mandiInfo) => {
     if (!mandiInfo) return 'Mandi';
-    if (language === 'mr') return mandiInfo.marathiName || mandiInfo.name;
+    if (language === 'kn') return mandiInfo.kannadaName || mandiInfo.name;
     if (language === 'te') return mandiInfo.teluguName || mandiInfo.name;
+    if (language === 'en') return mandiInfo.name;
     return mandiInfo.hindiName || mandiInfo.name;
+  };
+
+  const getReplayText = () => {
+    switch (language) {
+      case 'kn': return 'ಮತ್ತೆ ಕೇಳಿ (Replay)';
+      case 'te': return 'మరలా వినండి (Replay)';
+      case 'en': return 'Listen Again (Replay)';
+      case 'hi':
+      default: return 'फिर से सुनें (Replay)';
+    }
+  };
+
+  const getSimulatorBtnText = () => {
+    switch (language) {
+      case 'kn': return 'ಡೆಮೊ ಸಿಮ್ಯುಲೇಟರ್';
+      case 'te': return 'డెమో సిమ్యులేటర్';
+      case 'en': return 'Demo Simulator';
+      case 'hi':
+      default: return 'डेमो सिमुलेटर';
+    }
   };
 
   return (
@@ -56,10 +77,10 @@ export default function ResultCard({
           <div className="flex items-center justify-between border-b-2 border-gray-200 pb-2 mb-3">
             <div className="flex items-center space-x-1.5">
               <span className="px-2.5 py-1 rounded-lg bg-agri text-white text-xs font-black uppercase tracking-wider">
-                {language === 'mr' ? 'बाजारपेठ आवक यादी' : language === 'te' ? 'మార్కెట్ కూరగాయల జాబితా' : 'मंडी आवक व भाव सूची'}
+                {language === 'kn' ? 'ಮಾರುಕಟ್ಟೆ ಸರಕುಗಳ ಪಟ್ಟಿ' : language === 'te' ? 'మార్కెట్ కూరగాయల జాబితా' : language === 'en' ? 'MANDI COMMODITY LIST' : 'मंडी आवक व भाव सूची'}
               </span>
               <span className="text-xs font-extrabold text-agri">
-                {result.catalog.items.length} {language === 'mr' ? 'भाज्या' : language === 'te' ? 'పంటలు' : 'सब्जियां'}
+                {result.catalog.items.length} {language === 'kn' ? 'ಬೆಳೆಗಳು' : language === 'te' ? 'పంటలు' : language === 'en' ? 'Crops' : 'सब्जियां'}
               </span>
             </div>
             <span className="text-xs font-bold text-gray-600">
@@ -69,7 +90,7 @@ export default function ResultCard({
 
           <div className="text-center mb-3">
             <h3 className="text-xl font-black text-gray-950">
-              {language === 'mr' ? 'आज बाजारात विक्री होत असलेल्या भाज्या' : language === 'te' ? 'ఈరోజు మార్కెట్లో అమ్ముడవుతున్న కూరగాయలు' : 'आज आपकी मंडी में बिक रही सब्जियां'}
+              {language === 'kn' ? 'ಇಂದು ನಿಮ್ಮ ಮಂಡಿಯಲ್ಲಿ ಮಾರಾಟವಾಗುತ್ತಿರುವ ಬೆಳೆಗಳು' : language === 'te' ? 'ఈరోజు మార్కెట్లో అమ్ముడవుతున్న కూరగాಯలు' : language === 'en' ? 'Commodities Trading in Mandi Today' : 'आज आपकी मंडी में बिक रही सब्जियां'}
             </h3>
             <p className="text-xs font-bold text-gray-600">
               {result.catalog.mandi.name} • {result.catalog.mandi.state}
@@ -101,7 +122,9 @@ export default function ResultCard({
 
                   <div className="mt-2 pt-1 border-t border-gray-300 flex items-baseline justify-between">
                     <div>
-                      <span className="text-xs text-gray-600 font-bold block leading-none">आम भाव:</span>
+                      <span className="text-xs text-gray-600 font-bold block leading-none">
+                        {language === 'kn' ? 'ದರ:' : language === 'te' ? 'ధర:' : language === 'en' ? 'Modal:' : 'आम भाव:'}
+                      </span>
                       <span className="text-base font-black text-agri">
                         ₹{item.modalPrice.toLocaleString('en-IN')}
                       </span>
@@ -132,7 +155,7 @@ export default function ResultCard({
           <div className="flex items-center justify-between border-b-2 border-gray-200 pb-2 mb-3">
             <span className="px-2.5 py-1 rounded-lg bg-indigo-900 text-white text-xs font-black uppercase tracking-wider flex items-center space-x-1">
               <Calendar className="w-3.5 h-3.5 mr-1" />
-              <span>{language === 'mr' ? '३० दिवसांचा कल' : language === 'te' ? '30 రోజుల విశ్లేషణ' : '30 दिनों का मासिक विश्लेषण'}</span>
+              <span>{language === 'kn' ? '30 ದಿನಗಳ ಮಾಸಿಕ ವಿಶ್ಲೇಷಣೆ' : language === 'te' ? '30 రోజుల విశ్లేషణ' : language === 'en' ? '30-DAY MONTHLY ANALYSIS' : '30 दिनों का मासिक विश्लेषण'}</span>
             </span>
             <span className="text-xs font-bold text-gray-700">
               {getMandiDisplayName(result.trendData.mandiInfo)}
@@ -153,7 +176,7 @@ export default function ResultCard({
                 {getCropDisplayName(result.trendData.cropInfo)}
               </h2>
               <p className="text-xs font-bold text-indigo-900">
-                {result.trendData.mandiInfo?.name} APMC • मासिक भाव तुलना
+                {result.trendData.mandiInfo?.name} APMC • {language === 'en' ? 'Monthly Price Comparison' : language === 'kn' ? 'ಮಾಸಿಕ ದರ ಹೋಲಿಕೆ' : 'मासिक भाव तुलना'}
               </p>
             </div>
           </div>
@@ -161,19 +184,27 @@ export default function ResultCard({
           {/* Comparison Cards: Today vs 30-Day Average */}
           <div className="grid grid-cols-2 gap-2 my-2">
             <div className="bg-emerald-50 border-2 border-emerald-700 rounded-2xl p-2.5 text-center">
-              <span className="text-[10px] font-black uppercase text-emerald-900 block">आज का भाव (Today)</span>
+              <span className="text-[10px] font-black uppercase text-emerald-900 block">
+                {language === 'kn' ? 'ಇಂದಿನ ದರ (Today)' : language === 'te' ? 'ఈరోజు ధర (Today)' : language === 'en' ? "Today's Price" : 'आज का भाव (Today)'}
+              </span>
               <span className="text-2xl sm:text-3xl font-black text-gray-950">
                 ₹{result.trendData.currentPrice.toLocaleString('en-IN')}
               </span>
-              <span className="text-[10px] font-bold text-gray-600 block">प्रति क्विंटल</span>
+              <span className="text-[10px] font-bold text-gray-600 block">
+                {language === 'en' ? 'per quintal' : language === 'kn' ? 'ಪ್ರತಿ ಕ್ವಿಂಟಾಲ್‌ಗೆ' : language === 'te' ? 'క్వింటాలుకు' : 'प्रति क्विंटल'}
+              </span>
             </div>
 
             <div className="bg-indigo-50 border-2 border-indigo-700 rounded-2xl p-2.5 text-center">
-              <span className="text-[10px] font-black uppercase text-indigo-900 block">30 दिन का औसत (Monthly Avg)</span>
+              <span className="text-[10px] font-black uppercase text-indigo-900 block">
+                {language === 'kn' ? '30 ದಿನದ ಸರಾಸರಿ (Monthly Avg)' : language === 'te' ? '30 రోజుల సగటు' : language === 'en' ? '30-Day Average' : '30 दिन का औसत (Monthly Avg)'}
+              </span>
               <span className="text-2xl sm:text-3xl font-black text-indigo-950">
                 ₹{result.trendData.monthlyAverage.toLocaleString('en-IN')}
               </span>
-              <span className="text-[10px] font-bold text-gray-600 block">प्रति क्विंटल</span>
+              <span className="text-[10px] font-bold text-gray-600 block">
+                {language === 'en' ? 'per quintal' : language === 'kn' ? 'ಪ್ರತಿ ಕ್ವಿಂಟಾಲ್‌ಗೆ' : language === 'te' ? 'క్విಂಟాలుకు' : 'प्रति क्विंटल'}
+              </span>
             </div>
           </div>
 
@@ -190,7 +221,11 @@ export default function ResultCard({
                 <TrendingDown className="w-4 h-4 text-rose-700" strokeWidth={3} />
               )}
               <span>
-                {result.trendData.diff >= 0 
+                {language === 'en'
+                  ? `₹${Math.abs(result.trendData.diff)} ${result.trendData.diff >= 0 ? 'above' : 'below'} 30-day average`
+                  : language === 'kn'
+                  ? `ಸರಾಸರಿಗಿಂತ ${result.trendData.diff >= 0 ? '+' : '-'}₹${Math.abs(result.trendData.diff)} ${result.trendData.diff >= 0 ? 'ಹೆಚ್ಚಾಗಿದೆ' : 'ಕಡಿಮೆಯಾಗಿದೆ'}`
+                  : result.trendData.diff >= 0 
                   ? `औसत से +₹${result.trendData.diff} अधिक चल रहा है` 
                   : `औसत से -₹${Math.abs(result.trendData.diff)} कम चल रहा है`}
               </span>
@@ -203,12 +238,16 @@ export default function ResultCard({
           {/* 30-Day High / Low Corridor */}
           <div className="bg-gray-50 border-2 border-gray-700 rounded-xl p-2 flex items-center justify-around my-2 text-center text-xs">
             <div>
-              <span className="text-gray-500 font-bold block text-[10px]">महीने का सबसे ऊंचा (High)</span>
+              <span className="text-gray-500 font-bold block text-[10px]">
+                {language === 'en' ? 'Monthly High' : language === 'kn' ? 'ತಿಂಗಳ ಗರಿಷ್ಠ (High)' : 'महीने का सबसे ऊंचा (High)'}
+              </span>
               <span className="font-black text-emerald-700 text-sm">₹{result.trendData.monthlyHigh}</span>
             </div>
             <div className="h-6 w-px bg-gray-300"></div>
             <div>
-              <span className="text-gray-500 font-bold block text-[10px]">महीने का सबसे निचला (Low)</span>
+              <span className="text-gray-500 font-bold block text-[10px]">
+                {language === 'en' ? 'Monthly Low' : language === 'kn' ? 'ತಿಂಗಳ ಕನಿಷ್ಠ (Low)' : 'महीने का सबसे निचला (Low)'}
+              </span>
               <span className="font-black text-rose-700 text-sm">₹{result.trendData.monthlyLow}</span>
             </div>
           </div>
@@ -217,10 +256,12 @@ export default function ResultCard({
           <div className="bg-cream-100 border-2 border-amberGold-dark rounded-xl p-2.5 mt-2 flex items-start space-x-2">
             <CheckCircle2 className="w-5 h-5 text-agri flex-shrink-0 mt-0.5" />
             <p className="text-xs font-black text-gray-900 leading-snug">
-              {language === 'mr' 
-                ? result.trendData.recommendationMr 
+              {language === 'kn' 
+                ? (result.trendData.recommendationKn || result.trendData.recommendationHi)
                 : language === 'te' 
                 ? result.trendData.recommendationTe 
+                : language === 'en'
+                ? (result.trendData.recommendationEn || result.trendData.recommendationHi)
                 : result.trendData.recommendationHi}
             </p>
           </div>
@@ -236,14 +277,14 @@ export default function ResultCard({
           <div className="flex items-center justify-between border-b-2 border-gray-200 pb-2 mb-3">
             <div className="flex items-center space-x-2">
               <span className="px-2.5 py-1 rounded-lg bg-agri text-white text-xs font-black uppercase tracking-wider">
-                {language === 'mr' ? 'बाजार भाव' : language === 'te' ? 'మార్కెట్ ధరలు' : 'मंडी भाव'}
+                {language === 'kn' ? 'ಮಾರುಕಟ್ಟೆ ದರ' : language === 'te' ? 'మార్కెట్ ధరలు' : language === 'en' ? 'MANDI RATE' : 'मंडी भाव'}
               </span>
               <span className="text-xs font-extrabold text-gray-600">
                 {result.data.lastUpdated}
               </span>
             </div>
             <span className="text-xs font-bold text-gray-700 bg-gray-100 px-2 py-0.5 rounded-md">
-              {language === 'mr' ? 'आवक:' : language === 'te' ? 'రాక:' : 'आवक:'} {result.data.arrivalQuantity}
+              {language === 'kn' ? 'ಆವಕ:' : language === 'te' ? 'రాక:' : language === 'en' ? 'Arrival:' : 'आवक:'} {result.data.arrivalQuantity}
             </span>
           </div>
 
@@ -269,12 +310,12 @@ export default function ResultCard({
           {/* Oversized Modal Price Highlight */}
           <div className="bg-[#E8F5E9] border-2 border-[#1B5E20] rounded-2xl p-3 text-center my-2 shadow-sm">
             <div className="text-xs font-black text-[#1B5E20] uppercase tracking-wider mb-0.5">
-              {language === 'mr' ? 'आजचा सरासरी भाव (Modal Rate)' : language === 'te' ? 'ఈరోజు సగటు ధర (Modal Rate)' : 'आज का आम भाव (Modal Rate)'}
+              {language === 'kn' ? 'ಇಂದಿನ ಸರಾಸರಿ ದರ (Modal Rate)' : language === 'te' ? 'ఈరోజు సగటు ధర (Modal Rate)' : language === 'en' ? "Today's Modal Rate" : 'आज का आम भाव (Modal Rate)'}
             </div>
             <div className="text-4xl sm:text-5xl font-black text-gray-950 tracking-tight">
               ₹{result.data.modalPrice.toLocaleString('en-IN')}
               <span className="text-base sm:text-lg font-bold text-gray-700 ml-1">
-                {language === 'te' ? '/ క్వింటాల్' : '/ क्विंटल'}
+                {language === 'en' ? '/ Quintal' : language === 'kn' ? '/ ಕ್ವಿಂಟಾಲ್' : language === 'te' ? '/ క్వింటాల్' : '/ क्विंटल'}
               </span>
             </div>
           </div>
@@ -283,7 +324,7 @@ export default function ResultCard({
           <div className="grid grid-cols-2 gap-2 mt-3">
             <div className="bg-gray-50 border-2 border-gray-700 rounded-xl p-2.5 flex flex-col justify-center">
               <span className="text-[11px] font-extrabold text-gray-600 uppercase">
-                {language === 'mr' ? 'भाव मर्यादा (Min - Max)' : language === 'te' ? 'ధర పరిధి (Min - Max)' : 'भाव दायरा (Min - Max)'}
+                {language === 'kn' ? 'ದರ ವ್ಯಾಪ್ತಿ (Min - Max)' : language === 'te' ? 'ధర పరిధి (Min - Max)' : language === 'en' ? 'Range (Min - Max)' : 'भाव दायरा (Min - Max)'}
               </span>
               <span className="text-lg font-black text-gray-900 mt-0.5">
                 ₹{result.data.minPrice.toLocaleString('en-IN')} - ₹{result.data.maxPrice.toLocaleString('en-IN')}
@@ -298,20 +339,22 @@ export default function ResultCard({
                 : 'bg-gray-50 border-gray-700 text-gray-900'
             }`}>
               {result.data.changeFromYesterday > 0 ? (
-                <UpwardTrendArrow className="w-8 h-8 flex-shrink-0" />
+                <TrendingUp className="w-6 h-6 text-emerald-700" strokeWidth={3} />
               ) : result.data.changeFromYesterday < 0 ? (
-                <DownwardTrendArrow className="w-8 h-8 flex-shrink-0" />
-              ) : null}
-              <div className="leading-tight">
-                <span className="text-[11px] font-extrabold uppercase block">
-                  {language === 'mr' ? 'कालपासून बदल' : language === 'te' ? 'నిన్నటి మార్పు' : 'कल से बदलाव'}
-                </span>
-                <span className="text-base font-black">
+                <TrendingDown className="w-6 h-6 text-rose-700" strokeWidth={3} />
+              ) : (
+                <span className="text-xl font-black text-gray-600">=</span>
+              )}
+              <div>
+                <span className="text-xs font-black block">
                   {result.data.changeFromYesterday > 0 
-                    ? `+₹${result.data.changeFromYesterday} ${language === 'mr' ? 'वाढ' : language === 'te' ? 'పెరిగింది' : 'तेज'}` 
-                    : result.data.changeFromYesterday < 0
-                    ? `-₹${Math.abs(result.data.changeFromYesterday)} ${language === 'mr' ? 'घट' : language === 'te' ? 'తగ్గింది' : 'मंदी'}`
-                    : (language === 'mr' ? 'स्थिर' : language === 'te' ? 'స్థిరం' : 'समान')}
+                    ? `+₹${result.data.changeFromYesterday}` 
+                    : result.data.changeFromYesterday < 0 
+                    ? `-₹${Math.abs(result.data.changeFromYesterday)}` 
+                    : '₹0'}
+                </span>
+                <span className="text-[10px] text-gray-600 font-bold block">
+                  {language === 'en' ? 'vs Yesterday' : language === 'kn' ? 'ನಿನ್ನೆಗೆ ಹೋಲಿಸಿದರೆ' : 'कल के मुकाबले'}
                 </span>
               </div>
             </div>
@@ -320,49 +363,46 @@ export default function ResultCard({
       )}
 
       {/* =========================================================================
-          4. WEATHER FORECAST RESULT CARD
+          4. WEATHER FORECAST CARD (With Spray Advisory)
          ========================================================================= */}
       {isWeather && result.data && (
-        <div className="w-full bg-white border-3 border-gray-900 rounded-3xl p-4 shadow-xl text-gray-900 overflow-hidden relative">
+        <div className="w-full bg-white border-3 border-gray-900 rounded-3xl p-4 shadow-xl text-gray-900 overflow-hidden">
+          {/* Header */}
           <div className="flex items-center justify-between border-b-2 border-gray-200 pb-2 mb-3">
-            <span className="px-2.5 py-1 rounded-lg bg-sky-800 text-white text-xs font-black uppercase tracking-wider">
-              {language === 'mr' ? 'हवामान इशारा व अंदाज' : language === 'te' ? 'వాతావరణ హెచ్చరిక మరియు సూచన' : 'मौसम चेतावनी व पूर्वानुमान'}
+            <span className="px-2.5 py-1 rounded-lg bg-sky-900 text-white text-xs font-black uppercase tracking-wider">
+              {language === 'kn' ? 'ಗ್ರಾಮದ ಹವಾಮಾನ ಮುನ್ಸೂಚನೆ' : language === 'te' ? 'గ్రామ వాతావరణం' : language === 'en' ? 'VILLAGE WEATHER FORECAST' : 'गाँव का मौसम पूर्वानुमान'}
             </span>
-            <span className="text-xs font-bold text-gray-700">
+            <span className="text-xs font-bold text-gray-600">
               {result.data.locationName}
             </span>
           </div>
 
-          <div className="flex items-center justify-between bg-sky-50 border-2 border-sky-800 rounded-2xl p-3 mb-3 shadow-inner">
-            <div className="flex items-center space-x-3">
-              <div className="w-16 h-16 rounded-xl bg-white border-2 border-sky-800 flex items-center justify-center p-1">
-                <RaincloudIcon className="w-12 h-12" />
-              </div>
-              <div>
-                <div className="text-3xl sm:text-4xl font-black text-gray-950">
-                  {result.data.today.temperature}°C
-                </div>
-                <div className="text-sm font-extrabold text-sky-900">
-                  {language === 'mr' ? result.data.today.conditionMr : language === 'te' ? result.data.today.conditionTe : result.data.today.conditionHi}
-                </div>
-              </div>
+          {/* Today Weather Hero */}
+          <div className="flex items-center justify-between my-2 bg-gradient-to-r from-sky-50 to-blue-50 border-2 border-sky-600 rounded-2xl p-3">
+            <div>
+              <span className="text-4xl font-black text-gray-950">
+                {result.data.today.temperature}°C
+              </span>
+              <span className="text-sm font-black text-sky-900 block mt-0.5">
+                {language === 'kn' ? (result.data.today.conditionKn || result.data.today.condition) : language === 'te' ? result.data.today.conditionTe : language === 'en' ? (result.data.today.conditionEn || result.data.today.condition) : result.data.today.conditionHi}
+              </span>
             </div>
 
-            <div className="text-right">
-              <span className="text-xs font-black text-sky-900 uppercase block">
-                {language === 'mr' ? 'पाऊस शक्यता' : language === 'te' ? 'వర్ష సూచన' : 'बारिश संभावना'}
-              </span>
-              <span className="text-3xl font-black text-sky-800">
-                {result.data.today.rainProbability}%
+            <div className="text-center">
+              <div className="w-16 h-16 rounded-2xl bg-white border-2 border-sky-400 flex items-center justify-center p-1 shadow-sm mb-1">
+                <RaincloudIcon className="w-12 h-12" />
+              </div>
+              <span className="text-[11px] font-black text-sky-900 bg-sky-200 px-2 py-0.5 rounded-full">
+                {language === 'en' ? 'Rain' : language === 'kn' ? 'ಮಳೆ ಸಂಭವ' : 'बारिश'}: {result.data.today.rainProbability}%
               </span>
             </div>
           </div>
 
-          {/* Pesticide Spray Advisory */}
-          <div className={`w-full rounded-2xl border-3 p-3 flex items-center space-x-3 shadow-md my-2 ${
+          {/* Critical Spraying Advisory Card */}
+          <div className={`mt-3 p-3 rounded-2xl border-2 flex items-center space-x-3 shadow-md ${
             !result.data.today.sprayAdvisory
-              ? 'bg-[#FFEBEE] border-[#C62828] text-[#B71C1C]'
-              : 'bg-[#E8F5E9] border-[#2E7D32] text-[#1B5E20]'
+              ? 'bg-rose-50 border-rose-600 text-rose-950'
+              : 'bg-emerald-50 border-emerald-600 text-emerald-950'
           }`}>
             <div className="flex-shrink-0">
               {!result.data.today.sprayAdvisory ? (
@@ -374,11 +414,11 @@ export default function ResultCard({
             <div>
               <div className="text-sm sm:text-base font-black leading-tight">
                 {!result.data.today.sprayAdvisory 
-                  ? (language === 'mr' ? '⚠️ आज कीटकनाशक/औषध फवारणी करू नका!' : language === 'te' ? '⚠️ ఈరోజు క్రిమిసంహారక మందులు పిచికారీ చేయవద్దు!' : '⚠️ आज कीटनाशक/दवा का छिड़काव ना करें!')
-                  : (language === 'mr' ? '✅ आज फवारणीसाठी अनुकूल हवामान' : language === 'te' ? '✅ ఈరోజు పిచికారీకి అనుకూలమైన వాతావరణం' : '✅ आज छिड़काव के लिए अनुकूल मौसम')}
+                  ? (language === 'kn' ? '⚠️ ಇಂದು ಕೀಟನಾಶಕ/ಔಷಧಿ ಸಿಂಪಡಣೆ ಮಾಡಬೇಡಿ!' : language === 'te' ? '⚠️ ఈరోజు క్రిమిసంహారక మందులు పిచికారీ చేయవద్దు!' : language === 'en' ? '⚠️ Do NOT Spray Pesticides Today!' : '⚠️ आज कीटनाशक/दवा का छिड़काव ना करें!')
+                  : (language === 'kn' ? '✅ ಇಂದು ಔಷಧಿ ಸಿಂಪಡಣೆಗೆ ಅನುಕೂಲಕರ ಹವಾಮಾನ' : language === 'te' ? '✅ ఈరోజు పిచికారీకి అనుకూలమైన వాతావరణం' : language === 'en' ? '✅ Safe to Spray Pesticides Today' : '✅ आज छिड़काव के लिए अनुकूल मौसम')}
               </div>
               <p className="text-xs sm:text-sm font-bold text-gray-800 mt-1">
-                {language === 'mr' ? result.data.today.sprayReasonMr : language === 'te' ? result.data.today.sprayReasonTe : result.data.today.sprayReasonHi}
+                {language === 'kn' ? (result.data.today.sprayReasonKn || result.data.today.sprayReasonHi) : language === 'te' ? result.data.today.sprayReasonTe : language === 'en' ? (result.data.today.sprayReasonEn || result.data.today.sprayReasonHi) : result.data.today.sprayReasonHi}
               </p>
             </div>
           </div>
@@ -386,7 +426,7 @@ export default function ResultCard({
           {/* 3-Day Forecast Strip */}
           <div className="mt-3 pt-2 border-t-2 border-gray-200">
             <span className="text-[11px] font-black text-gray-700 uppercase tracking-wide block mb-1.5">
-              {language === 'mr' ? 'पुढील ३ दिवसांचा अंदाज:' : language === 'te' ? 'తదుపరి 3 రోజుల సూచన:' : 'अगले 3 दिनों का पूर्वानुमान:'}
+              {language === 'kn' ? 'ಮುಂದಿನ 3 ದಿನಗಳ ಮುನ್ಸೂಚನೆ:' : language === 'te' ? 'తదుపరి 3 రోజుల సూచన:' : language === 'en' ? 'Next 3 Days Forecast:' : 'अगले 3 दिनों का पूर्वानुमान:'}
             </span>
             <div className="grid grid-cols-3 gap-1.5 text-center">
               {result.data.days.map((d, idx) => (
@@ -407,22 +447,18 @@ export default function ResultCard({
       <div className="w-full flex items-center space-x-2 mt-3">
         <button
           onClick={onReplayAudio}
-          className="flex-1 min-h-[56px] py-3 px-3 bg-[#1B5E20] hover:bg-[#256d2b] active:scale-95 text-white font-black text-base rounded-2xl shadow-lg border-2 border-gray-900 flex items-center justify-center space-x-2 transition-transform"
+          className="flex-1 min-h-[56px] py-3 px-3 bg-[#1B5E20] hover:bg-[#256d2b] active:scale-95 text-white font-black text-base rounded-2xl shadow-lg border-2 border-gray-900 flex items-center justify-center space-x-2 transition-transform cursor-pointer"
         >
           <Volume2 className={`w-6 h-6 ${isSpeaking ? 'animate-bounce' : ''}`} strokeWidth={2.5} />
-          <span>
-            {language === 'mr' ? 'पुन्हा ऐका (Replay)' : language === 'te' ? 'మరలా వినండి (Replay)' : 'फिर से सुनें (Replay)'}
-          </span>
+          <span>{getReplayText()}</span>
         </button>
 
         <button
           onClick={onOpenSimulator}
-          className="min-h-[56px] px-3.5 bg-amberGold hover:bg-amberGold-light active:scale-95 text-black font-black text-sm rounded-2xl shadow-lg border-2 border-gray-900 flex items-center space-x-1.5 transition-transform"
+          className="min-h-[56px] px-3.5 bg-amberGold hover:bg-amberGold-light active:scale-95 text-black font-black text-sm rounded-2xl shadow-lg border-2 border-gray-900 flex items-center space-x-1.5 transition-transform cursor-pointer"
         >
           <Sparkles className="w-5 h-5 text-black" strokeWidth={2.5} />
-          <span>
-            {language === 'mr' ? 'डेमो सिम्युलेटर' : language === 'te' ? 'డెమో సిమ్యులేటర్' : 'डेमो सिमुलेटर'}
-          </span>
+          <span>{getSimulatorBtnText()}</span>
         </button>
       </div>
     </div>

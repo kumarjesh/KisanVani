@@ -68,8 +68,10 @@ export function useVoiceEngine(initialLanguage = 'hi') {
   // Map app language code to BCP 47 locale
   const getLocale = useCallback((langCode) => {
     switch (langCode) {
-      case 'mr': return 'mr-IN';
+      case 'kn': return 'kn-IN';
       case 'te': return 'te-IN';
+      case 'en': return 'en-IN';
+      case 'mr': return 'mr-IN';
       case 'hi':
       default: return 'hi-IN';
     }

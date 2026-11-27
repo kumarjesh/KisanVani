@@ -1,21 +1,22 @@
 import React from 'react';
 
 /**
- * HeaderLanguagePill - High-contrast language toggle pill
- * Sunlight-readable, large touch target (>= 56px height)
- * Supports: Hindi (हिंदी) | Marathi (मराठी) | Telugu (తెలుగు)
+ * HeaderLanguagePill - High-contrast multilingual language toggle pill
+ * Supports: Hindi (हिंदी) | Kannada (ಕನ್ನಡ) | Telugu (తెలుగు) | English (Testing Mode)
+ * Allows developers & farmers to instantly toggle languages or view the full UI in English.
  */
 export default function HeaderLanguagePill({ currentLang, onSelectLang }) {
   const languages = [
     { code: 'hi', label: 'हिंदी', english: 'Hindi' },
-    { code: 'mr', label: 'मराठी', english: 'Marathi' },
+    { code: 'kn', label: 'ಕನ್ನಡ', english: 'Kannada' },
     { code: 'te', label: 'తెలుగు', english: 'Telugu' },
+    { code: 'en', label: 'English', english: 'Test UI' },
   ];
 
   return (
     <header className="w-full pt-3 pb-2 px-3 flex flex-col items-center select-none">
       {/* Brand & Sun-Readability Badge */}
-      <div className="w-full flex items-center justify-between mb-3 px-1">
+      <div className="w-full flex items-center justify-between mb-2.5 px-1">
         <div className="flex items-center space-x-2">
           <div className="w-8 h-8 rounded-lg bg-agri flex items-center justify-center text-white shadow">
             <svg viewBox="0 0 24 24" fill="none" className="w-5 h-5" stroke="currentColor" strokeWidth="2.5">
@@ -26,26 +27,26 @@ export default function HeaderLanguagePill({ currentLang, onSelectLang }) {
           </div>
           <div>
             <h1 className="text-xl font-black tracking-tight text-agri leading-none">
-              KisanVani <span className="text-xs font-semibold text-amberGold px-1.5 py-0.5 rounded bg-amberGold-surface border border-amberGold/30">आवाज़</span>
+              KisanVani <span className="text-xs font-semibold text-amberGold px-1.5 py-0.5 rounded bg-amberGold-surface border border-amberGold/30">Voice AI</span>
             </h1>
             <p className="text-[11px] font-bold text-gray-600 tracking-wide mt-0.5">
-              बोलकर जानें मंडी भाव व मौसम
+              {currentLang === 'kn' ? 'ಧ್ವನಿಯಿಂದ ತಿಳಿಯಿರಿ ಮಂಡಿ ಬೆಲೆ ಹಾಗೂ ಹವಾಮಾನ' : currentLang === 'te' ? 'వాయిస్‌తో మార్కెట్ ధరలు & వాతావరణం' : currentLang === 'en' ? 'Voice Mandi Rates & Weather Assistant' : 'बोलकर जानें मंडी भाव व मौसम'}
             </p>
           </div>
         </div>
 
-        {/* High sunlight tag */}
+        {/* Sunlight mode badge */}
         <div className="flex items-center space-x-1 bg-cream-200 border border-amber-300 text-amber-900 px-2 py-1 rounded-full text-[10px] font-extrabold uppercase">
           <span className="w-2 h-2 rounded-full bg-green-600 animate-pulse"></span>
-          <span>धूप में साफ</span>
+          <span>{currentLang === 'en' ? 'Outdoor HD' : 'ಧೂಪ್ದಲ್ಲಿ ಸ್ಪಷ್ಟ'}</span>
         </div>
       </div>
 
-      {/* Language Toggle Pill Container */}
+      {/* 4-Language Toggle Pill Container */}
       <div 
         role="tablist"
         aria-label="Language Selector"
-        className="w-full bg-[#EAE3D2] p-1.5 rounded-2xl flex items-center justify-between shadow-inner border border-[#D5CAA8]"
+        className="w-full bg-[#EAE3D2] p-1.5 rounded-2xl grid grid-cols-4 gap-1 shadow-inner border border-[#D5CAA8]"
       >
         {languages.map((lang) => {
           const isActive = currentLang === lang.code;
@@ -55,16 +56,16 @@ export default function HeaderLanguagePill({ currentLang, onSelectLang }) {
               role="tab"
               aria-selected={isActive}
               onClick={() => onSelectLang(lang.code)}
-              className={`flex-1 min-h-[50px] py-2 px-2 rounded-xl text-center transition-all duration-200 flex flex-col items-center justify-center active:scale-95 ${
+              className={`min-h-[48px] py-1 px-1 rounded-xl text-center transition-all duration-200 flex flex-col items-center justify-center active:scale-95 cursor-pointer ${
                 isActive
                   ? 'bg-agri text-white shadow-md font-black ring-2 ring-agri-dark'
                   : 'bg-transparent text-gray-800 hover:bg-cream-100/60 font-bold'
               }`}
             >
-              <span className="text-base sm:text-lg leading-tight tracking-wide">
+              <span className="text-sm sm:text-base leading-tight tracking-wide font-black">
                 {lang.label}
               </span>
-              <span className={`text-[10px] uppercase font-semibold ${isActive ? 'text-green-100' : 'text-gray-600'}`}>
+              <span className={`text-[9px] uppercase font-semibold ${isActive ? 'text-green-100' : 'text-gray-600'}`}>
                 {lang.english}
               </span>
             </button>
