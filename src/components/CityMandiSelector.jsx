@@ -29,7 +29,22 @@ export default function CityMandiSelector({
   const karnatakaMandis = allMandis.filter(m => m.state === 'Karnataka');
   const otherMandis = allMandis.filter(m => m.state !== 'Karnataka');
 
-  // Handle GPS detection
+  // Calculate distance in kilometers using Haversine formula
+  const getDistanceKm = (lat1, lon1, lat2, lon2) => {
+    const R = 6371; // Earth's radius in km
+    const dLat = ((lat2 - lat1) * Math.PI) / 180;
+    const dLon = ((lon2 - lon1) * Math.PI) / 180;
+    const a =
+      Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+      Math.cos((lat1 * Math.PI) / 180) *
+        Math.cos((lat2 * Math.PI) / 180) *
+        Math.sin(dLon / 2) *
+        Math.sin(dLon / 2);
+    const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    return Math.round(R * c);
+  };
+
+  // Handle GPS detection with real nearest APMC calculation
   const handleGPSDetect = () => {
     if (typeof window === 'undefined' || !navigator.geolocation) {
       setGpsStatus('GPS उपलब्ध नहीं है');
@@ -39,26 +54,38 @@ export default function CityMandiSelector({
     setGpsStatus('स्थान खोज रहा हूँ...');
     navigator.geolocation.getCurrentPosition(
       (pos) => {
-        // e.g., if user is near Karnataka coordinates, pick Kolar/Bengaluru
-        const lat = pos.coords.latitude;
-        if (lat < 16.0) {
-          // Southern India / Karnataka belt
-          onSelectMandi('kolar');
-          setGpsStatus('✅ कोलार एपीएमसी चुना गया');
-        } else {
-          onSelectMandi('nashik');
-          setGpsStatus('✅ नासिक मंडी चुना गया');
-        }
+        const userLat = pos.coords.latitude;
+        const userLon = pos.coords.longitude;
+
+        // Find nearest APMC mandi by geographic distance
+        let nearestMandi = allMandis[0];
+        let minDistance = Infinity;
+
+        allMandis.forEach((mandi) => {
+          if (mandi.lat && mandi.lon) {
+            const dist = getDistanceKm(userLat, userLon, mandi.lat, mandi.lon);
+            if (dist < minDistance) {
+              minDistance = dist;
+              nearestMandi = mandi;
+            }
+          }
+        });
+
+        onSelectMandi(nearestMandi.id);
+        const mandiName = getLocalizedMandiName(nearestMandi);
+        setGpsStatus(`✅ नजदीकी मंडी: ${mandiName} (~${minDistance} km)`);
+
         setTimeout(() => {
           setIsOpen(false);
           setGpsStatus('');
-        }, 1200);
+        }, 1500);
       },
-      () => {
-        setGpsStatus('GPS अनुमति नहीं मिली');
-        setTimeout(() => setGpsStatus(''), 2000);
+      (err) => {
+        console.warn('GPS error:', err);
+        setGpsStatus('GPS अनुमति नहीं मिली या सिग्नल कमजोर है');
+        setTimeout(() => setGpsStatus(''), 2500);
       },
-      { timeout: 8000 }
+      { timeout: 10000, enableHighAccuracy: true }
     );
   };
 

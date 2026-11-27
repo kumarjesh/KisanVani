@@ -56,6 +56,9 @@ const CROP_SYNONYMS = {
 
 const MANDI_SYNONYMS = {
   // Karnataka APMCs
+  ballari: [
+    'ballari', 'bellary', 'bellari', 'ಬಳ್ಳಾರಿ', 'बल्लारी', 'బళ్లారి'
+  ],
   kolar: [
     'kolar', 'kolara', 'कोलार', 'ಕೋಲಾರ', 'కోలార్'
   ],

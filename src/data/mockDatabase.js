@@ -6,6 +6,19 @@
 
 export const MANDIS = {
   // Karnataka APMCs
+  ballari: {
+    id: 'ballari',
+    name: 'Ballari APMC',
+    hindiName: 'बल्लारी एपीएमसी',
+    marathiName: 'बेल्लारी बाजारपेठ',
+    teluguName: 'బళ్లారి మార్కెట్',
+    kannadaName: 'ಬಳ್ಳಾರಿ ಎಪಿಎಂಸಿ',
+    state: 'Karnataka',
+    district: 'Ballari',
+    famousFor: 'Famous for Bellary Red Onion, Byadgi Chilli & Veggies',
+    lat: 15.1394,
+    lon: 76.9214,
+  },
   kolar: {
     id: 'kolar',
     name: 'Kolar APMC',
@@ -16,6 +29,8 @@ export const MANDIS = {
     state: 'Karnataka',
     district: 'Kolar',
     famousFor: 'Asia’s 2nd Largest Tomato Market',
+    lat: 13.1367,
+    lon: 78.1291,
   },
   bengaluru: {
     id: 'bengaluru',
@@ -27,6 +42,8 @@ export const MANDIS = {
     state: 'Karnataka',
     district: 'Bengaluru Urban',
     famousFor: 'Major Terminal Market',
+    lat: 12.9716,
+    lon: 77.5946,
   },
   hubballi: {
     id: 'hubballi',
@@ -38,6 +55,8 @@ export const MANDIS = {
     state: 'Karnataka',
     district: 'Dharwad',
     famousFor: 'North Karnataka Agri Hub',
+    lat: 15.3647,
+    lon: 75.1240,
   },
   belagavi: {
     id: 'belagavi',
@@ -49,6 +68,8 @@ export const MANDIS = {
     state: 'Karnataka',
     district: 'Belagavi',
     famousFor: 'Vegetables & Onion Corridor',
+    lat: 15.8497,
+    lon: 74.4977,
   },
   mysuru: {
     id: 'mysuru',
@@ -60,6 +81,8 @@ export const MANDIS = {
     state: 'Karnataka',
     district: 'Mysuru',
     famousFor: 'Southern Karnataka Market',
+    lat: 12.2958,
+    lon: 76.6394,
   },
 
   // Other Major Indian Mandis
@@ -73,6 +96,8 @@ export const MANDIS = {
     state: 'Maharashtra',
     district: 'Nashik',
     famousFor: 'India’s Onion Capital',
+    lat: 20.0059,
+    lon: 73.7898,
   },
   indore: {
     id: 'indore',
@@ -84,6 +109,8 @@ export const MANDIS = {
     state: 'Madhya Pradesh',
     district: 'Indore',
     famousFor: 'Soybean & Wheat Capital',
+    lat: 22.7196,
+    lon: 75.8577,
   },
   azadpur: {
     id: 'azadpur',
@@ -95,6 +122,8 @@ export const MANDIS = {
     state: 'Delhi NCR',
     district: 'North Delhi',
     famousFor: 'Asia’s Largest Fruit & Veg Market',
+    lat: 28.7041,
+    lon: 77.1025,
   },
   pune: {
     id: 'pune',
@@ -106,6 +135,8 @@ export const MANDIS = {
     state: 'Maharashtra',
     district: 'Pune',
     famousFor: 'Western Maharashtra Veg Hub',
+    lat: 18.5204,
+    lon: 73.8567,
   },
   karnal: {
     id: 'karnal',
@@ -117,6 +148,8 @@ export const MANDIS = {
     state: 'Haryana',
     district: 'Karnal',
     famousFor: 'Basmati & Wheat Hub',
+    lat: 29.6857,
+    lon: 76.9905,
   },
 };
 
@@ -235,6 +268,108 @@ export const CROPS = {
 
 // Detailed APMC Mandi Prices with 30-Day Monthly Trend Analytics
 export const MANDI_PRICES = {
+  // BALLARI APMC (Karnataka - Famous for Bellary Red Onion, Byadgi Chilli, Veggies)
+  'ballari-onion': {
+    cropId: 'onion',
+    mandiId: 'ballari',
+    varietyName: 'Bellary Laal Special (ಬಳ್ಳಾರಿ ಈರುಳ್ಳಿ)',
+    modalPrice: 2150,
+    maxPrice: 2450,
+    minPrice: 1800,
+    changeFromYesterday: 120,
+    unit: 'Quintal',
+    arrivalQuantity: '8,900 Quintals',
+    lastUpdated: 'Today, 08:30 AM (Live APMC Auction)',
+    monthlyAverage: 1920,
+    monthlyHigh: 2450,
+    monthlyLow: 1650,
+    monthlyTrend: 'rising',
+    priceVsMonthlyAvg: 230,
+    recommendationHi: 'बल्लारी प्याज का भाव 30 दिनों के औसत (₹1,920) से ₹230 अधिक है। बेचने के लिए बहुत अच्छा समय है।',
+    recommendationMr: 'बेल्लारी कांदा भाव सरासरीपेक्षा ₹२३० ने जास्त आहे. माल विकण्यासाठी उत्तम वेळ.',
+    recommendationTe: 'బళ్లారి ఉల్లిపాయ ధర సగటు (₹1,920) కంటే ₹230 ఎక్కువగా ఉంది. అమ్మకానికి మంచి సమయం.',
+  },
+  'ballari-chilli': {
+    cropId: 'chilli',
+    mandiId: 'ballari',
+    varietyName: 'Ballari/Byadgi Grade-1',
+    modalPrice: 17500,
+    maxPrice: 19800,
+    minPrice: 15200,
+    changeFromYesterday: 350,
+    unit: 'Quintal',
+    arrivalQuantity: '2,400 Quintals',
+    lastUpdated: 'Today, 08:45 AM',
+    monthlyAverage: 16400,
+    monthlyHigh: 19800,
+    monthlyLow: 14000,
+    monthlyTrend: 'rising',
+    priceVsMonthlyAvg: 1100,
+    recommendationHi: 'बल्लारी मंडी में लाल मिर्च के भाव में अच्छी तेजी बनी हुई है। ₹17,500 प्रति क्विंटल।',
+    recommendationMr: 'मिरचीचे भाव तेजीत आहेत.',
+    recommendationTe: 'మిరపకాయల ధరలు బలంగా ఉన్నాయి.',
+  },
+  'ballari-tomato': {
+    cropId: 'tomato',
+    mandiId: 'ballari',
+    varietyName: 'Desi Hybrid Grade-1',
+    modalPrice: 1750,
+    maxPrice: 2100,
+    minPrice: 1400,
+    changeFromYesterday: 80,
+    unit: 'Quintal',
+    arrivalQuantity: '4,200 Quintals',
+    lastUpdated: 'Today, 08:30 AM',
+    monthlyAverage: 1480,
+    monthlyHigh: 2100,
+    monthlyLow: 1150,
+    monthlyTrend: 'rising',
+    priceVsMonthlyAvg: 270,
+    recommendationHi: 'बल्लारी में टमाटर का भाव 30 दिनों के औसत से अधिक है।',
+    recommendationMr: 'टोमॅटोला चांगला भाव मिळत आहे.',
+    recommendationTe: 'టమాటా ధర బాగుంది.',
+  },
+  'ballari-potato': {
+    cropId: 'potato',
+    mandiId: 'ballari',
+    varietyName: 'Jyoti Fresh',
+    modalPrice: 1650,
+    maxPrice: 1900,
+    minPrice: 1400,
+    changeFromYesterday: 30,
+    unit: 'Quintal',
+    arrivalQuantity: '3,100 Quintals',
+    lastUpdated: 'Today, 08:00 AM',
+    monthlyAverage: 1590,
+    monthlyHigh: 1900,
+    monthlyLow: 1350,
+    monthlyTrend: 'stable',
+    priceVsMonthlyAvg: 60,
+    recommendationHi: 'आलू का भाव स्थिर है।',
+    recommendationMr: 'बटाटा भाव स्थिर आहे.',
+    recommendationTe: 'బంగాళాదుంప ధర స్థిరంగా ఉంది.',
+  },
+  'ballari-beans': {
+    cropId: 'beans',
+    mandiId: 'ballari',
+    varietyName: 'Ring Beans Fresh',
+    modalPrice: 4200,
+    maxPrice: 4800,
+    minPrice: 3600,
+    changeFromYesterday: 150,
+    unit: 'Quintal',
+    arrivalQuantity: '1,100 Quintals',
+    lastUpdated: 'Today, 08:15 AM',
+    monthlyAverage: 3900,
+    monthlyHigh: 4800,
+    monthlyLow: 3200,
+    monthlyTrend: 'rising',
+    priceVsMonthlyAvg: 300,
+    recommendationHi: 'बीन्स के भाव में तेजी है।',
+    recommendationMr: 'फरसबीचे भाव तेजीत आहेत.',
+    recommendationTe: 'బీన్స్ ధరలు పెరుగుతున్నాయి.',
+  },
+
   // KOLAR APMC (Karnataka - Vegetable Hub)
   'kolar-tomato': {
     cropId: 'tomato',
@@ -737,6 +872,29 @@ export const MANDI_PRICES = {
 
 // Weather Forecasts
 export const WEATHER_FORECASTS = {
+  ballari: {
+    locationName: 'Ballari APMC & Surrounding Taluks',
+    today: {
+      temperature: 32,
+      unit: '°C',
+      rainProbability: 15,
+      condition: 'Warm & Clear Sky',
+      conditionHi: 'साफ मौसम व धूप',
+      conditionMr: 'स्वच्छ ऊन',
+      conditionTe: 'ఎండగా స్పష్టమైన వాతావరణం',
+      sprayAdvisory: true,
+      sprayReasonHi: 'मौसम साफ है, दवा छिड़काव के लिए अनुकूल दिन',
+      sprayReasonMr: 'फवारणीसाठी अनुकूल दिवस',
+      sprayReasonTe: 'పిచికారీకి అనుకూలమైన వాతావరణం',
+      humidity: '48%',
+      windSpeed: '12 km/h',
+    },
+    days: [
+      { day: 'Aaj (Today)', temp: '32°C', rain: '15%', icon: 'sun-cloud' },
+      { day: 'Kal (Tomorrow)', temp: '33°C', rain: '10%', icon: 'sun-cloud' },
+      { day: 'Parso (Day 3)', temp: '31°C', rain: '20%', icon: 'sun-cloud' },
+    ]
+  },
   kolar: {
     locationName: 'Kolar APMC & Surrounding Villages',
     today: {
