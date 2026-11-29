@@ -346,7 +346,7 @@ const htmlContent = `<!DOCTYPE html>
     </div>
 
     <div class="footer">
-      <span>KisanVani Pitch Deck &bull; Section 1: Problem &amp; Solution</span>
+      <span>Section 1: Problem &amp; Solution</span>
       <span>Live Target: https://kisanvani-xi.vercel.app</span>
     </div>
   </section>
@@ -404,7 +404,7 @@ const htmlContent = `<!DOCTYPE html>
     </div>
 
     <div class="footer">
-      <span>KisanVani Pitch Deck &bull; Section 2: User Personas &amp; Market Sizing</span>
+      <span>Section 2: User Personas &amp; Market Sizing</span>
       <span>Market Source: Directorate of Economics and Statistics, MoA&amp;FW</span>
     </div>
   </section>
@@ -449,7 +449,7 @@ const htmlContent = `<!DOCTYPE html>
     </div>
 
     <div class="footer">
-      <span>KisanVani Pitch Deck &bull; Section 3: Dependencies, Costs &amp; Resilience</span>
+      <span>Section 3: Dependencies, Costs &amp; Resilience</span>
       <span>Containerized: Port 3000 &bull; Docker Compose &bull; Zero Vendor Lock-in</span>
     </div>
   </section>
@@ -500,7 +500,7 @@ const htmlContent = `<!DOCTYPE html>
     </div>
 
     <div class="footer">
-      <span>KisanVani Pitch Deck &bull; Section 4: Go-To-Market &amp; Sustainable Growth</span>
+      <span>Section 4: Go-To-Market &amp; Sustainable Growth</span>
       <span>Execution Horizon: 12-Month Phased Rollout Across Primary Agri Hubs</span>
     </div>
   </section>
@@ -526,6 +526,20 @@ try {
     console.log('SUCCESS! PDF Pitch Deck generated successfully:');
     console.log('Path:', pdfPath);
     console.log(`Size: ${(stats.size / 1024).toFixed(2)} KB (${stats.size} bytes)`);
+
+    // Also update slide PNG previews using python
+    fs.writeFileSync('render_slides.py', `import pypdfium2 as pdfium
+import os
+
+pdf = pdfium.PdfDocument(r'${pdfPath}')
+os.makedirs('slides_preview', exist_ok=True)
+for i, page in enumerate(pdf):
+    image = page.render(scale=2).to_pil()
+    image.save(f'slides_preview/slide_{i+1}.png')
+print('Updated 5 preview slides in slides_preview/')
+`, 'utf8');
+    execSync('python render_slides.py', { stdio: 'inherit' });
+    fs.unlinkSync('render_slides.py');
   } else {
     console.error('Failed to locate output PDF at:', pdfPath);
     process.exit(1);
