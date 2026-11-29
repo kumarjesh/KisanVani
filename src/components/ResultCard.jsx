@@ -65,6 +65,20 @@ export default function ResultCard({
     }
   };
 
+  const getForecastDayTitle = (idx) => {
+    switch (language) {
+      case 'te':
+        return idx === 0 ? 'ఈరోజు' : idx === 1 ? 'రేపు' : 'ఎల్లుండి';
+      case 'kn':
+        return idx === 0 ? 'ಇಂದು' : idx === 1 ? 'ನಾಳೆ' : 'ನಾಡಿದ್ದು';
+      case 'en':
+        return idx === 0 ? 'Today' : idx === 1 ? 'Tomorrow' : 'Day 3';
+      case 'hi':
+      default:
+        return idx === 0 ? 'आज' : idx === 1 ? 'कल' : 'परसों';
+    }
+  };
+
   return (
     <div className="w-full px-3 my-2 select-none">
       
@@ -225,6 +239,8 @@ export default function ResultCard({
                   ? `₹${Math.abs(result.trendData.diff)} ${result.trendData.diff >= 0 ? 'above' : 'below'} 30-day average`
                   : language === 'kn'
                   ? `ಸರಾಸರಿಗಿಂತ ${result.trendData.diff >= 0 ? '+' : '-'}₹${Math.abs(result.trendData.diff)} ${result.trendData.diff >= 0 ? 'ಹೆಚ್ಚಾಗಿದೆ' : 'ಕಡಿಮೆಯಾಗಿದೆ'}`
+                  : language === 'te'
+                  ? `సగటు కంటే ${result.trendData.diff >= 0 ? '+' : '-'}₹${Math.abs(result.trendData.diff)} ${result.trendData.diff >= 0 ? 'ఎక్కువ' : 'తక్కువ'}`
                   : result.trendData.diff >= 0 
                   ? `औसत से +₹${result.trendData.diff} अधिक चल रहा है` 
                   : `औसत से -₹${Math.abs(result.trendData.diff)} कम चल रहा है`}
@@ -239,14 +255,14 @@ export default function ResultCard({
           <div className="bg-gray-50 border-2 border-gray-700 rounded-xl p-2 flex items-center justify-around my-2 text-center text-xs">
             <div>
               <span className="text-gray-500 font-bold block text-[10px]">
-                {language === 'en' ? 'Monthly High' : language === 'kn' ? 'ತಿಂಗಳ ಗರಿಷ್ಠ (High)' : 'महीने का सबसे ऊंचा (High)'}
+                {language === 'en' ? 'Monthly High' : language === 'kn' ? 'ತಿಂಗಳ ಗರಿಷ್ಠ (High)' : language === 'te' ? 'నెలవారీ గరిష్టం (High)' : 'महीने का सबसे ऊंचा (High)'}
               </span>
               <span className="font-black text-emerald-700 text-sm">₹{result.trendData.monthlyHigh}</span>
             </div>
             <div className="h-6 w-px bg-gray-300"></div>
             <div>
               <span className="text-gray-500 font-bold block text-[10px]">
-                {language === 'en' ? 'Monthly Low' : language === 'kn' ? 'ತಿಂಗಳ ಕನಿಷ್ಠ (Low)' : 'महीने का सबसे निचला (Low)'}
+                {language === 'en' ? 'Monthly Low' : language === 'kn' ? 'ತಿಂಗಳ ಕನಿಷ್ಠ (Low)' : language === 'te' ? 'నెలవారీ కనిష్టం (Low)' : 'महीने का सबसे निचला (Low)'}
               </span>
               <span className="font-black text-rose-700 text-sm">₹{result.trendData.monthlyLow}</span>
             </div>
@@ -354,7 +370,7 @@ export default function ResultCard({
                     : '₹0'}
                 </span>
                 <span className="text-[10px] text-gray-600 font-bold block">
-                  {language === 'en' ? 'vs Yesterday' : language === 'kn' ? 'ನಿನ್ನೆಗೆ ಹೋಲಿಸಿದರೆ' : 'कल के मुकाबले'}
+                  {language === 'en' ? 'vs Yesterday' : language === 'kn' ? 'ನಿನ್ನೆಗೆ ಹೋಲಿಸಿದರೆ' : language === 'te' ? 'నిన్నటితో పోలిస్తే' : 'कल के मुकाबले'}
                 </span>
               </div>
             </div>
@@ -393,7 +409,7 @@ export default function ResultCard({
                 <RaincloudIcon className="w-12 h-12" />
               </div>
               <span className="text-[11px] font-black text-sky-900 bg-sky-200 px-2 py-0.5 rounded-full">
-                {language === 'en' ? 'Rain' : language === 'kn' ? 'ಮಳೆ ಸಂಭವ' : 'बारिश'}: {result.data.today.rainProbability}%
+                {language === 'en' ? 'Rain' : language === 'kn' ? 'ಮಳೆ' : language === 'te' ? 'వర్షం' : 'बारिश'}: {result.data.today.rainProbability}%
               </span>
             </div>
           </div>
@@ -431,7 +447,7 @@ export default function ResultCard({
             <div className="grid grid-cols-3 gap-1.5 text-center">
               {result.data.days.map((d, idx) => (
                 <div key={idx} className="bg-gray-50 border-2 border-gray-700 rounded-xl p-1.5 flex flex-col items-center">
-                  <span className="text-[10px] font-black text-gray-700 leading-none">{d.day.split(' ')[0]}</span>
+                  <span className="text-[10px] font-black text-gray-800 leading-none">{getForecastDayTitle(idx)}</span>
                   <span className="text-base font-black text-gray-950 my-0.5">{d.temp}</span>
                   <span className="text-[11px] font-black text-sky-800 bg-sky-100 px-1.5 py-0.5 rounded-full">
                     🌧️ {d.rain}
