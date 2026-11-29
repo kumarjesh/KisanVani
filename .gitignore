@@ -29,4 +29,5 @@ dist-ssr
 # Android TWA Build
 twa/
 .bubblewrap/
+*.apk
 

@@ -420,18 +420,28 @@ export function useKisanStateMachine(voiceEngine, initialLang = 'hi') {
       return;
     }
 
-    // 3. Market Catalog Intent: "What is today's Monday/mandi rate?", "What vegetables are selling?"
-    if (
-      parsed.flags.isMarketCatalogQuery || 
-      parsed.intent === 'market_catalog' || 
-      (parsed.intent === 'mandi_rate' && !parsed.slots.crop)
-    ) {
-      setActiveSlots(prev => ({ ...prev, intent: 'market_catalog', mandi: targetMandi }));
-      deliverMarketCatalogResult(targetMandi, currentLang);
+    // 3. Mandi Price Intent: Complete Query with Specific Crop (e.g. "Tomato rate in Ballari", "What is the rate of today's tomato?")
+    // CRITICAL: When the user asks for a specific vegetable or crop, ALWAYS deliver that crop's single rate!
+    if (parsed.slots.crop) {
+      const cropKey = parsed.slots.crop;
+      setActiveSlots({
+        crop: cropKey,
+        mandi: targetMandi,
+        intent: 'mandi_rate',
+        location: targetMandi,
+      });
+      deliverMandiResult(cropKey, targetMandi, currentLang);
       return;
     }
 
-    // 4. Monthly Trend Intent: "What are the prices per month?"
+    // 4. Weather Intent: "What is today's weather?"
+    if (parsed.flags.isWeatherQuery || parsed.intent === 'weather') {
+      setActiveSlots(prev => ({ ...prev, intent: 'weather', location: targetMandi }));
+      deliverWeatherResult(targetMandi, currentLang);
+      return;
+    }
+
+    // 5. Monthly Trend Intent: "What are the prices per month?"
     if (parsed.flags.isMonthlyTrendQuery || parsed.intent === 'monthly_trend') {
       const crop = parsed.slots.crop || 'tomato';
       setActiveSlots(prev => ({ ...prev, intent: 'monthly_trend', crop, mandi: targetMandi }));
@@ -439,39 +449,19 @@ export function useKisanStateMachine(voiceEngine, initialLang = 'hi') {
       return;
     }
 
-    // 5. Weather Intent: "What is today's weather?"
-    if (parsed.flags.isWeatherQuery || parsed.intent === 'weather') {
-      setActiveSlots(prev => ({ ...prev, intent: 'weather', location: targetMandi }));
-      deliverWeatherResult(targetMandi, currentLang);
+    // 6. Market Catalog Intent: Only when NO crop was named (e.g. "What is today's Monday rate?", "All vegetables in mandi")
+    if (
+      parsed.flags.isMarketCatalogQuery || 
+      parsed.intent === 'market_catalog' || 
+      parsed.intent === 'mandi_rate'
+    ) {
+      setActiveSlots(prev => ({ ...prev, intent: 'market_catalog', mandi: targetMandi }));
+      deliverMarketCatalogResult(targetMandi, currentLang);
       return;
     }
 
-    // 6. Mandi Price Intent: Complete Query with Specific Crop (e.g. "Tomato rate in Kolar")
-    if (parsed.flags.isMandiComplete || (parsed.intent === 'mandi_rate' && parsed.slots.crop)) {
-      setActiveSlots({
-        crop: parsed.slots.crop,
-        mandi: targetMandi,
-        intent: 'mandi_rate',
-        location: targetMandi,
-      });
-      deliverMandiResult(parsed.slots.crop, targetMandi, currentLang);
-      return;
-    }
-
-    // 7. Mandi Price Intent: Incomplete (Missing Mandi Location, e.g. "Tamatar ka bhav")
-    if (parsed.flags.isMandiMissingLocation || (parsed.slots.crop && !parsed.slots.mandi)) {
-      setActiveSlots(prev => ({
-        ...prev,
-        crop: parsed.slots.crop,
-        intent: 'mandi_rate',
-      }));
-      promptForMissingMandi(parsed.slots.crop, currentLang);
-      return;
-    }
-
-    // 8. General Query Fallback: If text was spoken, deliver the City Mandi Catalog
-    // Never falsely accuse the farmer of background noise when words were clearly captured!
-    console.log('[KisanStateMachine] General query, delivering city mandi catalog:', rawText);
+    // 7. General Query Fallback: If text was spoken and no specific intent matched, deliver the City Mandi Catalog
+    console.log('[KisanStateMachine] General query without crop, delivering city mandi catalog:', rawText);
     setActiveSlots(prev => ({ ...prev, intent: 'market_catalog', mandi: targetMandi }));
     deliverMarketCatalogResult(targetMandi, currentLang);
   }, [activeSlots, ambiguityData, clearAllTimers, stopListening, setTranscript, deliverMarketCatalogResult, deliverMonthlyTrendResult, deliverMandiResult, deliverWeatherResult, promptForMissingMandi, handleRecognitionFailure, speakText, transitionTo]);

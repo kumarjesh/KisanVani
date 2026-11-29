@@ -150,6 +150,12 @@ export const DownwardTrendArrow = ({ className = "w-6 h-6" }) => (
   </svg>
 );
 
+const createEmojiIcon = (emoji) => ({ className = "w-12 h-12" }) => (
+  <div className={`flex items-center justify-center text-3xl select-none ${className}`}>
+    <span>{emoji}</span>
+  </div>
+);
+
 // Map of crop icons
 export const CROP_ICONS = {
   onion: OnionIcon,
@@ -157,4 +163,21 @@ export const CROP_ICONS = {
   wheat: WheatIcon,
   soybean: SoybeanIcon,
   potato: PotatoIcon,
+  chilli: createEmojiIcon('🌶️'),
+  capsicum: createEmojiIcon('🫑'),
+  carrot: createEmojiIcon('🥕'),
+  brinjal: createEmojiIcon('🍆'),
+  cauliflower: createEmojiIcon('🥦'),
+  ginger: createEmojiIcon('🫚'),
+  garlic: createEmojiIcon('🧄'),
+  okra: createEmojiIcon('🌱'),
+  cucumber: createEmojiIcon('🥒'),
+  lemon: createEmojiIcon('🍋'),
+  coriander: createEmojiIcon('🌿'),
+  rice: createEmojiIcon('🌾'),
+  maize: createEmojiIcon('🌽'),
+  cotton: createEmojiIcon('🪴'),
+  groundnut: createEmojiIcon('🥜'),
+  beans: createEmojiIcon('🫘'),
+  cabbage: createEmojiIcon('🥬'),
 };

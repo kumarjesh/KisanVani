@@ -1,56 +1,145 @@
 /**
  * nlpParser.js - Agricultural NLP Code-Switching & Dialect Normalization Engine
  * Supports City-Specific APMCs (Karnataka, Maharashtra, MP, etc.),
- * Vegetable Catalogs, 30-Day Monthly Trends, and Multilingual Synonyms.
+ * Comprehensive Vegetable & Commodity Catalogs, 30-Day Monthly Trends, and Multilingual Synonyms.
  */
 
 import { mandiService } from '../services/mandiService.js';
 
-// Normalized synonym maps for crops
+// Normalized synonym maps for crops (English, Hindi, Kannada, Telugu, Hinglish, Plurals & Dialects)
 const CROP_SYNONYMS = {
   tomato: [
-    'tomato', 'tamatar', 'tamaatar', 'tamata', 'tometo',
-    'टमाटर', 'टोमॅटो', 'టమాటా', 'టమాట', 'ಟೊಮೆಟೊ', 'ಟೊಮೇಟೊ'
+    'tomato', 'tomatoes', 'tomatos', 'tamato', 'tamatoes', 'tometo', 'tometos', 'red tomato',
+    'tamatar', 'tamaatar', 'tamata', 'tamater',
+    'टमाटर', 'टोमेटो', 'टोमैटो', 'टमैटो', 'टमाटो', 'टोमॅटो',
+    'టమాటా', 'టమాట', 'టమోటా', 'టొమాటో', 'టమోట', 'టమాటాలు', 'టమోటాలు',
+    'ಟೊಮೆಟೊ', 'ಟೊಮೇಟೊ', 'ಟೊಮ್ಯಾಟೊ', 'ಟೊಮೋಟೊ', 'ಟಮಾಟ', 'ಟಮೊಟೊ', 'ಟೊಮೆಟೊಗಳು'
   ],
   onion: [
-    'onion', 'pyaz', 'pyaaz', 'piaz', 'kanda', 'kaanda', 'ulli', 'ullipaya', 'erragadda', 'eerulli',
-    'प्याज', 'कांदा', 'कांदे', 'ఉల్లిపాయ', 'ఎర్రగడ్డ', 'ಈರುಳ್ಳಿ', 'గడ్డ'
+    'onion', 'onions', 'pyaz', 'pyaaz', 'piaz', 'kanda', 'kaanda', 'ulli', 'ullipaya', 'erragadda', 'eerulli', 'ullagaddi', 'ullegaddi',
+    'प्याज', 'प्याज़', 'कांदा', 'कांदे',
+    'ఉల్లిపాయ', 'ఎర్రగడ్డ', 'ఉల్లిపాయలు', 'గడ్డ',
+    'ಈರುಳ್ಳಿ', 'ಉಳ್ಳಾಗಡ್ಡಿ', 'ಉಳ್ಳೆಗಡ್ಡಿ', 'ಈರುಳ್ಳಿಗಳು'
   ],
   potato: [
-    'potato', 'aloo', 'alu', 'aaloo', 'batata', 'bataata', 'bangaladumpa', 'uralagadda', 'aalugadde',
-    'आलू', 'आलु', 'बटाटा', 'बटाटे', 'బంగాళాదుంప', 'బంగాళదుంప', 'ಆಲೂಗಡ್ಡೆ'
+    'potato', 'potatoes', 'aloo', 'alu', 'aaloo', 'batata', 'bataata', 'bangaladumpa', 'uralagadda', 'aalugadde', 'alugadde', 'alugadda',
+    'आलू', 'आलु', 'बटाटा', 'बटाटे',
+    'బంగాళాదుంప', 'బంగాళదుంప', 'ఆలుగడ్డ', 'ఆలూ',
+    'ಆಲೂಗಡ್ಡೆ', 'ಆಲೂ', 'ಆಲು'
   ],
   chilli: [
-    'chilli', 'chili', 'mirchi', 'mirch', 'hari mirch', 'menasinakayi', 'pacchimirchi', 'byadgi',
-    'मिर्च', 'हरी मिर्च', 'मिरची', 'हिरवी मिरची', 'పచ్చిమిర్చి', 'మిరపకాయ', 'ಹಸಿರು ಮೆಣಸಿನಕಾಯಿ', 'ಮೆಣಸಿನಕಾಯಿ'
+    'chilli', 'chili', 'chillies', 'chilis', 'mirchi', 'mirch', 'hari mirch', 'menasinakayi', 'pacchimirchi', 'byadgi', 'byadagi',
+    'मिर्च', 'हरी मिर्च', 'मिरची', 'हिरवी मिरची',
+    'పచ్చిమిర్చి', 'మిరపకాయ', 'మిరపకాయలు',
+    'ಹಸಿರು ಮೆಣಸಿನಕಾಯಿ', 'ಮೆಣಸಿನಕಾಯಿ', 'ಬ್ಯಾಡಗಿ'
   ],
   capsicum: [
-    'capsicum', 'shimla mirch', 'dhobli', 'dhobali', 'dodda menasinakayi', 'bell pepper',
-    'शिमला मिर्च', 'ढोबळी मिरची', 'క్యాప్సికమ్', 'దొండకాయ', 'ದೊಡ್ಡ ಮೆಣಸಿನಕಾಯಿ', 'ಕ್ಯಾಪ್ಸಿಕಂ'
+    'capsicum', 'capsicums', 'shimla mirch', 'dhobli', 'dhobali', 'dodda menasinakayi', 'bell pepper', 'bell peppers',
+    'शिमला मिर्च', 'ढोबळी मिरची',
+    'క్యాప్సికమ్', 'దొండకాయ', 'క్యాప్సికం',
+    'ದೊಡ್ಡ ಮೆಣಸಿನಕಾಯಿ', 'ಕ್ಯಾಪ್ಸಿಕಂ'
   ],
   beans: [
     'beans', 'french beans', 'fali', 'farasbi', 'hurulikal', 'hurulikayi', 'ring beans',
-    'बीन्स', 'फली', 'फरसबी', 'బీన్స్', 'చిక్కుడుకాయ', 'ಹುರುಳಿಕಾಯಿ'
+    'बीन्स', 'फली', 'फरसबी',
+    'బీన్స్', 'చిక్కుడుకాయ',
+    'ಹುರುಳಿಕಾಯಿ', 'ಹುರುಳಿ'
   ],
   cabbage: [
-    'cabbage', 'patta gobhi', 'kobi', 'kosu', 'yale kosu',
-    'पत्ता गोभी', 'कोबी', 'క్యాబేజీ', 'ఎలెకోసు', 'ಎಲೆಕೋಸು'
+    'cabbage', 'cabbages', 'patta gobhi', 'kobi', 'kosu', 'yale kosu', 'bandha gobi',
+    'पत्ता गोभी', 'कोबी', 'बंधा गोभी',
+    'క్యాబేజీ', 'ఎలెకోసు',
+    'ಎಲೆಕೋಸು', 'ಕೋಸು'
   ],
   carrot: [
-    'carrot', 'gajar', 'gajjari',
-    'गाजर', 'క్యారెట్', 'ಕ್ಯಾರೆಟ್', 'ಗಜ್ಜರಿ'
+    'carrot', 'carrots', 'gajar', 'gajjari',
+    'गाजर',
+    'క్యారెట్', 'గజ్జరి',
+    'ಕ್ಯಾರೆಟ್', 'ಗಜ್ಜರಿ'
   ],
   brinjal: [
-    'brinjal', 'baingan', 'vange', 'vankaya', 'badanekayi', 'eggplant',
-    'बैंगन', 'वांगे', 'వంకాయ', 'ಬದನೆಕಾಯಿ'
+    'brinjal', 'brinjals', 'baingan', 'vange', 'vankaya', 'badanekayi', 'eggplant', 'eggplants',
+    'बैंगन', 'वांगे',
+    'వంకాయ', 'వంకాయలు',
+    'ಬದನೆಕಾಯಿ', 'ಬದನೆ'
+  ],
+  cauliflower: [
+    'cauliflower', 'cauliflowers', 'phool gobhi', 'phool gobi', 'gobi', 'hookosu', 'hu kosu',
+    'फूल गोभी', 'गोभी',
+    'క్యాలీఫ్లవర్', 'గోబీ',
+    'ಹೂಕೋಸು', 'ಗೋಬಿ'
+  ],
+  ginger: [
+    'ginger', 'adrak', 'allam', 'shunti', 'adrakh',
+    'अदरक', 'अदरख',
+    'అల్లం',
+    'ಶುಂಠಿ'
+  ],
+  garlic: [
+    'garlic', 'lahsun', 'lasun', 'bellulli', 'vellulli',
+    'लहसुन', 'लसूण',
+    'వెల్లుల్లి',
+    'ಬೆಳ್ಳುಳ್ಳಿ'
+  ],
+  okra: [
+    'okra', 'bhindi', 'bhendi', 'bendakaya', 'bendekayi', 'ladyfinger', 'lady finger',
+    'भिंडी', 'भेंडी',
+    'బెండకాయ',
+    'ಬೆಂಡೆಕಾಯಿ'
+  ],
+  cucumber: [
+    'cucumber', 'cucumbers', 'kheera', 'kakdi', 'sauthekayi', 'dosakaya',
+    'खीरा', 'ककड़ी',
+    'దోసకాయ',
+    'ಸೌತೆಕಾಯಿ'
+  ],
+  lemon: [
+    'lemon', 'lemons', 'nimbu', 'nimbe', 'nimmakaya',
+    'नींबू', 'लिंबू',
+    'నిమ్మకాయ',
+    'ನಿಂಬೆಹಣ್ಣು', 'ನಿಂಬೆ'
+  ],
+  coriander: [
+    'coriander', 'dhaniya', 'kothambari', 'kothimeera',
+    'धनिया', 'कोथिंबीर',
+    'కొత్తిమీర',
+    'ಕೊತ್ತಂಬರಿ'
   ],
   wheat: [
     'wheat', 'gehu', 'gehun', 'genhu', 'kanak', 'gahu', 'gahun', 'godhumalu', 'godhuma', 'godhi',
-    'गेहूं', 'गेहू', 'गहू', 'गोధుమలు', 'గోధుమ', 'ಗೋಧಿ'
+    'गेहूं', 'गेहू', 'गहू',
+    'గోధుమలు', 'గోధుమ',
+    'ಗೋಧಿ'
+  ],
+  rice: [
+    'rice', 'paddy', 'dhan', 'chawal', 'bhatta', 'akki', 'biyyam', 'vari',
+    'चावल', 'धान',
+    'బియ్యం', 'వరి',
+    'ಭತ್ತ', 'ಅಕ್ಕಿ'
+  ],
+  maize: [
+    'maize', 'corn', 'bhutta', 'makka', 'jola', 'mokkajonna',
+    'मक्का', 'भुट्टा',
+    'మొక్కజొన్న',
+    'ಜೋಳ'
+  ],
+  cotton: [
+    'cotton', 'kapas', 'kapaas', 'hatti', 'patti', 'ruwi',
+    'कपास', 'रूई',
+    'పత్తి',
+    'ಹತ್ತಿ'
+  ],
+  groundnut: [
+    'groundnut', 'groundnuts', 'peanut', 'peanuts', 'moongfali', 'mungfali', 'shenga', 'kadalekayi', 'palli', 'verusenaga',
+    'मूंगफली', 'शेंगदाणा',
+    'పల్లీ', 'వేరుశనగ',
+    'ಶೇಂಗಾ', 'ಕಡಲೆಕಾಯಿ'
   ],
   soybean: [
-    'soybean', 'soyabean', 'soya', 'soyabin', 'soya bean',
-    'सोयाबीन', 'सोया', 'సోయాబీన్', 'ಸೋಯಾಬೀನ್'
+    'soybean', 'soybeans', 'soyabean', 'soya', 'soyabin', 'soya bean',
+    'सोयाबीन', 'सोया',
+    'సోయాబీన్',
+    'ಸೋಯಾಬೀನ್'
   ]
 };
 
@@ -66,7 +155,7 @@ const MANDI_SYNONYMS = {
     'bengaluru', 'bangalore', 'yeshwanthpur', 'बेंगलुरु', 'यशवंतपुर', 'ಬೆಂಗಳೂರು', 'ಯಶವಂತಪುರ', 'బెంగళూరు'
   ],
   hubballi: [
-    'hubballi', 'hubli', 'हुबली', 'हुबळी', 'ಹುಬ್ಬಳ್ಳಿ', 'హుబ్బళ్ళి'
+    'hubballi', 'hubli', 'हुबली', 'हुबळी', 'ಹುಬ್ಬಳ್ಳಿ', 'హుబ్బళ్ళಿ'
   ],
   belagavi: [
     'belagavi', 'belgaum', 'बेलगावी', 'बेळगाव', 'ಬೆಳಗಾವಿ', 'బెలగావి'
@@ -94,7 +183,22 @@ const MANDI_SYNONYMS = {
 };
 
 const INTENT_SYNONYMS = {
-  // What is selling in the market today (Catalog of all vegetables in the local mandi)
+  // Monthly price trend / 30-day historical analysis
+  monthly_trend: [
+    'mahine', 'mahina', 'pichle mahine', 'monthly', 'month', '30 din', '30 days',
+    'trend', 'history', 'average', 'ausat', 'pichhle 30 din',
+    'महीने का भाव', 'मंथली', 'ट्रेंड', '३० दिवस', 'सरासरी', 'నెలవారీ', 'గత నెల', 'ತಿಂಗಳ ಬೆಲೆ'
+  ],
+  // Weather forecast
+  weather: [
+    'weather', 'baarish', 'barish', 'barsaat', 'rain', 'raining', 'mausam', 'mosam',
+    'varsham', 'vaatavaranam', 'megh', 'badal', 'male', 'havamana',
+    'today weather', 'todays weather', "today's weather", 'weather forecast',
+    'बारिश', 'मौसम', 'बरसात', 'हवामान',
+    'ಹವಾಮಾನ', 'ಮಳೆ', 'ಇಂದಿನ ಹವಾಮಾನ', 'ಮಳೆ ಬರುತ್ತಾ',
+    'వర్షం', 'వాతావరణం'
+  ],
+  // General Market Catalog / All vegetables in mandi / "Monday rate" (Only when NO crop is named!)
   market_catalog: [
     'kya bik raha', 'sabziyan', 'sabji', 'sabzi', 'vegetables', 'catalog', 'list',
     'all crops', 'all vegetables', 'market mein kya', 'mandi mein kya', 'market list',
@@ -109,29 +213,14 @@ const INTENT_SYNONYMS = {
     'price', 'prices', 'daam', 'keemat',
     'सब्जियां', 'सब्जी', 'क्या बिक रहा', 'मार्केट लिस्ट', 'भाज्या', 'काय विकले',
     'मंडी भाव', 'आज का भाव', 'आज के भाव', 'आज का रेट', 'भाव क्या है', 'दाम क्या है', 'रेट क्या है',
-    'तरకారಿಗಳು', 'ಏನು ಮಾರಾಟ', 'అన్ని కూరగాయలు', 'మార్కెట్లో ఏముంది', 'కూరగాయలు',
+    'ತರಕಾರಿಗಳು', 'ಏನು ಮಾರಾಟ', 'అన్ని కూరగాయలు', 'మార్కెట్లో ఏముంది', 'కూరగాయలు',
     'ధరలు ఎంత', 'ఈరోజు ధరలు', 'మార్కెట్ ధరలు'
   ],
-  // Monthly price trend / 30-day historical analysis
-  monthly_trend: [
-    'mahine', 'mahina', 'pichle mahine', 'monthly', 'month', '30 din', '30 days',
-    'trend', 'history', 'average', 'ausat', 'pichhle 30 din',
-    'महीने का भाव', 'मंथली', 'ट्रेंड', '३० दिवस', 'सरासरी', 'నెలవారీ', 'గత నెల', 'తిಂಗಳ ಬೆಲೆ'
-  ],
-  // Standard single crop daily rate
+  // Standard crop rate intent
   mandi_rate: [
     'rate', 'bhav', 'bhaav', 'price', 'prices', 'daam', 'dam', 'kimat', 'keemat', 'dar',
     'monday rate', 'mandi rate', 'monday rates', 'mandi rates',
-    'भाव', 'दर', 'दाम', 'कीमत', 'रेट', 'ಬೆಲೆ', 'ದರ', 'ರೇಟ್', 'ರೇಟು', 'ಬೆಲೆಗಳು', 'ధర', 'ధరలు', 'రేటు'
-  ],
-  // Weather forecast
-  weather: [
-    'weather', 'baarish', 'barish', 'barsaat', 'rain', 'raining', 'mausam', 'mosam',
-    'varsham', 'vaatavaranam', 'megh', 'badal', 'male', 'havamana',
-    'today weather', 'todays weather', "today's weather", 'weather forecast',
-    'बारिश', 'मौसम', 'बरसात', 'हवामान',
-    'ಹವಾಮಾನ', 'ಮಳೆ', 'ಇಂದಿನ ಹವಾಮಾನ', 'ಮಳೆ ಬರುತ್ತಾ',
-    'వర్షం', 'వాతావరణం'
+    'भाव', 'दर', 'दाम', 'कीमत', 'रेट', 'ಬೆಲೆ', 'ದರ', 'ರೇಟ್', 'ರೇಟು', 'ಬೆಲೆಗಳು', 'ಧర', 'ధరలు', 'రేటు'
   ]
 };
 
@@ -152,7 +241,8 @@ export function normalizeText(text = '') {
 
 /**
  * Parses user speech transcript, detects intent, extracts entities, and scores confidence.
- * Defaults Mandi to the farmer's preferred city mandi if not explicitly stated!
+ * CRITICAL RULE: If ANY crop/commodity is detected, it is ALWAYS a single-crop rate query!
+ * It will NEVER return the catalog of all crops when a specific crop is asked!
  */
 export function parseTranscript(rawTranscript = '', rawConfidence = 0.90, contextSlots = {}) {
   const normalized = normalizeText(rawTranscript);
@@ -161,8 +251,8 @@ export function parseTranscript(rawTranscript = '', rawConfidence = 0.90, contex
   const isAffirmative = YES_WORDS.some(w => normalized.includes(w));
   const isNegative = NO_WORDS.some(w => normalized.includes(w));
 
-  // 2. Slot Extraction: Crop
-  let detectedCrop = contextSlots.crop || null;
+  // 2. Slot Extraction: Crop (Clean extraction from normalized utterance)
+  let detectedCrop = null;
   for (const [cropKey, synonyms] of Object.entries(CROP_SYNONYMS)) {
     if (synonyms.some(s => normalized.includes(s))) {
       detectedCrop = cropKey;
@@ -171,7 +261,7 @@ export function parseTranscript(rawTranscript = '', rawConfidence = 0.90, contex
   }
 
   // 3. Slot Extraction: Mandi / City
-  let detectedMandi = contextSlots.mandi || null;
+  let detectedMandi = null;
   for (const [mandiKey, synonyms] of Object.entries(MANDI_SYNONYMS)) {
     if (synonyms.some(s => normalized.includes(s))) {
       detectedMandi = mandiKey;
@@ -179,57 +269,47 @@ export function parseTranscript(rawTranscript = '', rawConfidence = 0.90, contex
     }
   }
 
-  // Default to farmer's preferred city mandi if not explicitly stated
+  // If mandi was not explicitly spoken in this utterance, inherit from preferred mandi or context
   if (!detectedMandi) {
-    try {
-      detectedMandi = mandiService.getPreferredMandi();
-    } catch (e) {
-      detectedMandi = 'kolar';
+    if (contextSlots.mandi) {
+      detectedMandi = contextSlots.mandi;
+    } else {
+      try {
+        detectedMandi = mandiService.getPreferredMandi();
+      } catch (e) {
+        detectedMandi = 'kolar';
+      }
     }
   }
 
   // 4. Intent Detection: Smart Context Hierarchy
-  let detectedIntent = contextSlots.intent || null;
+  let detectedIntent = null;
 
-  // Check Weather first if weather keywords are present
+  // RULE A: Weather has priority if weather keywords are present
   if (INTENT_SYNONYMS.weather.some(s => normalized.includes(s))) {
     detectedIntent = 'weather';
   } 
-  // Check Monthly Trend if monthly keywords are present
+  // RULE B: Monthly Trend if monthly words are present
   else if (INTENT_SYNONYMS.monthly_trend.some(s => normalized.includes(s))) {
     detectedIntent = 'monthly_trend';
   }
-  // Check Market Catalog (General Mandi Rates / What is selling / "Monday rate")
-  else if (
-    INTENT_SYNONYMS.market_catalog.some(s => normalized.includes(s)) ||
-    normalized.includes('monday rate') ||
-    normalized.includes('mandi rate') ||
-    normalized.includes('today rate') ||
-    normalized.includes('market rate')
-  ) {
-    // If a specific crop was also named (e.g. "tomato monday rate"), route to single crop rate
-    if (detectedCrop) {
-      detectedIntent = 'mandi_rate';
-    } else {
-      detectedIntent = 'market_catalog';
-    }
-  }
-  // If a specific crop is named without explicit intent words (e.g. "Tomato", "Aloo ka bhav")
+  // RULE C: If a SPECIFIC CROP is detected -> IT IS ALWAYS A SINGLE-CROP RATE QUERY!
   else if (detectedCrop) {
     detectedIntent = 'mandi_rate';
   }
-  // If rate words are present without any crop named (e.g. "rates", "bhav", "price")
-  else if (INTENT_SYNONYMS.mandi_rate.some(s => normalized.includes(s))) {
-    detectedIntent = 'market_catalog';
-  }
-  // Fallback: If user asks anything else with "aaj" or "today" or "mandi" or "monday"
+  // RULE D: Market Catalog -> ONLY when NO specific crop is detected AND user asks for rates/mandi/catalog!
   else if (
+    INTENT_SYNONYMS.market_catalog.some(s => normalized.includes(s)) ||
+    INTENT_SYNONYMS.mandi_rate.some(s => normalized.includes(s)) ||
     normalized.includes('today') ||
     normalized.includes('aaj') ||
     normalized.includes('mandi') ||
     normalized.includes('monday') ||
     normalized.includes('bhav') ||
-    normalized.includes('rate')
+    normalized.includes('rate') ||
+    normalized.includes('ಬೆಲೆ') ||
+    normalized.includes('ರೇಟ್') ||
+    normalized.includes('ಧర')
   ) {
     detectedIntent = 'market_catalog';
   }
@@ -265,14 +345,14 @@ export function parseTranscript(rawTranscript = '', rawConfidence = 0.90, contex
   }
 
   // 7. Boolean evaluation flags
-  const isMarketCatalogQuery = Boolean(detectedIntent === 'market_catalog');
+  // Market catalog query is ONLY true if NO crop is named!
+  const isMarketCatalogQuery = Boolean(detectedIntent === 'market_catalog' && !detectedCrop);
   const isMonthlyTrendQuery = Boolean(detectedIntent === 'monthly_trend');
-  const isMandiComplete = Boolean(detectedIntent === 'mandi_rate' && detectedCrop && detectedMandi);
-  const isMandiMissingLocation = Boolean(detectedIntent === 'mandi_rate' && detectedCrop && !detectedMandi);
+  const isMandiComplete = Boolean(detectedCrop && detectedMandi);
+  const isMandiMissingLocation = Boolean(detectedCrop && !detectedMandi);
   const isWeatherQuery = Boolean(detectedIntent === 'weather');
 
   // ONLY mark low confidence if the transcript is essentially empty or 1-2 characters
-  // If the user spoke real recognizable words, NEVER discard it as acoustic noise!
   const hasMeaningfulText = normalized.length >= 3;
   const isLowConfidence = !hasMeaningfulText || (rawConfidence < 0.35 && normalized.length < 5);
 
