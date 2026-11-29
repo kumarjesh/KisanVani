@@ -31,3 +31,6 @@ twa/
 .bubblewrap/
 *.apk
 
+# Local PDF files (Pitch deck, exports)
+*.pdf
+
