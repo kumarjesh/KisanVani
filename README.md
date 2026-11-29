@@ -10,7 +10,7 @@
 
 ---
 
-## ⚡ Single-Command Docker Launch (Hackathon Verification)
+## ⚡ Quick Start (Single-Command Docker Launch)
 
 You can launch and inspect KisanVani locally with a single command:
 
@@ -22,19 +22,6 @@ docker compose up --build
 - **Port Mapping:** Bound directly to `3000:3000` in [docker-compose.yml](docker-compose.yml).
 - **Direct App Screen:** Opens the production-built KisanVani application immediately (no default server or placeholder page).
 - **Zero API Keys Required:** Runs 100% out-of-the-box using browser-native Web Speech APIs and high-fidelity APMC auction databases. No `.env` or external secret keys needed.
-
----
-
-## 📋 Hackathon Compliance Checklist
-
-| Requirement | Implementation Details | Status |
-| :--- | :--- | :---: |
-| **Public GitHub Repository** | Code hosted at `https://github.com/kumarjesh/KisanVani.git` with public access. | ✅ Passed |
-| **Docker Setup (`docker-compose.yml`)** | Standard [docker-compose.yml](docker-compose.yml) and [Dockerfile](Dockerfile) provided for single-command start. | ✅ Passed |
-| **App Opens on Port (3000:3000)** | Container exposes port 3000 and serves Vite production bundle directly on `http://localhost:3000`. | ✅ Passed |
-| **Starts Without Secret Keys** | Operates 100% without OpenAI, Google, or any paid API keys. Falls back to built-in APMC data gracefully. | ✅ Passed |
-| **`.env.example` with Placeholders** | Provided in [.env.example](.env.example) documenting optional `DATA_GOV_IN_API_KEY`. Starts without a `.env` file. | ✅ Passed |
-| **Original Code ($\ge 300$ Lines)** | **4,430+ lines of custom code** written in `src/` (state machines, agricultural dialect parser, APMC databases, speech synthesis, custom SVG icons). | ✅ Passed |
 
 ---
 
@@ -164,4 +151,4 @@ KisanVani/
 ---
 
 ## 📄 License
-This project was developed for the hackathon and is open source under the MIT License.
+This project is open source under the MIT License.
