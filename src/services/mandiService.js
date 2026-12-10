@@ -7,13 +7,20 @@ const liveCache = {};
 const inflightFetches = {};
 
 // Normalized Agmarknet Commodity name matchers mapped to internal CROPS keys
+// Ordered carefully so specific pulses (Green Gram, Urd/Black Gram) match before generic 'beans'
 const CROP_AGMARKNET_MATCHERS = {
+  moong: ['green gram', 'moong'],
+  urad: ['black gram', 'urd'],
+  chana: ['bengal gram', 'kabuli chana', 'chana'],
+  tur: ['red gram', 'arhar', 'tur'],
+  jowar: ['jowar', 'sorghum'],
+  bajra: ['bajra', 'pearl millet', 'cumbu'],
   tomato: ['tomato'],
   onion: ['onion'],
   potato: ['potato'],
   chilli: ['green chilli', 'chilli red', 'dry chillies', 'chillies'],
   capsicum: ['capsicum'],
-  beans: ['french beans', 'beans', 'cluster beans', 'cowpea(veg)'],
+  beans: ['french beans', 'cluster beans', 'cowpea(veg)', 'beans (whole)'],
   cabbage: ['cabbage'],
   carrot: ['carrot'],
   brinjal: ['brinjal'],
@@ -55,6 +62,12 @@ const BASELINE_PRICES = {
   cotton: { modal: 7200, max: 7800, min: 6600, change: 150, monthlyAvg: 6900 },
   groundnut: { modal: 6400, max: 7100, min: 5800, change: 120, monthlyAvg: 6150 },
   soybean: { modal: 4450, max: 4750, min: 4150, change: 85, monthlyAvg: 4320 },
+  moong: { modal: 8100, max: 8600, min: 7500, change: 110, monthlyAvg: 7850 },
+  urad: { modal: 8400, max: 9000, min: 7800, change: 95, monthlyAvg: 8150 },
+  chana: { modal: 5800, max: 6200, min: 5400, change: 40, monthlyAvg: 5650 },
+  tur: { modal: 9400, max: 9900, min: 8800, change: 150, monthlyAvg: 9100 },
+  jowar: { modal: 3100, max: 3500, min: 2700, change: 50, monthlyAvg: 2980 },
+  bajra: { modal: 3300, max: 3600, min: 2900, change: 35, monthlyAvg: 3180 },
 };
 
 function mapAgmarknetCommodityToCropId(commodityName = '') {

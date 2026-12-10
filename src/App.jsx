@@ -70,41 +70,45 @@ export default function App() {
     processUtterance(utteranceText, confidence, effectiveLang);
   };
 
+  const hasActiveResult = Boolean(activeResult);
+
   return (
-    <div className="min-h-screen bg-[#FFFDF7] text-gray-900 flex justify-center selection:bg-green-100 selection:text-green-900">
-      {/* Mobile-First Constrained Frame (Sunlight Readable) */}
-      <main className="w-full max-w-md min-h-[100dvh] bg-[#FFFDF7] flex flex-col justify-between border-x border-[#EADFCB] shadow-2xl relative pb-6">
+    <div className="h-[100dvh] overflow-hidden bg-[#FFFDF7] text-gray-900 flex justify-center selection:bg-green-100 selection:text-green-900">
+      {/* Single-Screen Mobile-First Constrained Frame (Zero Vertical Scrolling) */}
+      <main className="w-full max-w-md h-[100dvh] bg-[#FFFDF7] flex flex-col justify-between border-x border-[#EADFCB] shadow-2xl relative pb-2 overflow-hidden">
         
-        {/* Top: Mobile Autoplay Safeguard Banner */}
-        {!isAudioUnlocked && (
-          <div 
-            onClick={() => speakGreeting(language)}
-            role="button"
-            tabIndex={0}
-            className="w-full bg-agri text-white py-2.5 px-3 text-center cursor-pointer shadow-md flex items-center justify-center space-x-2 animate-pulse hover:bg-agri-light transition-colors"
-          >
-            <Volume2 className="w-5 h-5 text-amberGold" />
-            <span className="text-xs sm:text-sm font-black tracking-wide">
-              {currentScripts.mobileAutoplayBanner} ({language === 'kn' ? 'ಧ್ವನಿ ಪ್ರಾರಂಭಿಸಿ' : language === 'te' ? 'వాయిస్ ప్రారంభించండి' : language === 'en' ? 'Start Voice' : 'आवाज़ शुरू करें'})
-            </span>
-          </div>
-        )}
+        {/* Top Section: Autoplay Banner + Language Tabs + City Mandi Selector */}
+        <div className="flex-shrink-0">
+          {!isAudioUnlocked && (
+            <div 
+              onClick={() => speakGreeting(language)}
+              role="button"
+              tabIndex={0}
+              className="w-full bg-agri text-white py-1.5 px-2 text-center cursor-pointer shadow-sm flex items-center justify-center space-x-1.5 animate-pulse hover:bg-agri-light transition-colors"
+            >
+              <Volume2 className="w-4 h-4 text-amberGold flex-shrink-0" />
+              <span className="text-[11px] font-black tracking-wide truncate">
+                {currentScripts.mobileAutoplayBanner} ({language === 'kn' ? 'ಧ್ವನಿ ಪ್ರಾರಂಭಿಸಿ' : language === 'te' ? 'వాయిస్ ప్రారంభించండి' : language === 'en' ? 'Start Voice' : 'आवाज़ शुरू करें'})
+              </span>
+            </div>
+          )}
 
-        {/* Top: High-Contrast Language Toggle Pill */}
-        <HeaderLanguagePill
-          currentLang={language}
-          onSelectLang={changeLanguage}
-        />
+          {/* High-Contrast Language Toggle Pill */}
+          <HeaderLanguagePill
+            currentLang={language}
+            onSelectLang={changeLanguage}
+          />
 
-        {/* City / Local APMC Mandi Selector Pill */}
-        <CityMandiSelector
-          currentMandiId={selectedMandi}
-          onSelectMandi={changeMandi}
-          language={language}
-        />
+          {/* City / Local APMC Mandi Selector Pill */}
+          <CityMandiSelector
+            currentMandiId={selectedMandi}
+            onSelectMandi={changeMandi}
+            language={language}
+          />
+        </div>
 
-        {/* Middle Section: Dynamic Content Based on Finite State Machine */}
-        <div className="flex-1 flex flex-col justify-center px-1">
+        {/* Middle Section: Fits cleanly between Top Header & Footer within 100dvh */}
+        <div className={`flex-1 min-h-0 flex flex-col px-1 overflow-y-auto ${hasActiveResult ? 'justify-between' : 'justify-center'}`}>
           {/* State: VISUAL_GRID (Triggered after 2 failures) */}
           {currentState === VOICE_STATES.VISUAL_GRID ? (
             <VisualGridView
@@ -126,14 +130,14 @@ export default function App() {
               language={language}
             />
           ) : (
-            /* Default Flow: Mic Controller & Results */
+            /* Default Flow: Adaptive Mic Controller & Results */
             <>
-              {/* Centered 160px Circular Mic Controller */}
               <MicController
                 currentState={currentState}
                 isListening={isListening}
                 isSpeaking={isSpeaking}
                 isFetchingLive={isFetchingLive}
+                compact={Boolean(hasActiveResult && currentState !== VOICE_STATES.LISTENING && !isListening)}
                 transcript={transcript}
                 interimTranscript={interimTranscript}
                 activeSlots={activeSlots}
@@ -155,14 +159,14 @@ export default function App() {
           )}
         </div>
 
-        {/* Bottom Bar: Quick Simulator Launcher & Outdoor Sunlight Tip */}
-        <footer className="w-full px-4 pt-2 select-none">
+        {/* Bottom Bar: Quick Simulator Launcher (Home) & Outdoor Sunlight Tagline */}
+        <footer className="w-full px-3 pt-1 flex-shrink-0 select-none">
           {!activeResult && currentState !== VOICE_STATES.VISUAL_GRID && (
             <button
               onClick={() => setIsSimulatorOpen(true)}
-              className="w-full min-h-[50px] py-2.5 px-3 bg-cream-100 hover:bg-cream-200 active:scale-95 text-gray-900 border-2 border-gray-800 rounded-2xl font-black text-sm shadow flex items-center justify-center space-x-2 transition-transform mb-2"
+              className="w-full min-h-[44px] py-2 px-3 bg-cream-100 hover:bg-cream-200 active:scale-95 text-gray-900 border-2 border-gray-800 rounded-xl font-black text-xs sm:text-sm shadow flex items-center justify-center space-x-2 transition-transform mb-1.5"
             >
-              <Sparkles className="w-5 h-5 text-amberGold-dark" />
+              <Sparkles className="w-4 h-4 text-amberGold-dark" />
               <span>
                 {language === 'kn' 
                   ? 'ಡೆಮೋ ಸಿಮ್ಯುಲೇಟರ್ ತೆರೆಯಿರಿ (Test Chips)' 
@@ -175,8 +179,8 @@ export default function App() {
             </button>
           )}
 
-          <div className="text-center text-[11px] font-bold text-gray-500 flex items-center justify-center space-x-1">
-            <span>
+          <div className="text-center text-[10px] font-bold text-gray-500 flex items-center justify-center">
+            <span className="truncate">
               {language === 'kn' 
                 ? '🌾 ಕಿಸಾನ್‌ವಾಣಿ • ನಿಮ್ಮ ನಗರದ ಸ್ಥಳೀಯ ಮಂಡಿ ಬೆಲೆಗಳು' 
                 : language === 'te' 

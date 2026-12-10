@@ -187,37 +187,37 @@ export function VisualGridView({ onSelect, onBackToVoice, language = 'hi' }) {
   const backText = language === 'kn' ? 'ಧ್ವನಿಯ ಮೂಲಕ ಕೇಳಿ (ಮೈಕ್ ಆನ್ ಮಾಡಿ)' : language === 'te' ? 'స్వరంతో అడగండి (మైక్ ప్రారంభించండి)' : language === 'en' ? 'Ask by Voice (Turn on Mic)' : 'आवाज़ से पूछें (माइक चालू करें)';
 
   return (
-    <div className="w-full bg-white border-3 border-gray-900 rounded-3xl p-4 my-2 shadow-2xl select-none">
-      <div className="text-center mb-3">
-        <span className="inline-block px-3 py-1 rounded-full bg-rose-100 border border-rose-500 text-rose-950 text-xs font-black uppercase tracking-wider mb-1">
+    <div className="w-full bg-white border-2 border-gray-900 rounded-2xl p-3 my-1 shadow-xl select-none">
+      <div className="text-center mb-2">
+        <span className="inline-block px-2.5 py-0.5 rounded-full bg-rose-100 border border-rose-500 text-rose-950 text-[10px] font-black uppercase tracking-wider mb-1">
           {badgeText}
         </span>
-        <h2 className="text-2xl font-black text-gray-950 leading-tight">
+        <h2 className="text-lg font-black text-gray-950 leading-tight">
           {headingText}
         </h2>
-        <p className="text-xs sm:text-sm font-bold text-gray-700">
+        <p className="text-[11px] font-bold text-gray-700">
           {subText}
         </p>
       </div>
 
       {/* 6-Button Illustrated Grid */}
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-2 gap-2">
         {gridItems.map((item) => {
           const IconComponent = item.icon;
           return (
             <button
               key={item.id}
               onClick={() => onSelect(item.type, item.id)}
-              className={`min-h-[110px] p-2.5 rounded-2xl border-3 ${item.border} ${item.bg} active:scale-95 shadow-md flex flex-col items-center justify-center transition-transform hover:brightness-105 cursor-pointer`}
+              className={`min-h-[80px] p-2 rounded-xl border-2 ${item.border} ${item.bg} active:scale-95 shadow-sm flex flex-col items-center justify-center transition-transform hover:brightness-105 cursor-pointer`}
             >
-              <div className="w-14 h-14 rounded-xl bg-white border-2 border-gray-800 flex items-center justify-center p-1 mb-1 shadow-sm">
-                <IconComponent className="w-10 h-10" />
+              <div className="w-10 h-10 rounded-lg bg-white border border-gray-800 flex items-center justify-center p-0.5 mb-1 shadow-sm">
+                <IconComponent className="w-7 h-7" />
               </div>
-              <span className="text-base font-black text-gray-950 text-center leading-tight">
+              <span className="text-sm font-black text-gray-950 text-center leading-tight">
                 {getCropTitle(item)}
               </span>
               {language !== 'en' && (
-                <span className="text-[11px] font-bold text-gray-600 uppercase">
+                <span className="text-[10px] font-bold text-gray-600 uppercase">
                   {item.en}
                 </span>
               )}
@@ -229,7 +229,7 @@ export function VisualGridView({ onSelect, onBackToVoice, language = 'hi' }) {
       {/* Return to Voice Mode Button */}
       <button
         onClick={onBackToVoice}
-        className="w-full mt-4 min-h-[50px] py-2.5 px-4 bg-emerald-800 hover:bg-emerald-900 active:scale-95 text-white font-black text-sm rounded-xl shadow border-2 border-emerald-950 flex items-center justify-center space-x-2 transition-transform cursor-pointer"
+        className="w-full mt-2.5 min-h-[42px] py-2 px-3 bg-emerald-800 hover:bg-emerald-900 active:scale-95 text-white font-black text-xs sm:text-sm rounded-xl shadow border-2 border-emerald-950 flex items-center justify-center space-x-2 transition-transform cursor-pointer"
       >
         <Mic className="w-4 h-4 text-amber-300" />
         <span>{backText}</span>

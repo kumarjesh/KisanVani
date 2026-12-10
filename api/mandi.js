@@ -190,7 +190,7 @@ export default async function handler(req, res) {
   }
 
   // Fallback out-of-the-box response when key is unset or upstream returned 0 rows/error
-  res.setHeader('Cache-Control', 's-maxage=120');
+  res.setHeader('Cache-Control', 'no-store');
   return res.status(200).json({
     source: 'sample_apmc_feed',
     market,

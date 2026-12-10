@@ -140,6 +140,30 @@ const CROP_SYNONYMS = {
     'सोयाबीन', 'सोया',
     'సోయాబీన్',
     'ಸೋಯಾಬೀನ್'
+  ],
+  moong: [
+    'moong', 'mung', 'green gram', 'pesalu', 'hesaru', 'hesarukalu',
+    'मूंग', 'పెసలు', 'ಹೆಸರುಕಾಳು', 'ಹೆಸರು'
+  ],
+  urad: [
+    'urad', 'urd', 'black gram', 'minumulu', 'uddu',
+    'उड़द', 'उदद', 'మినుములు', 'ಉದ್ದು'
+  ],
+  chana: [
+    'chana', 'bengal gram', 'chickpea', 'chickpeas', 'sanagalu', 'kadale',
+    'चना', 'శనగలు', 'ಕಡಲೆ'
+  ],
+  tur: [
+    'tur', 'toor', 'arhar', 'red gram', 'kandulu', 'togari',
+    'तुअर', 'अरहर', 'तूर', 'కందులు', 'ತೊಗರಿ'
+  ],
+  jowar: [
+    'jowar', 'sorghum', 'jonna', 'jonnalu', 'bili jola',
+    'ज्वार', 'జొన్నలు', 'ಜೋಳ'
+  ],
+  bajra: [
+    'bajra', 'pearl millet', 'cumbu', 'sajjalu', 'sajje',
+    'बाजरा', 'సజ్జలు', 'ಸಜ್ಜೆ'
   ]
 };
 
