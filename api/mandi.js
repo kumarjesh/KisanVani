@@ -36,20 +36,31 @@ function normalizeRecord(raw) {
   };
 }
 
-async function fetchJsonWithTimeout(url, timeoutMs = 4500) {
+async function fetchJsonWithStatus(url, timeoutMs = 8000) {
   const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
   const timer = controller ? setTimeout(() => controller.abort(), timeoutMs) : null;
   try {
     const response = await fetch(url, {
       signal: controller ? controller.signal : undefined,
-      headers: { Accept: 'application/json' },
+      headers: {
+        Accept: 'application/json',
+        'User-Agent': 'KisanVani-AgriVoice/1.0',
+      },
     });
     if (timer) clearTimeout(timer);
-    if (!response.ok) return null;
-    return await response.json();
+    if (!response.ok) {
+      return { ok: false, status: response.status, error: `HTTP ${response.status}`, data: null };
+    }
+    const data = await response.json();
+    return {
+      ok: true,
+      status: response.status,
+      error: data?.status === 'error' ? data?.message || 'api_error' : null,
+      data,
+    };
   } catch (err) {
     if (timer) clearTimeout(timer);
-    return null;
+    return { ok: false, status: 0, error: err?.name === 'AbortError' ? 'timeout' : err?.message || 'fetch_error', data: null };
   }
 }
 
@@ -76,11 +87,21 @@ export default async function handler(req, res) {
     limit = 100,
   } = req.query || {};
 
-  const apiKey = process.env.DATA_GOV_IN_API_KEY;
+  const rawApiKey = process.env.DATA_GOV_IN_API_KEY;
+  const apiKey = rawApiKey ? rawApiKey.trim().replace(/^["']|["']$/g, '') : '';
+  const hasApiKey = Boolean(apiKey && !apiKey.includes('your_data_gov_in'));
+
   const resolvedState = state === 'Delhi NCR' ? 'NCT of Delhi' : state;
   const resolvedDistrict = district || market.replace(/\s*(APMC|Mandi)\s*/gi, '').trim();
+  const diagnostics = {
+    hasApiKey,
+    keyLength: apiKey.length,
+    region: process.env.VERCEL_REGION || 'local',
+    todayCheck: null,
+    yesterdayCheck: null,
+  };
 
-  if (apiKey && apiKey.trim() !== '') {
+  if (hasApiKey) {
     try {
       // 1. Query today's Current Daily Price feed AND yesterday's full Variety-wise feed in parallel
       let currentUrl =
@@ -108,10 +129,13 @@ export default async function handler(req, res) {
       };
 
       const yesterdayStr = formatIstDateDdMmYyyy(1);
-      const [todayFeed, yesterdayFeed] = await Promise.all([
-        fetchJsonWithTimeout(currentUrl, 4500),
-        fetchJsonWithTimeout(buildVarietyUrl(yesterdayStr), 4500),
+      const [todayRes, yesterdayRes] = await Promise.all([
+        fetchJsonWithStatus(currentUrl, 8000),
+        fetchJsonWithStatus(buildVarietyUrl(yesterdayStr), 8000),
       ]);
+
+      diagnostics.todayCheck = todayRes.error || `ok(${todayRes.data?.records?.length ?? 0})`;
+      diagnostics.yesterdayCheck = yesterdayRes.error || `ok(${yesterdayRes.data?.records?.length ?? 0})`;
 
       const combined = [];
       const seenKey = new Set();
@@ -128,18 +152,18 @@ export default async function handler(req, res) {
         }
       };
 
-      // Today's uploads take precedence over yesterday's entries for the same commodity+variety
-      addRecords(todayFeed?.records);
-      addRecords(yesterdayFeed?.records);
+      addRecords(todayRes.data?.records);
+      addRecords(yesterdayRes.data?.records);
 
       // 2. If both today & yesterday are empty (e.g. weekend/holiday), check 2 & 3 days ago
       let fallbackArrival = '';
       if (combined.length === 0) {
         for (const daysAgo of [2, 3]) {
           const dateStr = formatIstDateDdMmYyyy(daysAgo);
-          const olderFeed = await fetchJsonWithTimeout(buildVarietyUrl(dateStr), 4500);
-          if (olderFeed?.records?.length > 0) {
-            addRecords(olderFeed.records);
+          const olderRes = await fetchJsonWithStatus(buildVarietyUrl(dateStr), 8000);
+          diagnostics[`daysAgo_${daysAgo}`] = olderRes.error || `ok(${olderRes.data?.records?.length ?? 0})`;
+          if (olderRes.data?.records?.length > 0) {
+            addRecords(olderRes.data.records);
             fallbackArrival = dateStr.replace(/-/g, '/');
             break;
           }
@@ -150,7 +174,7 @@ export default async function handler(req, res) {
         res.setHeader('Cache-Control', 's-maxage=1800, stale-while-revalidate=3600');
         return res.status(200).json({
           source: 'live_data_gov_in',
-          dataset: todayFeed?.records?.length > 0 ? 'current_plus_recent_daily' : 'variety_wise_daily',
+          dataset: todayRes.data?.records?.length > 0 ? 'current_plus_recent_daily' : 'variety_wise_daily',
           market,
           district: resolvedDistrict,
           state: resolvedState,
@@ -160,18 +184,22 @@ export default async function handler(req, res) {
         });
       }
     } catch (err) {
+      diagnostics.exception = err?.message || 'unexpected_error';
       console.warn('Live data.gov.in fetch failed, falling back to local APMC store:', err.message);
     }
   }
 
-  // Fallback out-of-the-box response when no key is set or district has no recent upload
-  res.setHeader('Cache-Control', 's-maxage=1800, stale-while-revalidate=3600');
+  // Fallback out-of-the-box response when key is unset or upstream returned 0 rows/error
+  res.setHeader('Cache-Control', 's-maxage=120');
   return res.status(200).json({
     source: 'sample_apmc_feed',
     market,
     district: resolvedDistrict,
     state: resolvedState,
     records: [],
-    info: 'Using APMC reference database. Configure DATA_GOV_IN_API_KEY in Vercel/server env to enable live Agmarknet feeds.',
+    diagnostics,
+    info: hasApiKey
+      ? 'Upstream data.gov.in returned no matching records or timed out; serving reference APMC rates.'
+      : 'Using APMC reference database. Configure DATA_GOV_IN_API_KEY in Vercel/server env to enable live Agmarknet feeds.',
   });
 }
