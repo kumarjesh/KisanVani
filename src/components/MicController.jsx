@@ -169,20 +169,20 @@ export default function MicController({
   }
 
   return (
-    <div className="w-full flex flex-col items-center justify-center my-1.5 px-3 select-none touch-manipulation">
+    <div className="w-full flex flex-col items-center justify-center my-2 px-4 select-none touch-manipulation">
       {/* 6-Second Countdown Ring Badge (when active in listening mode) */}
       {isCountdownActive && isListeningState && (
-        <div className="mb-1.5 flex items-center space-x-2 bg-amber-100 border-2 border-amber-600 px-3 py-0.5 rounded-full text-amber-900 font-black text-xs animate-bounce shadow">
-          <span className="w-2 h-2 rounded-full bg-amber-600 animate-ping"></span>
+        <div className="mb-2 flex items-center space-x-2 bg-amber-100 border-2 border-amber-600 px-3 py-1 rounded-full text-amber-900 font-black text-sm animate-bounce shadow">
+          <span className="w-2.5 h-2.5 rounded-full bg-amber-600 animate-ping"></span>
           <span>{getCountdownLabel()}</span>
         </div>
       )}
 
-      {/* Oversized Centered Circular Button */}
+      {/* Oversized Centered 160px Circular Button on Home & Listening Screen */}
       <div className="relative flex items-center justify-center">
         {/* Pulsing halo ring */}
         <div
-          className={`absolute w-36 h-36 sm:w-40 sm:h-40 rounded-full transition-all duration-300 pointer-events-none ${
+          className={`absolute w-44 h-44 rounded-full transition-all duration-300 pointer-events-none ${
             isListeningState
               ? 'mic-halo-listening'
               : isSpeakingState
@@ -195,7 +195,7 @@ export default function MicController({
           onClick={onMicTap}
           type="button"
           aria-label={isListeningState ? 'Stop listening' : 'Start speaking'}
-          className={`relative z-10 w-32 h-32 sm:w-36 sm:h-36 rounded-full flex flex-col items-center justify-center transition-all duration-300 transform active:scale-95 shadow-2xl focus:outline-none focus:ring-4 select-none cursor-pointer ${
+          className={`relative z-10 w-40 h-40 rounded-full flex flex-col items-center justify-center transition-all duration-300 transform active:scale-95 shadow-2xl focus:outline-none focus:ring-4 select-none cursor-pointer ${
             isListeningState
               ? 'bg-[#FF8F00] text-gray-950 focus:ring-amber-400 shadow-[0_0_35px_rgba(255,143,0,0.6)]'
               : isSpeakingState
@@ -206,28 +206,28 @@ export default function MicController({
           {/* Animated Audio Waveform when listening */}
           {isListeningState ? (
             <div className="flex flex-col items-center justify-center pointer-events-none">
-              <div className="flex items-center space-x-1.5 h-10 mb-1">
-                <span className="w-2 bg-black rounded-full animate-wave-1 h-7"></span>
-                <span className="w-2 bg-black rounded-full animate-wave-2 h-10"></span>
-                <span className="w-2 bg-black rounded-full animate-wave-3 h-8"></span>
-                <span className="w-2 bg-black rounded-full animate-wave-4 h-10"></span>
-                <span className="w-2 bg-black rounded-full animate-wave-5 h-6"></span>
+              <div className="flex items-center space-x-2 h-12 mb-1">
+                <span className="w-2.5 bg-black rounded-full animate-wave-1 h-8"></span>
+                <span className="w-2.5 bg-black rounded-full animate-wave-2 h-12"></span>
+                <span className="w-2.5 bg-black rounded-full animate-wave-3 h-10"></span>
+                <span className="w-2.5 bg-black rounded-full animate-wave-4 h-12"></span>
+                <span className="w-2.5 bg-black rounded-full animate-wave-5 h-7"></span>
               </div>
-              <span className="text-xs font-black tracking-wider uppercase text-black mt-0.5">
+              <span className="text-xs font-black tracking-wider uppercase text-black mt-1">
                 {getMicButtonLabel()}
               </span>
             </div>
           ) : isSpeakingState ? (
             <div className="flex flex-col items-center justify-center pointer-events-none">
-              <Volume2 className="w-12 h-12 sm:w-14 sm:h-14 animate-pulse" strokeWidth={2.5} />
+              <Volume2 className="w-16 h-16 animate-pulse" strokeWidth={2.5} />
               <span className="text-xs font-black tracking-wider uppercase text-white mt-1">
                 {getMicButtonLabel()}
               </span>
             </div>
           ) : (
             <div className="flex flex-col items-center justify-center pointer-events-none">
-              <Mic className="w-12 h-12 sm:w-14 sm:h-14 mb-1 text-white" strokeWidth={2.5} />
-              <span className="text-xs font-black tracking-wider uppercase text-white">
+              <Mic className="w-16 h-16 mb-1 text-white" strokeWidth={2.5} />
+              <span className="text-xs sm:text-sm font-black tracking-wider uppercase text-white">
                 {getMicButtonLabel()}
               </span>
             </div>
@@ -236,8 +236,8 @@ export default function MicController({
       </div>
 
       {/* Primary Voice Action Helper Prompt */}
-      <div className="mt-2.5 text-center">
-        <p className={`text-sm sm:text-base font-black transition-colors ${
+      <div className="mt-4 text-center">
+        <p className={`text-base sm:text-lg font-black transition-colors ${
           isListeningState 
             ? 'text-amber-800 animate-pulse font-extrabold' 
             : isSpeakingState 
@@ -249,14 +249,14 @@ export default function MicController({
 
         {/* Dynamic Context Extraction Chips (Crop / Mandi) */}
         {(cropName || mandiName) && (
-          <div className="flex items-center justify-center space-x-2 mt-1.5">
+          <div className="flex items-center justify-center space-x-2 mt-2">
             {cropName && (
-              <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-black bg-green-100 text-green-900 border border-green-700">
+              <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-black bg-green-100 text-green-900 border border-green-700">
                 🌱 {cropName}
               </span>
             )}
             {mandiName && (
-              <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-black bg-amber-100 text-amber-900 border border-amber-700">
+              <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-black bg-amber-100 text-amber-900 border border-amber-700">
                 📍 {mandiName}
               </span>
             )}
@@ -265,11 +265,11 @@ export default function MicController({
       </div>
 
       {/* Real-Time Live Transcript Display Box */}
-      <div className="w-full mt-2.5 bg-white border-2 border-[#D8C7B0] rounded-2xl p-2.5 shadow-inner">
-        <span className="text-[10px] font-black text-gray-500 uppercase tracking-wider block mb-0.5">
+      <div className="w-full mt-3.5 bg-white border-2 border-[#D8C7B0] rounded-2xl p-3.5 shadow-inner">
+        <span className="text-[11px] font-black text-gray-500 uppercase tracking-wider block mb-1">
           {getTranscriptTitle()}
         </span>
-        <p className="text-xs sm:text-sm font-bold text-gray-800 min-h-[20px] leading-snug">
+        <p className="text-sm sm:text-base font-bold text-gray-800 min-h-[26px] leading-snug">
           {transcript ? (
             <span className="text-gray-950 font-black">&ldquo;{transcript}&rdquo;</span>
           ) : interimTranscript ? (

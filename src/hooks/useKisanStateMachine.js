@@ -486,7 +486,7 @@ export function useKisanStateMachine(voiceEngine, initialLang = 'hi') {
 
     // 4. Weather Intent: "What is today's weather?"
     if (parsed.flags.isWeatherQuery || parsed.intent === 'weather') {
-      setActiveSlots(prev => ({ ...prev, intent: 'weather', location: targetMandi }));
+      setActiveSlots(prev => ({ ...prev, crop: null, intent: 'weather', location: targetMandi }));
       deliverWeatherResult(targetMandi, currentLang);
       return;
     }
@@ -499,20 +499,20 @@ export function useKisanStateMachine(voiceEngine, initialLang = 'hi') {
       return;
     }
 
-    // 6. Market Catalog Intent: Only when NO crop was named (e.g. "What is today's Monday rate?", "All vegetables in mandi")
+    // 6. Market Catalog Intent: Only when NO crop was named (e.g. "What is today's mandi rate?", "All vegetables in mandi")
     if (
       parsed.flags.isMarketCatalogQuery || 
       parsed.intent === 'market_catalog' || 
       parsed.intent === 'mandi_rate'
     ) {
-      setActiveSlots(prev => ({ ...prev, intent: 'market_catalog', mandi: targetMandi }));
+      setActiveSlots(prev => ({ ...prev, crop: null, intent: 'market_catalog', mandi: targetMandi }));
       deliverMarketCatalogResult(targetMandi, currentLang);
       return;
     }
 
     // 7. General Query Fallback: If text was spoken and no specific intent matched, deliver the City Mandi Catalog
     console.log('[KisanStateMachine] General query without crop, delivering city mandi catalog:', rawText);
-    setActiveSlots(prev => ({ ...prev, intent: 'market_catalog', mandi: targetMandi }));
+    setActiveSlots(prev => ({ ...prev, crop: null, intent: 'market_catalog', mandi: targetMandi }));
     deliverMarketCatalogResult(targetMandi, currentLang);
   }, [activeSlots, ambiguityData, clearAllTimers, stopListening, setTranscript, deliverMarketCatalogResult, deliverMonthlyTrendResult, deliverMandiResult, deliverWeatherResult, promptForMissingMandi, handleRecognitionFailure, speakText, transitionTo]);
 
@@ -609,7 +609,7 @@ export function useKisanStateMachine(voiceEngine, initialLang = 'hi') {
       mandiService.setPreferredMandi(mandiId);
       setSelectedMandi(mandiId);
       mandiRef.current = mandiId;
-      setActiveSlots(prev => ({ ...prev, mandi: mandiId, location: mandiId }));
+      setActiveSlots(prev => ({ ...prev, crop: null, mandi: mandiId, location: mandiId }));
       weatherService.fetchLiveWeather(mandiId).catch(() => {});
 
       // Auto-deliver catalog of newly selected mandi
@@ -645,7 +645,7 @@ export function useKisanStateMachine(voiceEngine, initialLang = 'hi') {
     setConsecutiveFailures(0);
 
     if (itemType === 'weather') {
-      setActiveSlots(prev => ({ ...prev, intent: 'weather' }));
+      setActiveSlots(prev => ({ ...prev, crop: null, intent: 'weather' }));
       deliverWeatherResult(mandiRef.current, langRef.current);
     } else {
       setActiveSlots({

@@ -134,30 +134,30 @@ export default function CityMandiSelector({
   const gpsStatusText = getGpsStatusText();
 
   return (
-    <div className="w-full px-2.5 mb-1 select-none">
+    <div className="w-full px-3 mb-1.5 select-none">
       {/* City Mandi Pill Header */}
       <button
         onClick={() => setIsOpen(true)}
         aria-label="Change city APMC mandi"
-        className="w-full min-h-[38px] py-1 px-2.5 bg-white border-2 border-agri rounded-xl shadow-sm flex items-center justify-between active:scale-98 transition-transform hover:bg-cream-100/80"
+        className="w-full min-h-[44px] py-1.5 px-3 bg-white border-2 border-agri rounded-2xl shadow-sm flex items-center justify-between active:scale-98 transition-transform hover:bg-cream-100/80"
       >
         <div className="flex items-center space-x-2 text-left min-w-0">
-          <div className="w-6 h-6 rounded-full bg-agri-surface border border-agri flex items-center justify-center text-agri flex-shrink-0">
-            <MapPin className="w-3.5 h-3.5 text-agri" strokeWidth={2.5} />
+          <div className="w-7 h-7 rounded-full bg-agri-surface border border-agri flex items-center justify-center text-agri flex-shrink-0">
+            <MapPin className="w-4 h-4 text-agri" strokeWidth={2.5} />
           </div>
           <div className="min-w-0">
-            <div className="text-[9px] font-black uppercase text-gray-500 tracking-wider leading-none">
+            <div className="text-[10px] font-black uppercase text-gray-500 tracking-wider leading-none">
               {language === 'kn' ? 'ನಿಮ್ಮ ಮಂಡಿ (ಕೇವಲ ನಿಮ್ಮ ನಗರ)' : language === 'te' ? 'మీ మార్కెట్ (కేవలం మీ నగరం)' : language === 'en' ? 'Your Mandi (Your City Only)' : 'आपकी चुनी हुई मंडी (सिर्फ आपका शहर)'}
             </div>
-            <div className="text-xs sm:text-sm font-black text-gray-950 leading-tight truncate">
-              {getLocalizedMandiName(currentMandi)} • <span className="text-agri text-[11px] font-bold">{currentMandi.state}</span>
+            <div className="text-sm font-black text-gray-950 leading-tight truncate mt-0.5">
+              {getLocalizedMandiName(currentMandi)} • <span className="text-agri text-xs font-bold">{currentMandi.state}</span>
             </div>
           </div>
         </div>
 
         <div className="flex items-center space-x-1 text-agri font-extrabold text-xs flex-shrink-0">
           <span>{language === 'kn' ? 'ಬದಲಿಸಿ' : language === 'te' ? 'మార్చండి' : language === 'en' ? 'Change' : 'बदलें'}</span>
-          <ChevronDown className="w-3.5 h-3.5" />
+          <ChevronDown className="w-4 h-4" />
         </div>
       </button>
 

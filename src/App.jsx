@@ -107,8 +107,8 @@ export default function App() {
           />
         </div>
 
-        {/* Middle Section: Fits cleanly between Top Header & Footer within 100dvh */}
-        <div className={`flex-1 min-h-0 flex flex-col px-1 overflow-y-auto ${hasActiveResult ? 'justify-between' : 'justify-center'}`}>
+        {/* Middle Section: Clamped cleanly between Header and Footer (inner cards handle overflow if needed) */}
+        <div className="flex-1 min-h-0 flex flex-col px-1 overflow-hidden">
           {/* State: VISUAL_GRID (Triggered after 2 failures) */}
           {currentState === VOICE_STATES.VISUAL_GRID ? (
             <VisualGridView
@@ -130,8 +130,8 @@ export default function App() {
               language={language}
             />
           ) : (
-            /* Default Flow: Adaptive Mic Controller & Results */
-            <>
+            /* Default Flow: Full Centered Home Mic OR Compact Dock + Card + Pinned Action Bar */
+            <div className={`flex-1 min-h-0 flex flex-col ${hasActiveResult ? 'justify-between' : 'justify-center'}`}>
               <MicController
                 currentState={currentState}
                 isListening={isListening}
@@ -147,7 +147,7 @@ export default function App() {
                 language={language}
               />
 
-              {/* Result Summary Card (Mandi Price, Vegetable Catalog, Monthly Trend, or Weather) */}
+              {/* Result Summary Card (Scrolls internally for catalog while Replay & Demo buttons stay pinned) */}
               <ResultCard
                 result={activeResult}
                 language={language}
@@ -155,18 +155,18 @@ export default function App() {
                 onReplayAudio={replayAudio}
                 onOpenSimulator={() => setIsSimulatorOpen(true)}
               />
-            </>
+            </div>
           )}
         </div>
 
-        {/* Bottom Bar: Quick Simulator Launcher (Home) & Outdoor Sunlight Tagline */}
-        <footer className="w-full px-3 pt-1 flex-shrink-0 select-none">
+        {/* Bottom Bar: Prominent Simulator Launcher (Home) & Outdoor Sunlight Tagline */}
+        <footer className="w-full px-3 pt-1.5 flex-shrink-0 select-none">
           {!activeResult && currentState !== VOICE_STATES.VISUAL_GRID && (
             <button
               onClick={() => setIsSimulatorOpen(true)}
-              className="w-full min-h-[44px] py-2 px-3 bg-cream-100 hover:bg-cream-200 active:scale-95 text-gray-900 border-2 border-gray-800 rounded-xl font-black text-xs sm:text-sm shadow flex items-center justify-center space-x-2 transition-transform mb-1.5"
+              className="w-full min-h-[50px] py-2.5 px-3 bg-cream-100 hover:bg-cream-200 active:scale-95 text-gray-900 border-2 border-gray-800 rounded-2xl font-black text-sm shadow flex items-center justify-center space-x-2 transition-transform mb-2"
             >
-              <Sparkles className="w-4 h-4 text-amberGold-dark" />
+              <Sparkles className="w-5 h-5 text-amberGold-dark" />
               <span>
                 {language === 'kn' 
                   ? 'ಡೆಮೋ ಸಿಮ್ಯುಲೇಟರ್ ತೆರೆಯಿರಿ (Test Chips)' 
@@ -179,7 +179,7 @@ export default function App() {
             </button>
           )}
 
-          <div className="text-center text-[10px] font-bold text-gray-500 flex items-center justify-center">
+          <div className="text-center text-[11px] font-bold text-gray-500 flex items-center justify-center">
             <span className="truncate">
               {language === 'kn' 
                 ? '🌾 ಕಿಸಾನ್‌ವಾಣಿ • ನಿಮ್ಮ ನಗರದ ಸ್ಥಳೀಯ ಮಂಡಿ ಬೆಲೆಗಳು' 

@@ -90,7 +90,7 @@ export default function ResultCard({
   };
 
   return (
-    <div className="w-full px-2.5 my-1 select-none flex-1 min-h-0 flex flex-col justify-between">
+    <div className="w-full px-2.5 my-1 select-none flex-1 min-h-0 flex flex-col overflow-hidden">
       
       {/* =========================================================================
           1. MARKET CATALOG CARD: "What commodities are trading in my city mandi?"
@@ -123,8 +123,8 @@ export default function ResultCard({
             </p>
           </div>
 
-          {/* Scrollable Grid inside Card while keeping Outer Screen 100dvh Locked */}
-          <div className="grid grid-cols-2 gap-2 overflow-y-auto pr-1 flex-1 min-h-0">
+          {/* Scrollable Grid inside Card while keeping Outer Screen & Action Bar Pinned */}
+          <div className="grid grid-cols-2 gap-2 overflow-y-auto overscroll-contain pr-1 flex-1 min-h-0">
             {result.catalog.items.map((item, idx) => {
               const IconComp = CROP_ICONS[item.cropId] || null;
               return (
@@ -177,9 +177,13 @@ export default function ResultCard({
       )}
 
       {/* =========================================================================
-          2. MONTHLY TREND CARD: "What are the prices per month? (30-day analysis)"
+          2–4. MONTHLY TREND / SINGLE MANDI / WEATHER CARDS (Bounded above Action Bar)
          ========================================================================= */}
-      {isMonthlyTrend && result.trendData && (
+      {!isCatalog && (
+        <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain flex flex-col">
+          <div className="my-auto w-full">
+          {/* 2. MONTHLY TREND CARD */}
+          {isMonthlyTrend && result.trendData && (
         <div className="w-full bg-white border-2 border-gray-900 rounded-2xl p-2.5 sm:p-3 shadow-lg text-gray-900 overflow-hidden">
           <div className="flex items-center justify-between border-b border-gray-200 pb-1.5 mb-2 gap-1">
             <span className="px-2 py-0.5 rounded-md bg-indigo-900 text-white text-[10px] font-black uppercase tracking-wider flex items-center whitespace-nowrap">
@@ -495,12 +499,15 @@ export default function ResultCard({
           </div>
         </div>
       )}
+          </div>
+        </div>
+      )}
 
-      {/* Action Bar */}
-      <div className="w-full flex items-center space-x-2 mt-1.5 flex-shrink-0">
+      {/* Action Bar (Always Pinned & Stationary below Card) */}
+      <div className="w-full flex items-center space-x-2 mt-2 flex-shrink-0">
         <button
           onClick={onReplayAudio}
-          className="flex-1 min-h-[44px] py-2 px-2.5 bg-[#1B5E20] hover:bg-[#256d2b] active:scale-95 text-white font-black text-xs sm:text-sm rounded-xl shadow-md border-2 border-gray-900 flex items-center justify-center space-x-1.5 transition-transform cursor-pointer"
+          className="flex-1 min-h-[48px] py-2 px-3 bg-[#1B5E20] hover:bg-[#256d2b] active:scale-95 text-white font-black text-xs sm:text-sm rounded-xl shadow-md border-2 border-gray-900 flex items-center justify-center space-x-1.5 transition-transform cursor-pointer"
         >
           <Volume2 className={`w-5 h-5 ${isSpeaking ? 'animate-bounce' : ''}`} strokeWidth={2.5} />
           <span className="truncate">{getReplayText()}</span>
@@ -508,7 +515,7 @@ export default function ResultCard({
 
         <button
           onClick={onOpenSimulator}
-          className="min-h-[44px] py-2 px-3 bg-amberGold hover:bg-amberGold-light active:scale-95 text-black font-black text-xs sm:text-sm rounded-xl shadow-md border-2 border-gray-900 flex items-center space-x-1 transition-transform cursor-pointer flex-shrink-0"
+          className="min-h-[48px] py-2 px-3 bg-amberGold hover:bg-amberGold-light active:scale-95 text-black font-black text-xs sm:text-sm rounded-xl shadow-md border-2 border-gray-900 flex items-center space-x-1 transition-transform cursor-pointer flex-shrink-0"
         >
           <Sparkles className="w-4 h-4 text-black" strokeWidth={2.5} />
           <span>{getSimulatorBtnText()}</span>
