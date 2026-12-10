@@ -1,7 +1,8 @@
 import { useState, useRef, useEffect, useCallback } from 'react';
 import { parseTranscript } from '../utils/nlpParser.js';
-import { WEATHER_FORECASTS, LOCALIZED_SCRIPTS, MANDIS, CROPS } from '../data/mockDatabase.js';
+import { LOCALIZED_SCRIPTS, MANDIS, CROPS } from '../data/mockDatabase.js';
 import { mandiService } from '../services/mandiService.js';
+import { weatherService } from '../services/weatherService.js';
 
 export const VOICE_STATES = {
   IDLE: 'IDLE',
@@ -31,10 +32,12 @@ export function useKisanStateMachine(voiceEngine, initialLang = 'hi') {
   const [ambiguityData, setAmbiguityData] = useState(null);
   const [countdownSeconds, setCountdownSeconds] = useState(8);
   const [isCountdownActive, setIsCountdownActive] = useState(false);
+  const [isFetchingLive, setIsFetchingLive] = useState(false);
 
   // Timers and references
   const timerRef = useRef(null);
   const countdownIntervalRef = useRef(null);
+  const requestSeqRef = useRef(0);
   const stateRef = useRef(currentState);
   stateRef.current = currentState;
   const langRef = useRef(language);
@@ -91,6 +94,12 @@ export function useKisanStateMachine(voiceEngine, initialLang = 'hi') {
   }, [clearAllTimers]);
 
   useEffect(() => {
+    // Prefetch live weather and Agmarknet feed for active mandi in the background
+    mandiService.fetchLiveMandiFeed(selectedMandi).catch(() => {});
+    weatherService.fetchLiveWeather(selectedMandi).catch(() => {});
+  }, [selectedMandi]);
+
+  useEffect(() => {
     return () => {
       clearAllTimers();
     };
@@ -104,10 +113,20 @@ export function useKisanStateMachine(voiceEngine, initialLang = 'hi') {
   // Forward ref for utterance processor
   const processUtteranceRef = useRef(null);
 
-  // 1. Format and speak Single Mandi Price result
-  const deliverMandiResult = useCallback((cropKey, mandiKey = mandiRef.current, currentLang = langRef.current) => {
+  // 1. Format and speak Single Mandi Price result (Live Agmarknet + automatic fallback)
+  const deliverMandiResult = useCallback(async (cropKey, mandiKey = mandiRef.current, currentLang = langRef.current) => {
+    const seq = ++requestSeqRef.current;
     const market = mandiKey || mandiRef.current || 'kolar';
-    const priceData = mandiService.getCropPrice(cropKey, market);
+    setIsFetchingLive(true);
+
+    let priceData;
+    try {
+      priceData = await mandiService.getCropPriceLive(cropKey, market);
+    } finally {
+      if (seq === requestSeqRef.current) setIsFetchingLive(false);
+    }
+    if (seq !== requestSeqRef.current) return;
+
     const cropInfo = CROPS[cropKey] || CROPS.tomato;
     const mandiInfo = MANDIS[market] || MANDIS.kolar;
 
@@ -142,9 +161,19 @@ export function useKisanStateMachine(voiceEngine, initialLang = 'hi') {
   }, [speakText, transitionTo]);
 
   // 2. Deliver Full City Vegetable Catalog ("What is selling in my mandi today?")
-  const deliverMarketCatalogResult = useCallback((mandiKey = mandiRef.current, currentLang = langRef.current) => {
+  const deliverMarketCatalogResult = useCallback(async (mandiKey = mandiRef.current, currentLang = langRef.current) => {
+    const seq = ++requestSeqRef.current;
     const market = mandiKey || mandiRef.current || 'kolar';
-    const catalog = mandiService.getCityCatalog(market);
+    setIsFetchingLive(true);
+
+    let catalog;
+    try {
+      catalog = await mandiService.getCityCatalogLive(market);
+    } finally {
+      if (seq === requestSeqRef.current) setIsFetchingLive(false);
+    }
+    if (seq !== requestSeqRef.current) return;
+
     const mandiInfo = MANDIS[market] || MANDIS.kolar;
     const scripts = LOCALIZED_SCRIPTS[currentLang] || LOCALIZED_SCRIPTS.hi;
 
@@ -180,9 +209,19 @@ export function useKisanStateMachine(voiceEngine, initialLang = 'hi') {
   }, [speakText, transitionTo]);
 
   // 3. Deliver 30-Day Monthly Trend ("What are the prices per month?")
-  const deliverMonthlyTrendResult = useCallback((cropKey = 'tomato', mandiKey = mandiRef.current, currentLang = langRef.current) => {
+  const deliverMonthlyTrendResult = useCallback(async (cropKey = 'tomato', mandiKey = mandiRef.current, currentLang = langRef.current) => {
+    const seq = ++requestSeqRef.current;
     const market = mandiKey || mandiRef.current || 'kolar';
-    const trendData = mandiService.getMonthlyTrend(cropKey, market);
+    setIsFetchingLive(true);
+
+    let trendData;
+    try {
+      trendData = await mandiService.getMonthlyTrendLive(cropKey, market);
+    } finally {
+      if (seq === requestSeqRef.current) setIsFetchingLive(false);
+    }
+    if (seq !== requestSeqRef.current) return;
+
     const scripts = LOCALIZED_SCRIPTS[currentLang] || LOCALIZED_SCRIPTS.hi;
 
     const spokenCropName = currentLang === 'kn' ? trendData.cropInfo.kannadaName : currentLang === 'te' ? trendData.cropInfo.teluguName : currentLang === 'en' ? trendData.cropInfo.name : trendData.cropInfo.hindiName;
@@ -215,9 +254,20 @@ export function useKisanStateMachine(voiceEngine, initialLang = 'hi') {
     }, currentLang);
   }, [speakText, transitionTo]);
 
-  // 4. Format and speak Weather result
-  const deliverWeatherResult = useCallback((mandiKey = mandiRef.current, currentLang = langRef.current) => {
-    const weatherData = WEATHER_FORECASTS[mandiKey] || WEATHER_FORECASTS.kolar || WEATHER_FORECASTS.nashik;
+  // 4. Format and speak Live Open-Meteo Weather result (with automatic offline fallback)
+  const deliverWeatherResult = useCallback(async (mandiKey = mandiRef.current, currentLang = langRef.current) => {
+    const seq = ++requestSeqRef.current;
+    const market = mandiKey || mandiRef.current || 'kolar';
+    setIsFetchingLive(true);
+
+    let weatherData;
+    try {
+      weatherData = await weatherService.fetchLiveWeather(market);
+    } finally {
+      if (seq === requestSeqRef.current) setIsFetchingLive(false);
+    }
+    if (seq !== requestSeqRef.current) return;
+
     const scripts = LOCALIZED_SCRIPTS[currentLang] || LOCALIZED_SCRIPTS.hi;
 
     const spokenText = scripts.weatherResponse(
@@ -471,6 +521,8 @@ export function useKisanStateMachine(voiceEngine, initialLang = 'hi') {
   // User taps the main 160px Mic Button
   const handleMicTap = useCallback(() => {
     unlockAudio();
+    requestSeqRef.current++;
+    setIsFetchingLive(false);
 
     // If currently listening, tap stops listening and returns to IDLE
     if (currentState === VOICE_STATES.LISTENING) {
@@ -524,6 +576,8 @@ export function useKisanStateMachine(voiceEngine, initialLang = 'hi') {
   const replayAudio = useCallback(() => {
     if (!activeResult || !activeResult.spokenText) return;
     unlockAudio();
+    requestSeqRef.current++;
+    setIsFetchingLive(false);
     stopSpeaking();
     clearAllTimers();
     transitionTo(VOICE_STATES.SPEAKING);
@@ -538,6 +592,8 @@ export function useKisanStateMachine(voiceEngine, initialLang = 'hi') {
   // Play Welcome Greeting (invoked on user gesture)
   const speakGreeting = useCallback((langToSpeak = langRef.current) => {
     unlockAudio();
+    requestSeqRef.current++;
+    setIsFetchingLive(false);
     stopSpeaking();
     clearAllTimers();
     const scripts = LOCALIZED_SCRIPTS[langToSpeak] || LOCALIZED_SCRIPTS.hi;
@@ -554,7 +610,8 @@ export function useKisanStateMachine(voiceEngine, initialLang = 'hi') {
       setSelectedMandi(mandiId);
       mandiRef.current = mandiId;
       setActiveSlots(prev => ({ ...prev, mandi: mandiId, location: mandiId }));
-      
+      weatherService.fetchLiveWeather(mandiId).catch(() => {});
+
       // Auto-deliver catalog of newly selected mandi
       deliverMarketCatalogResult(mandiId, langRef.current);
     }
@@ -562,6 +619,8 @@ export function useKisanStateMachine(voiceEngine, initialLang = 'hi') {
 
   // Switch Language
   const changeLanguage = useCallback((newLang) => {
+    requestSeqRef.current++;
+    setIsFetchingLive(false);
     setLanguageState(newLang);
     langRef.current = newLang;
     if (setVoiceLanguage) {
@@ -640,6 +699,7 @@ export function useKisanStateMachine(voiceEngine, initialLang = 'hi') {
     isListening,
     isSpeaking,
     isAudioUnlocked,
+    isFetchingLive,
     unlockAudio,
     handleMicTap,
     replayAudio,

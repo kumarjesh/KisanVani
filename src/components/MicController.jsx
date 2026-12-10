@@ -15,6 +15,7 @@ export default function MicController({
   currentState,
   isListening,
   isSpeaking,
+  isFetchingLive = false,
   transcript,
   interimTranscript,
   activeSlots,
@@ -30,6 +31,9 @@ export default function MicController({
 
   // Visual status text localized
   const getStatusText = () => {
+    if (isFetchingLive) {
+      return language === 'kn' ? 'ಲೈವ್ ಡೇಟಾ ಪಡೆಯಲಾಗುತ್ತಿದೆ...' : language === 'te' ? 'లైవ్ సమాచారం తెస్తున్నాము...' : language === 'en' ? 'Fetching live data...' : 'लाइव जानकारी ला रहे हैं...';
+    }
     if (isListeningState) {
       return language === 'kn' ? 'ಆಲಿಸುತ್ತಿದೆ... ಮಾತನಾಡಿ' : language === 'te' ? 'వింటున్నాను... మాట్లాడండి' : language === 'en' ? 'Listening... Speak now' : 'सुन रहा हूँ... बोलिए';
     }

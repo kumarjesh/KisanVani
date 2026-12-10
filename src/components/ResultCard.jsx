@@ -1,5 +1,5 @@
 import React from 'react';
-import { Volume2, Sparkles, TrendingUp, TrendingDown, Calendar, CheckCircle2 } from 'lucide-react';
+import { Volume2, Sparkles, TrendingUp, TrendingDown, Calendar, CheckCircle2, Sun } from 'lucide-react';
 import { 
   CROP_ICONS, 
   RaincloudIcon, 
@@ -94,11 +94,17 @@ export default function ResultCard({
                 {language === 'kn' ? 'ಮಾರುಕಟ್ಟೆ ಸರಕುಗಳ ಪಟ್ಟಿ' : language === 'te' ? 'మార్కెట్ కూరగాయల జాబితా' : language === 'en' ? 'MANDI COMMODITY LIST' : 'मंडी आवक व भाव सूची'}
               </span>
               <span className="text-xs font-extrabold text-agri">
-                {result.catalog.items.length} {language === 'kn' ? 'ಬೆಳೆಗಳು' : language === 'te' ? 'పంటలు' : language === 'en' ? 'Crops' : 'सब्जियां'}
+                {result.catalog.items.length} {language === 'kn' ? 'ಬೆಳೆಗಳು' : language === 'te' ? 'పంటలు' : language === 'en' ? 'Crops' : 'फसलें'}
               </span>
             </div>
-            <span className="text-xs font-bold text-gray-600">
-              {getMandiDisplayName(result.catalog.mandi)}
+            <span className={`text-[10px] font-black px-2 py-0.5 rounded-full border ${
+              result.catalog.isLiveAgmarknet
+                ? 'bg-emerald-100 text-emerald-900 border-emerald-500'
+                : 'bg-amber-50 text-amber-900 border-amber-400'
+            }`}>
+              {result.catalog.isLiveAgmarknet
+                ? `🟢 LIVE • ${result.catalog.arrivalDate || 'Agmarknet'}`
+                : (language === 'en' ? 'Reference List' : language === 'kn' ? 'ಸಂದರ್ಭ ಪಟ್ಟಿ' : language === 'te' ? 'సూచన ధరలు' : 'संदर्भ सूची')}
             </span>
           </div>
 
@@ -144,13 +150,17 @@ export default function ResultCard({
                       </span>
                     </div>
                     <span className={`text-[10px] font-extrabold px-1.5 py-0.5 rounded ${
-                      item.changeFromYesterday > 0 
+                      item.changeFromYesterday === null || item.changeFromYesterday === undefined
+                        ? 'bg-emerald-100 text-emerald-900'
+                        : item.changeFromYesterday > 0 
                         ? 'bg-emerald-100 text-emerald-950' 
                         : item.changeFromYesterday < 0 
                         ? 'bg-rose-100 text-rose-950' 
                         : 'bg-gray-200 text-gray-800'
                     }`}>
-                      {item.changeFromYesterday > 0 ? `+₹${item.changeFromYesterday}` : item.changeFromYesterday < 0 ? `-₹${Math.abs(item.changeFromYesterday)}` : '='}
+                      {item.changeFromYesterday === null || item.changeFromYesterday === undefined
+                        ? 'LIVE'
+                        : item.changeFromYesterday > 0 ? `+₹${item.changeFromYesterday}` : item.changeFromYesterday < 0 ? `-₹${Math.abs(item.changeFromYesterday)}` : '='}
                     </span>
                   </div>
                 </div>
@@ -291,16 +301,27 @@ export default function ResultCard({
         <div className="w-full bg-white border-3 border-gray-900 rounded-3xl p-4 shadow-xl text-gray-900 overflow-hidden relative">
           {/* Top Header Tag */}
           <div className="flex items-center justify-between border-b-2 border-gray-200 pb-2 mb-3">
-            <div className="flex items-center space-x-2">
+            <div className="flex items-center space-x-1.5">
               <span className="px-2.5 py-1 rounded-lg bg-agri text-white text-xs font-black uppercase tracking-wider">
                 {language === 'kn' ? 'ಮಾರುಕಟ್ಟೆ ದರ' : language === 'te' ? 'మార్కెట్ ధరలు' : language === 'en' ? 'MANDI RATE' : 'मंडी भाव'}
               </span>
-              <span className="text-xs font-extrabold text-gray-600">
+              <span className={`text-[10px] font-black px-2 py-0.5 rounded-full border ${
+                result.data.isLive
+                  ? 'bg-emerald-100 text-emerald-900 border-emerald-500'
+                  : 'bg-amber-50 text-amber-900 border-amber-400'
+              }`}>
+                {result.data.isLive
+                  ? '🟢 LIVE'
+                  : (language === 'en' ? 'Reference' : language === 'kn' ? 'ಸಂದರ್ಭ ದರ' : language === 'te' ? 'సూచన ధర' : 'संदर्भ भाव')}
+              </span>
+              <span className="text-[11px] font-bold text-gray-600 truncate">
                 {result.data.lastUpdated}
               </span>
             </div>
-            <span className="text-xs font-bold text-gray-700 bg-gray-100 px-2 py-0.5 rounded-md">
-              {language === 'kn' ? 'ಆವಕ:' : language === 'te' ? 'రాక:' : language === 'en' ? 'Arrival:' : 'आवक:'} {result.data.arrivalQuantity}
+            <span className="text-[11px] font-bold text-gray-700 bg-gray-100 px-2 py-0.5 rounded-md flex-shrink-0">
+              {result.data.isLive
+                ? result.data.arrivalQuantity
+                : `${language === 'kn' ? 'ಆವಕ:' : language === 'te' ? 'రాక:' : language === 'en' ? 'Arrival:' : 'आवक:'} ${result.data.arrivalQuantity}`}
             </span>
           </div>
 
@@ -347,33 +368,47 @@ export default function ResultCard({
               </span>
             </div>
 
-            <div className={`border-2 rounded-xl p-2.5 flex items-center space-x-2 ${
-              result.data.changeFromYesterday > 0
-                ? 'bg-emerald-50 border-emerald-700 text-emerald-950'
-                : result.data.changeFromYesterday < 0
-                ? 'bg-rose-50 border-rose-700 text-rose-950'
-                : 'bg-gray-50 border-gray-700 text-gray-900'
-            }`}>
-              {result.data.changeFromYesterday > 0 ? (
-                <TrendingUp className="w-6 h-6 text-emerald-700" strokeWidth={3} />
-              ) : result.data.changeFromYesterday < 0 ? (
-                <TrendingDown className="w-6 h-6 text-rose-700" strokeWidth={3} />
-              ) : (
-                <span className="text-xl font-black text-gray-600">=</span>
-              )}
-              <div>
-                <span className="text-xs font-black block">
-                  {result.data.changeFromYesterday > 0 
-                    ? `+₹${result.data.changeFromYesterday}` 
-                    : result.data.changeFromYesterday < 0 
-                    ? `-₹${Math.abs(result.data.changeFromYesterday)}` 
-                    : '₹0'}
-                </span>
-                <span className="text-[10px] text-gray-600 font-bold block">
-                  {language === 'en' ? 'vs Yesterday' : language === 'kn' ? 'ನಿನ್ನೆಗೆ ಹೋಲಿಸಿದರೆ' : language === 'te' ? 'నిన్నటితో పోలిస్తే' : 'कल के मुकाबले'}
-                </span>
+            {result.data.changeFromYesterday === null || result.data.changeFromYesterday === undefined ? (
+              <div className="border-2 rounded-xl p-2.5 flex items-center space-x-2 bg-emerald-50 border-emerald-700 text-emerald-950">
+                <CheckCircle2 className="w-5 h-5 text-emerald-700 flex-shrink-0" strokeWidth={2.5} />
+                <div>
+                  <span className="text-xs font-black block leading-tight">
+                    {language === 'en' ? 'Agmarknet Official' : language === 'kn' ? 'ಅಧಿಕೃತ ಎಗ್ಮಾರ್ಕ್‌ನೆಟ್' : language === 'te' ? 'అధికారిక అగ్మార్క్‌నెట్' : 'आधिकारिक एगमार्कनेट'}
+                  </span>
+                  <span className="text-[10px] text-emerald-800 font-bold block">
+                    {result.data.arrivalDate || 'Govt APMC'}
+                  </span>
+                </div>
               </div>
-            </div>
+            ) : (
+              <div className={`border-2 rounded-xl p-2.5 flex items-center space-x-2 ${
+                result.data.changeFromYesterday > 0
+                  ? 'bg-emerald-50 border-emerald-700 text-emerald-950'
+                  : result.data.changeFromYesterday < 0
+                  ? 'bg-rose-50 border-rose-700 text-rose-950'
+                  : 'bg-gray-50 border-gray-700 text-gray-900'
+              }`}>
+                {result.data.changeFromYesterday > 0 ? (
+                  <TrendingUp className="w-6 h-6 text-emerald-700" strokeWidth={3} />
+                ) : result.data.changeFromYesterday < 0 ? (
+                  <TrendingDown className="w-6 h-6 text-rose-700" strokeWidth={3} />
+                ) : (
+                  <span className="text-xl font-black text-gray-600">=</span>
+                )}
+                <div>
+                  <span className="text-xs font-black block">
+                    {result.data.changeFromYesterday > 0 
+                      ? `+₹${result.data.changeFromYesterday}` 
+                      : result.data.changeFromYesterday < 0 
+                      ? `-₹${Math.abs(result.data.changeFromYesterday)}` 
+                      : '₹0'}
+                  </span>
+                  <span className="text-[10px] text-gray-600 font-bold block">
+                    {language === 'en' ? 'vs Yesterday' : language === 'kn' ? 'ನಿನ್ನೆಗೆ ಹೋಲಿಸಿದರೆ' : language === 'te' ? 'నిన్నటితో పోలిస్తే' : 'कल के मुकाबले'}
+                  </span>
+                </div>
+              </div>
+            )}
           </div>
         </div>
       )}
@@ -385,11 +420,22 @@ export default function ResultCard({
         <div className="w-full bg-white border-3 border-gray-900 rounded-3xl p-4 shadow-xl text-gray-900 overflow-hidden">
           {/* Header */}
           <div className="flex items-center justify-between border-b-2 border-gray-200 pb-2 mb-3">
-            <span className="px-2.5 py-1 rounded-lg bg-sky-900 text-white text-xs font-black uppercase tracking-wider">
-              {language === 'kn' ? 'ಗ್ರಾಮದ ಹವಾಮಾನ ಮುನ್ಸೂಚನೆ' : language === 'te' ? 'గ్రామ వాతావరణం' : language === 'en' ? 'VILLAGE WEATHER FORECAST' : 'गाँव का मौसम पूर्वानुमान'}
-            </span>
-            <span className="text-xs font-bold text-gray-600">
-              {result.data.locationName}
+            <div className="flex items-center space-x-1.5">
+              <span className="px-2.5 py-1 rounded-lg bg-sky-900 text-white text-xs font-black uppercase tracking-wider">
+                {language === 'kn' ? 'ಗ್ರಾಮದ ಹವಾಮಾನ' : language === 'te' ? 'గ్రామ వాతావరణం' : language === 'en' ? 'VILLAGE WEATHER' : 'गाँव का मौसम'}
+              </span>
+              <span className={`text-[10px] font-black px-2 py-0.5 rounded-full border ${
+                result.data.isLive
+                  ? 'bg-emerald-100 text-emerald-900 border-emerald-500'
+                  : 'bg-amber-50 text-amber-900 border-amber-400'
+              }`}>
+                {result.data.isLive
+                  ? '🟢 LIVE • Open-Meteo'
+                  : (language === 'en' ? 'Offline Cache' : language === 'kn' ? 'ಆಫ್‌ಲೈನ್' : language === 'te' ? 'ఆఫ్‌లైన్' : 'ऑफ़लाइन')}
+              </span>
+            </div>
+            <span className="text-xs font-bold text-gray-600 text-right truncate max-w-[140px]">
+              {result.data.mandiInfo ? getMandiDisplayName(result.data.mandiInfo) : result.data.locationName}
             </span>
           </div>
 
@@ -402,11 +448,25 @@ export default function ResultCard({
               <span className="text-sm font-black text-sky-900 block mt-0.5">
                 {language === 'kn' ? (result.data.today.conditionKn || result.data.today.condition) : language === 'te' ? result.data.today.conditionTe : language === 'en' ? (result.data.today.conditionEn || result.data.today.condition) : result.data.today.conditionHi}
               </span>
+              {(result.data.today.humidity || result.data.today.windSpeed) && (
+                <div className="flex items-center space-x-2 mt-1 text-[11px] font-bold text-sky-950">
+                  {result.data.today.humidity && <span>💧 {result.data.today.humidity}</span>}
+                  {result.data.today.windSpeed && <span>💨 {result.data.today.windSpeed}</span>}
+                </div>
+              )}
             </div>
 
             <div className="text-center">
-              <div className="w-16 h-16 rounded-2xl bg-white border-2 border-sky-400 flex items-center justify-center p-1 shadow-sm mb-1">
-                <RaincloudIcon className="w-12 h-12" />
+              <div className={`w-16 h-16 rounded-2xl border-2 flex items-center justify-center p-1 shadow-sm mb-1 ${
+                result.data.today.rainProbability >= 40
+                  ? 'bg-white border-sky-400'
+                  : 'bg-amber-50 border-amber-400'
+              }`}>
+                {result.data.today.rainProbability >= 40 ? (
+                  <RaincloudIcon className="w-12 h-12" />
+                ) : (
+                  <Sun className="w-10 h-10 text-amber-500" strokeWidth={2.5} />
+                )}
               </div>
               <span className="text-[11px] font-black text-sky-900 bg-sky-200 px-2 py-0.5 rounded-full">
                 {language === 'en' ? 'Rain' : language === 'kn' ? 'ಮಳೆ' : language === 'te' ? 'వర్షం' : 'बारिश'}: {result.data.today.rainProbability}%

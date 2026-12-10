@@ -34,6 +34,7 @@ export default function App() {
     isListening,
     isSpeaking,
     isAudioUnlocked,
+    isFetchingLive,
     unlockAudio,
     handleMicTap,
     replayAudio,
@@ -132,6 +133,7 @@ export default function App() {
                 currentState={currentState}
                 isListening={isListening}
                 isSpeaking={isSpeaking}
+                isFetchingLive={isFetchingLive}
                 transcript={transcript}
                 interimTranscript={interimTranscript}
                 activeSlots={activeSlots}

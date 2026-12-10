@@ -15,6 +15,9 @@ export const MANDIS = {
     kannadaName: 'ಬಳ್ಳಾರಿ ಎಪಿಎಂಸಿ',
     state: 'Karnataka',
     district: 'Ballari',
+    agmarknetState: 'Karnataka',
+    agmarknetDistrict: 'Bellary',
+    agmarknetMarkets: ['Ballari', 'Bellary'],
     famousFor: 'Famous for Bellary Red Onion, Byadgi Chilli & Veggies',
     lat: 15.1394,
     lon: 76.9214,
@@ -28,6 +31,9 @@ export const MANDIS = {
     kannadaName: 'ಕೋಲಾರ ಎಪಿಎಂಸಿ',
     state: 'Karnataka',
     district: 'Kolar',
+    agmarknetState: 'Karnataka',
+    agmarknetDistrict: 'Kolar',
+    agmarknetMarkets: ['Kolar'],
     famousFor: 'Asia’s 2nd Largest Tomato Market',
     lat: 13.1367,
     lon: 78.1291,
@@ -41,6 +47,9 @@ export const MANDIS = {
     kannadaName: 'ಬೆಂಗಳೂರು (ಯಶವಂತಪುರ)',
     state: 'Karnataka',
     district: 'Bengaluru Urban',
+    agmarknetState: 'Karnataka',
+    agmarknetDistrict: 'Bengaluru',
+    agmarknetMarkets: ['Bengaluru', 'Binny', 'Bangalore', 'Yeshwanthpur'],
     famousFor: 'Major Terminal Market',
     lat: 12.9716,
     lon: 77.5946,
@@ -54,6 +63,9 @@ export const MANDIS = {
     kannadaName: 'ಹುಬ್ಬಳ್ಳಿ ಎಪಿಎಂಸಿ',
     state: 'Karnataka',
     district: 'Dharwad',
+    agmarknetState: 'Karnataka',
+    agmarknetDistrict: 'Dharwad',
+    agmarknetMarkets: ['Hubballi', 'Hubli'],
     famousFor: 'North Karnataka Agri Hub',
     lat: 15.3647,
     lon: 75.1240,
@@ -67,6 +79,9 @@ export const MANDIS = {
     kannadaName: 'ಬೆಳಗಾವಿ ಎಪಿಎಂಸಿ',
     state: 'Karnataka',
     district: 'Belagavi',
+    agmarknetState: 'Karnataka',
+    agmarknetDistrict: 'Belagavi',
+    agmarknetMarkets: ['Belgaum', 'Belagavi'],
     famousFor: 'Vegetables & Onion Corridor',
     lat: 15.8497,
     lon: 74.4977,
@@ -80,6 +95,9 @@ export const MANDIS = {
     kannadaName: 'ಮೈಸೂರು (ಬಂಡಿಪಾಳ್ಯ)',
     state: 'Karnataka',
     district: 'Mysuru',
+    agmarknetState: 'Karnataka',
+    agmarknetDistrict: 'Mysuru',
+    agmarknetMarkets: ['Mysuru', 'Mysore', 'Bandipalya'],
     famousFor: 'Southern Karnataka Market',
     lat: 12.2958,
     lon: 76.6394,
@@ -95,6 +113,9 @@ export const MANDIS = {
     kannadaName: 'ನಾಸಿಕ್ ಮಾರುಕಟ್ಟೆ',
     state: 'Maharashtra',
     district: 'Nashik',
+    agmarknetState: 'Maharashtra',
+    agmarknetDistrict: 'Nashik',
+    agmarknetMarkets: ['Nasik', 'Lasalgaon', 'Nashik'],
     famousFor: 'India’s Onion Capital',
     lat: 20.0059,
     lon: 73.7898,
@@ -108,6 +129,9 @@ export const MANDIS = {
     kannadaName: 'ಇಂದೋರ್ ಎಪಿಎಂಸಿ',
     state: 'Madhya Pradesh',
     district: 'Indore',
+    agmarknetState: 'Madhya Pradesh',
+    agmarknetDistrict: 'Indore',
+    agmarknetMarkets: ['Indore'],
     famousFor: 'Soybean & Wheat Capital',
     lat: 22.7196,
     lon: 75.8577,
@@ -121,6 +145,9 @@ export const MANDIS = {
     kannadaName: 'ಆಜಾದ್‌ಪುರ ಮಾರುಕಟ್ಟೆ',
     state: 'Delhi NCR',
     district: 'North Delhi',
+    agmarknetState: 'NCT of Delhi',
+    agmarknetDistrict: 'Delhi',
+    agmarknetMarkets: ['Azadpur'],
     famousFor: 'Asia’s Largest Fruit & Veg Market',
     lat: 28.7041,
     lon: 77.1025,
@@ -134,6 +161,9 @@ export const MANDIS = {
     kannadaName: 'ಪುಣೆ ಎಪಿಎಂಸಿ',
     state: 'Maharashtra',
     district: 'Pune',
+    agmarknetState: 'Maharashtra',
+    agmarknetDistrict: 'Pune',
+    agmarknetMarkets: ['Pune'],
     famousFor: 'Western Maharashtra Veg Hub',
     lat: 18.5204,
     lon: 73.8567,
@@ -147,6 +177,9 @@ export const MANDIS = {
     kannadaName: 'ಕರ್ನಾಲ್ ಮಾರುಕಟ್ಟೆ',
     state: 'Haryana',
     district: 'Karnal',
+    agmarknetState: 'Haryana',
+    agmarknetDistrict: 'Karnal',
+    agmarknetMarkets: ['Karnal'],
     famousFor: 'Basmati & Wheat Hub',
     lat: 29.6857,
     lon: 76.9905,
@@ -1247,10 +1280,12 @@ export const LOCALIZED_SCRIPTS = {
     noiseRetry: "खेत में पीछे शोर ज्यादा है। कृपया फोन को मुंह के पास लाकर दोबारा बोलें।",
     ambiguousConfirm: (candidate) => `मुझे लगा आपने ${candidate} कहा। सही है तो 'हाँ' बोलें, या नीचे चित्र दबाएं।`,
     mandiResponse: (mandi, crop, modal, high, change) => {
-      const changeText = change > 0 
-        ? `कल से भाव ${change} रुपये बढ़ा है।` 
-        : change < 0 
-        ? `कल से भाव ${Math.abs(change)} रुपये गिरा है।` 
+      const changeText = change === null || change === undefined
+        ? 'यह सरकारी एगमार्कनेट मंडी का ताज़ा भाव है।'
+        : change > 0
+        ? `कल से भाव ${change} रुपये बढ़ा है।`
+        : change < 0
+        ? `कल से भाव ${Math.abs(change)} रुपये गिरा है।`
         : `कल के मुकाबले भाव स्थिर है।`;
       return `आज ${mandi} में ${crop} का आम भाव ${modal} रुपये प्रति क्विंटल है, और सबसे ऊंचा भाव ${high} रुपये है। ${changeText}`;
     },
@@ -1281,10 +1316,12 @@ export const LOCALIZED_SCRIPTS = {
     noiseRetry: "ಹೊಲದಲ್ಲಿ ಹಿನ್ನೆಲೆ ಶಬ್ದ ಹೆಚ್ಚಾಗಿದೆ. ದಯವಿಟ್ಟು ಫೋನ್ ಹತ್ತಿರ ಹಿಡಿದು ಮತ್ತೆ ಮಾತನಾಡಿ.",
     ambiguousConfirm: (candidate) => `ನೀವು "${candidate}" ಎಂದು ಹೇಳಿದಿರಾ? ಹೌದಾದರೆ 'ಹೌದು' ಎಂದು ಹೇಳಿ, ಅಥವಾ ಕೆಳಗಿನ ಚಿತ್ರ ಮುಟ್ಟಿ.`,
     mandiResponse: (mandi, crop, modal, high, change) => {
-      const changeText = change > 0 
-        ? `ನಿನ್ನೆಗಿಂತ ಬೆಲೆ ${change} ರೂಪಾಯಿ ಹೆಚ್ಚಾಗಿದೆ.` 
-        : change < 0 
-        ? `ನಿನ್ನೆಗಿಂತ ಬೆಲೆ ${Math.abs(change)} ರೂಪಾಯಿ ಕಡಿಮೆಯಾಗಿದೆ.` 
+      const changeText = change === null || change === undefined
+        ? 'ಇದು ಅಧಿಕೃತ ಎಗ್ಮಾರ್ಕ್‌ನೆಟ್ ಮಂಡಿ ದರವಾಗಿದೆ.'
+        : change > 0
+        ? `ನಿನ್ನೆಗಿಂತ ಬೆಲೆ ${change} ರೂಪಾಯಿ ಹೆಚ್ಚಾಗಿದೆ.`
+        : change < 0
+        ? `ನಿನ್ನೆಗಿಂತ ಬೆಲೆ ${Math.abs(change)} ರೂಪಾಯಿ ಕಡಿಮೆಯಾಗಿದೆ.`
         : `ನಿನ್ನೆಯಷ್ಟೇ ಬೆಲೆ ಸ್ಥಿರವಾಗಿದೆ.`;
       return `ಇಂದು ${mandi}ಯಲ್ಲಿ ${crop} ಸರಾಸರಿ ದರ ಕ್ವಿಂಟಾಲ್‌ಗೆ ${modal} ರೂಪಾಯಿ ಮತ್ತು ಗರಿಷ್ಠ ದರ ${high} ರೂಪಾಯಿ ಇದೆ. ${changeText}`;
     },
@@ -1315,10 +1352,12 @@ export const LOCALIZED_SCRIPTS = {
     noiseRetry: "పొలంలో శబ్దం ఎక్కువగా ఉంది. దయచేసి ఫోన్‌ను నోటికి దగ్గరగా పెట్టి మరలా మాట్లాడండి.",
     ambiguousConfirm: (candidate) => `నాకు మీరు ${candidate} అన్నారని అనిపించింది. నిజమైతే 'అవును' అనండి లేదా కింద చిత్రాన్ని నొక్కండి.`,
     mandiResponse: (mandi, crop, modal, high, change) => {
-      const changeText = change > 0 
-        ? `నిన్నటి కంటే ధర ${change} రూపాయలు పెరిగింది.` 
-        : change < 0 
-        ? `నిన్నటి కంటే ధర ${Math.abs(change)} రూపాయలు తగ్గింది.` 
+      const changeText = change === null || change === undefined
+        ? 'ఇది అధికారిక అగ్మార్క్‌నెట్ మార్కెట్ ధర.'
+        : change > 0
+        ? `నిన్నటి కంటే ధర ${change} రూపాయలు పెరిగింది.`
+        : change < 0
+        ? `నిన్నటి కంటే ధర ${Math.abs(change)} రూపాయలు తగ్గింది.`
         : `నిన్నటితో పోలిస్తే ధర స్థిరంగా ఉంది.`;
       return `ఈరోజు ${mandi} లో ${crop} సగటు ధర క్వింటాలుకు ${modal} రూపాయలు, గరిష్ట ధర ${high} రూపాయలు. ${changeText}`;
     },
@@ -1349,10 +1388,12 @@ export const LOCALIZED_SCRIPTS = {
     noiseRetry: "There is background noise in the field. Please hold phone closer and speak again.",
     ambiguousConfirm: (candidate) => `Did you say "${candidate}"? If yes, say 'Yes', or tap the card below.`,
     mandiResponse: (mandi, crop, modal, high, change) => {
-      const changeText = change > 0 
-        ? `Price is up by ₹${change} compared to yesterday.` 
-        : change < 0 
-        ? `Price is down by ₹${Math.abs(change)} compared to yesterday.` 
+      const changeText = change === null || change === undefined
+        ? 'This is the verified official Agmarknet auction rate.'
+        : change > 0
+        ? `Price is up by ₹${change} compared to yesterday.`
+        : change < 0
+        ? `Price is down by ₹${Math.abs(change)} compared to yesterday.`
         : `Prices are stable compared to yesterday.`;
       return `Today in ${mandi}, modal price of ${crop} is ₹${modal} per quintal, with a high of ₹${high}. ${changeText}`;
     },
