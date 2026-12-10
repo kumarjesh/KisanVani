@@ -104,7 +104,7 @@ export default function ResultCard({
 
           <div className="text-center mb-3">
             <h3 className="text-xl font-black text-gray-950">
-              {language === 'kn' ? 'ಇಂದು ನಿಮ್ಮ ಮಂಡಿಯಲ್ಲಿ ಮಾರಾಟವಾಗುತ್ತಿರುವ ಬೆಳೆಗಳು' : language === 'te' ? 'ఈరోజు మార్కెట్లో అమ్ముడవుతున్న కూరగాಯలు' : language === 'en' ? 'Commodities Trading in Mandi Today' : 'आज आपकी मंडी में बिक रही सब्जियां'}
+              {language === 'kn' ? 'ಇಂದು ನಿಮ್ಮ ಮಂಡಿಯಲ್ಲಿ ಮಾರಾಟವಾಗುತ್ತಿರುವ ಬೆಳೆಗಳು' : language === 'te' ? 'ఈరోజు మార్కెట్లో అమ్ముడవుతున్న కూరగాయలు' : language === 'en' ? 'Commodities Trading in Mandi Today' : 'आज आपकी मंडी में बिक रही सब्जियां'}
             </h3>
             <p className="text-xs font-bold text-gray-600">
               {result.catalog.mandi.name} • {result.catalog.mandi.state}
@@ -190,7 +190,7 @@ export default function ResultCard({
                 {getCropDisplayName(result.trendData.cropInfo)}
               </h2>
               <p className="text-xs font-bold text-indigo-900">
-                {result.trendData.mandiInfo?.name} APMC • {language === 'en' ? 'Monthly Price Comparison' : language === 'kn' ? 'ಮಾಸಿಕ ದರ ಹೋಲಿಕೆ' : 'मासिक भाव तुलना'}
+                {result.trendData.mandiInfo?.name} APMC • {language === 'en' ? 'Monthly Price Comparison' : language === 'kn' ? 'ಮಾಸಿಕ ದರ ಹೋಲಿಕೆ' : language === 'te' ? 'నెలవారీ ధర పోలిక' : 'मासिक भाव तुलना'}
               </p>
             </div>
           </div>

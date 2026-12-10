@@ -121,9 +121,11 @@ export function AmbiguousConfirmView({ ambiguityData, onConfirm, language = 'hi'
           <span className="text-lg font-black text-emerald-950 leading-tight">
             {yesLabel}
           </span>
-          <span className="text-xs font-bold text-emerald-800 mt-0.5">
-            (Yes, Potato)
-          </span>
+          {language !== 'en' && (
+            <span className="text-xs font-bold text-emerald-800 mt-0.5">
+              (Yes, Potato)
+            </span>
+          )}
           <div className="mt-2 w-8 h-8 rounded-full bg-emerald-600 text-white flex items-center justify-center">
             <Check className="w-5 h-5" strokeWidth={3} />
           </div>
@@ -140,9 +142,11 @@ export function AmbiguousConfirmView({ ambiguityData, onConfirm, language = 'hi'
           <span className="text-lg font-black text-rose-950 leading-tight">
             {noLabel}
           </span>
-          <span className="text-xs font-bold text-rose-800 mt-0.5">
-            (No, Other Crop)
-          </span>
+          {language !== 'en' && (
+            <span className="text-xs font-bold text-rose-800 mt-0.5">
+              (No, Other Crop)
+            </span>
+          )}
           <div className="mt-2 w-8 h-8 rounded-full bg-rose-600 text-white flex items-center justify-center">
             <X className="w-5 h-5" strokeWidth={3} />
           </div>
@@ -212,9 +216,11 @@ export function VisualGridView({ onSelect, onBackToVoice, language = 'hi' }) {
               <span className="text-base font-black text-gray-950 text-center leading-tight">
                 {getCropTitle(item)}
               </span>
-              <span className="text-[11px] font-bold text-gray-600 uppercase">
-                {item.eng}
-              </span>
+              {language !== 'en' && (
+                <span className="text-[11px] font-bold text-gray-600 uppercase">
+                  {item.en}
+                </span>
+              )}
             </button>
           );
         })}

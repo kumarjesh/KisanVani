@@ -1,7 +1,6 @@
-import React, { useState } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { MapPin, Navigation, Check, ChevronDown, X } from 'lucide-react';
 import { MANDIS } from '../data/mockDatabase';
-import { mandiService } from '../services/mandiService';
 
 /**
  * CityMandiSelector - High-contrast city & APMC mandi lock
@@ -13,7 +12,14 @@ export default function CityMandiSelector({
   language = 'hi',
 }) {
   const [isOpen, setIsOpen] = useState(false);
-  const [gpsStatus, setGpsStatus] = useState('');
+  const [gpsFeedback, setGpsFeedback] = useState(null);
+  const gpsTimerRef = useRef(null);
+
+  useEffect(() => {
+    return () => {
+      if (gpsTimerRef.current) clearTimeout(gpsTimerRef.current);
+    };
+  }, []);
 
   const currentMandi = MANDIS[currentMandiId] || MANDIS.kolar;
 
@@ -23,6 +29,37 @@ export default function CityMandiSelector({
     if (language === 'te') return mandi.teluguName || mandi.name;
     if (language === 'en') return mandi.name;
     return mandi.hindiName || mandi.name;
+  };
+
+  const getGpsStatusText = () => {
+    if (!gpsFeedback) return '';
+
+    switch (gpsFeedback.type) {
+      case 'unsupported':
+        if (language === 'kn') return 'ಈ ಸಾಧನದಲ್ಲಿ GPS ಲಭ್ಯವಿಲ್ಲ';
+        if (language === 'te') return 'ఈ పరికరంలో GPS అందుబాటులో లేదు';
+        if (language === 'en') return 'GPS is not supported on this device';
+        return 'GPS उपलब्ध नहीं है';
+      case 'searching':
+        if (language === 'kn') return 'ನಿಮ್ಮ ಸ್ಥಳವನ್ನು ಹುಡುಕಲಾಗುತ್ತಿದೆ...';
+        if (language === 'te') return 'మీ స్థానాన్ని గుర్తిస్తున్నాము...';
+        if (language === 'en') return 'Detecting your location...';
+        return 'स्थान खोज रहा हूँ...';
+      case 'found': {
+        const mandiName = getLocalizedMandiName(gpsFeedback.mandi);
+        const dist = gpsFeedback.distanceKm;
+        if (language === 'kn') return `✅ ಹತ್ತಿರದ ಮಂಡಿ: ${mandiName} (~${dist} km)`;
+        if (language === 'te') return `✅ సమీప మార్కెట్: ${mandiName} (~${dist} km)`;
+        if (language === 'en') return `✅ Nearest Mandi: ${mandiName} (~${dist} km)`;
+        return `✅ नजदीकी मंडी: ${mandiName} (~${dist} km)`;
+      }
+      case 'error':
+      default:
+        if (language === 'kn') return 'GPS ಅನುಮತಿ ನಿರಾಕರಿಸಲಾಗಿದೆ ಅಥವಾ ಸಿಗ್ನಲ್ ದುರ್ಬಲವಾಗಿದೆ';
+        if (language === 'te') return 'GPS అనుమతి లభించలేదు లేదా సిగ్నల్ బలహీనంగా ఉంది';
+        if (language === 'en') return 'GPS permission denied or weak signal';
+        return 'GPS अनुमति नहीं मिली या सिग्नल कमजोर है';
+    }
   };
 
   // Group mandis by State
@@ -47,12 +84,17 @@ export default function CityMandiSelector({
 
   // Handle GPS detection with real nearest APMC calculation
   const handleGPSDetect = () => {
+    if (gpsTimerRef.current) {
+      clearTimeout(gpsTimerRef.current);
+      gpsTimerRef.current = null;
+    }
+
     if (typeof window === 'undefined' || !navigator.geolocation) {
-      setGpsStatus('GPS उपलब्ध नहीं है');
+      setGpsFeedback({ type: 'unsupported' });
       return;
     }
 
-    setGpsStatus('स्थान खोज रहा हूँ...');
+    setGpsFeedback({ type: 'searching' });
     navigator.geolocation.getCurrentPosition(
       (pos) => {
         const userLat = pos.coords.latitude;
@@ -73,22 +115,23 @@ export default function CityMandiSelector({
         });
 
         onSelectMandi(nearestMandi.id);
-        const mandiName = getLocalizedMandiName(nearestMandi);
-        setGpsStatus(`✅ नजदीकी मंडी: ${mandiName} (~${minDistance} km)`);
+        setGpsFeedback({ type: 'found', mandi: nearestMandi, distanceKm: minDistance });
 
-        setTimeout(() => {
+        gpsTimerRef.current = setTimeout(() => {
           setIsOpen(false);
-          setGpsStatus('');
+          setGpsFeedback(null);
         }, 1500);
       },
       (err) => {
         console.warn('GPS error:', err);
-        setGpsStatus('GPS अनुमति नहीं मिली या सिग्नल कमजोर है');
-        setTimeout(() => setGpsStatus(''), 2500);
+        setGpsFeedback({ type: 'error' });
+        gpsTimerRef.current = setTimeout(() => setGpsFeedback(null), 2500);
       },
       { timeout: 10000, enableHighAccuracy: true }
     );
   };
+
+  const gpsStatusText = getGpsStatusText();
 
   return (
     <div className="w-full px-3 mb-2 select-none">
@@ -137,7 +180,11 @@ export default function CityMandiSelector({
                 </div>
               </div>
               <button
-                onClick={() => setIsOpen(false)}
+                onClick={() => {
+                  if (gpsTimerRef.current) clearTimeout(gpsTimerRef.current);
+                  setGpsFeedback(null);
+                  setIsOpen(false);
+                }}
                 className="w-8 h-8 rounded-full bg-white/20 text-white flex items-center justify-center font-bold"
               >
                 <X className="w-5 h-5" />
@@ -153,9 +200,9 @@ export default function CityMandiSelector({
                 <Navigation className="w-4 h-4 text-agri animate-spin-slow" />
                 <span>{language === 'kn' ? 'ಫೋನ್ GPS ಮೂಲಕ ಹತ್ತಿರದ ಮಂಡಿ ಹುಡುಕಿ (Auto-Detect GPS)' : language === 'te' ? 'ఫోన్ GPS ద్వారా సమీప మార్కెಟ್ కనుగొనండి (Auto-Detect GPS)' : language === 'en' ? 'Find Nearest Mandi with GPS (Auto-Detect)' : 'फोन GPS से नजदीकी मंडी खोजें (Auto-Detect GPS)'}</span>
               </button>
-              {gpsStatus && (
+              {gpsStatusText && (
                 <p className="text-center text-xs font-bold text-amber-900 mt-1">
-                  {gpsStatus}
+                  {gpsStatusText}
                 </p>
               )}
             </div>

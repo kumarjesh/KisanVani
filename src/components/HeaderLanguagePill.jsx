@@ -38,7 +38,9 @@ export default function HeaderLanguagePill({ currentLang, onSelectLang }) {
         {/* Sunlight mode badge */}
         <div className="flex items-center space-x-1 bg-cream-200 border border-amber-300 text-amber-900 px-2 py-1 rounded-full text-[10px] font-extrabold uppercase">
           <span className="w-2 h-2 rounded-full bg-green-600 animate-pulse"></span>
-          <span>{currentLang === 'en' ? 'Outdoor HD' : 'ಧೂಪ್ದಲ್ಲಿ ಸ್ಪಷ್ಟ'}</span>
+          <span>
+            {currentLang === 'kn' ? 'ಬಿಸಿಲಿನಲ್ಲಿ ಸ್ಪಷ್ಟ' : currentLang === 'te' ? 'ఎండలో స్పష్టంగా' : currentLang === 'en' ? 'Outdoor HD' : 'धूप में स्पष्ट'}
+          </span>
         </div>
       </div>
 

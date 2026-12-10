@@ -40,7 +40,7 @@ export default function MicController({
       case VOICE_STATES.SLOT_PROMPT:
         return language === 'kn' ? 'ಮಂಡಿಯ ಹೆಸರನ್ನು ತಿಳಿಸಿ' : language === 'te' ? 'మార్కెట్ పేరు చెప్పండి' : language === 'en' ? 'Please specify Mandi / Market' : 'मंडी का नाम बताइए';
       case VOICE_STATES.FOLLOW_UP:
-        return language === 'kn' ? 'ಇನ್ನೇನಾದರೂ ಕೇಳಬೇಕೆ?' : language === 'te' ? 'ఇంకేమైనా ಅడಗాలా?' : language === 'en' ? 'Ask anything else?' : 'कुछ और पूछना है?';
+        return language === 'kn' ? 'ಇನ್ನೇನಾದರೂ ಕೇಳಬೇಕೆ?' : language === 'te' ? 'ఇంకేమైనా అడగాలా?' : language === 'en' ? 'Ask anything else?' : 'कुछ और पूछना है?';
       case VOICE_STATES.NOISE_RETRY:
         return language === 'kn' ? 'ಫೋನ್ ಅನ್ನು ಹತ್ತಿರ ಹಿಡಿಯಿರಿ' : language === 'te' ? 'ఫోన్ దగ్గరగా పెట్టండి' : language === 'en' ? 'Bring phone closer' : 'फोन मुंह के पास लाएं';
       case VOICE_STATES.IDLE:
