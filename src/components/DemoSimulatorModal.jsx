@@ -18,7 +18,44 @@ export default function DemoSimulatorModal({
   if (!isOpen) return null;
 
   const scenarios = [
-    // 1. City Market Vegetable Catalog (NEW)
+    // 0A. Nearby Mandi Price Comparison (NEW)
+    {
+      id: 'nearby_compare_en',
+      lang: 'en',
+      langBadge: 'Compare Mandis',
+      badge: 'Compare Nearby APMCs (Highest Rate)',
+      badgeColor: 'bg-sky-100 text-sky-950 border-sky-600',
+      utterance: 'Where is tomato selling highest near me?',
+      meaning: 'Ranks Kolar, Bengaluru, Ballari & nearby APMCs by modal price',
+      confidence: 0.97,
+      desc: 'Fetches live Agmarknet rates across 4 nearest APMCs to spot best payout.',
+    },
+    // 0B. Instant Per-Bag Quantity Valuation + MSP + Units (NEW)
+    {
+      id: 'quantity_bags_en',
+      lang: 'en',
+      langBadge: 'Unit & Bags',
+      badge: 'Bag / Kg Valuation ("20 bags onion")',
+      badgeColor: 'bg-amber-100 text-amber-950 border-amber-600',
+      utterance: 'Rate of 20 bags of onion in Nashik mandi',
+      meaning: 'Converts 50 kg bag rate automatically & speaks total harvest value',
+      confidence: 0.96,
+      targetMandi: 'nashik',
+      desc: 'Auto-toggles to 50kg Bag, calculates 20 × Bag price, & speaks total ₹ payout.',
+    },
+    // 0C. 1-Tap Saved Crops Morning Brief (NEW)
+    {
+      id: 'morning_brief_en',
+      lang: 'en',
+      langBadge: 'Morning Brief',
+      badge: 'Saved Crops + Spray Window + Disease Alert',
+      badgeColor: 'bg-emerald-100 text-emerald-950 border-emerald-600',
+      utterance: 'Give me morning brief for my crops',
+      meaning: 'Combines starred crop rates, hourly spray slot & fungal/pest warning',
+      confidence: 0.97,
+      desc: '1-screen daily morning briefing with MSP check, Open-Meteo spray slot & blight risk.',
+    },
+    // 1. City Market Vegetable Catalog
     {
       id: 'city_market_catalog',
       lang: 'hi',
@@ -29,20 +66,20 @@ export default function DemoSimulatorModal({
       meaning: 'Lists all vegetables currently trading in Kolar APMC with prices',
       confidence: 0.96,
       targetMandi: 'kolar',
-      desc: 'Triggers full local vegetable catalog: Tomato, Capsicum, Green Chilli, Beans, Onion, Potato.',
+      desc: 'Full local catalog with Quintal/Kg/Bag/Crate toggle & tap-to-inspect provenance.',
     },
-    // 2. 30-Day Monthly Trend (NEW)
+    // 2. Real 7-Day & Monthly Sparkline Trend
     {
       id: 'monthly_price_trend',
       lang: 'hi',
-      langBadge: 'Monthly Trend',
-      badge: 'Prices Per Month: 30-Day Trend',
+      langBadge: '7-Day Chart',
+      badge: '7-Day Live Trend & SVG Sparkline',
       badgeColor: 'bg-indigo-100 text-indigo-950 border-indigo-600',
-      utterance: 'Tamatar ka pichle 30 din ka bhav kaisa raha?',
-      meaning: 'Monthly historical price analysis for Tomato',
+      utterance: 'Tamatar ka 7 din ka bhav chart dikhao',
+      meaning: 'Multi-day real Agmarknet price history sparkline for Tomato',
       confidence: 0.95,
       targetMandi: 'kolar',
-      desc: 'Compares today (₹1,800) vs 30-day monthly avg (₹1,450). Advises: +₹350 above average.',
+      desc: 'Plots genuine daily Agmarknet auction prices + compares against 7/30-day average.',
     },
     // 3. Complete Mandi Query (Code-switched)
     {

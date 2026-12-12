@@ -7,7 +7,7 @@ import { NoiseRetryView, AmbiguousConfirmView, VisualGridView } from './componen
 import DemoSimulatorModal from './components/DemoSimulatorModal';
 import { useVoiceEngine } from './hooks/useVoiceEngine';
 import { useKisanStateMachine, VOICE_STATES } from './hooks/useKisanStateMachine';
-import { Sparkles, Volume2 } from 'lucide-react';
+import { Sparkles, Volume2, Sun } from 'lucide-react';
 import { LOCALIZED_SCRIPTS } from './data/mockDatabase';
 
 export default function App() {
@@ -24,6 +24,10 @@ export default function App() {
     language,
     selectedMandi,
     changeMandi,
+    savedCrops,
+    toggleSavedCrop,
+    priceUnit,
+    setPriceUnit,
     activeSlots,
     activeResult,
     ambiguityData,
@@ -44,6 +48,10 @@ export default function App() {
     handleGridSelect,
     returnToVoiceMode,
     confirmAmbiguity,
+    deliverMandiResult,
+    deliverMonthlyTrendResult,
+    deliverNearbyComparisonResult,
+    deliverMorningBriefResult,
   } = kisan;
 
   const currentScripts = LOCALIZED_SCRIPTS[language] || LOCALIZED_SCRIPTS.hi;
@@ -99,12 +107,34 @@ export default function App() {
             onSelectLang={changeLanguage}
           />
 
-          {/* City / Local APMC Mandi Selector Pill */}
-          <CityMandiSelector
-            currentMandiId={selectedMandi}
-            onSelectMandi={changeMandi}
-            language={language}
-          />
+          {/* City / Pan-India APMC Selector Pill + 1-Tap Morning Brief Trigger */}
+          <div className="px-3 mb-1.5 flex items-stretch gap-1.5 select-none">
+            <CityMandiSelector
+              currentMandiId={selectedMandi}
+              onSelectMandi={changeMandi}
+              language={language}
+              compactLayout={true}
+            />
+            <button
+              type="button"
+              onClick={() => {
+                unlockAudio();
+                deliverMorningBriefResult(selectedMandi, language);
+              }}
+              aria-label="Daily Morning Brief"
+              className="flex-shrink-0 min-h-[44px] px-2.5 bg-amber-100 hover:bg-amber-200 border-2 border-amber-700 text-amber-950 rounded-2xl shadow-sm flex flex-col items-center justify-center active:scale-95 transition-transform"
+            >
+              <div className="flex items-center space-x-1">
+                <Sun className="w-3.5 h-3.5 text-amber-700" strokeWidth={2.5} />
+                <span className="text-[11px] font-black leading-none">
+                  {language === 'kn' ? 'ವರದಿ' : language === 'te' ? 'రిపోర్ట్' : language === 'en' ? 'Brief' : 'रिपोर्ट'}
+                </span>
+              </div>
+              <span className="text-[9px] font-extrabold text-amber-800 leading-none mt-0.5">
+                {savedCrops.length > 0 ? `⭐ ${savedCrops.length}` : '⭐ Brief'}
+              </span>
+            </button>
+          </div>
         </div>
 
         {/* Middle Section: Clamped cleanly between Header and Footer (inner cards handle overflow if needed) */}
@@ -154,6 +184,22 @@ export default function App() {
                 isSpeaking={isSpeaking}
                 onReplayAudio={replayAudio}
                 onOpenSimulator={() => setIsSimulatorOpen(true)}
+                priceUnit={priceUnit}
+                onChangePriceUnit={setPriceUnit}
+                savedCrops={savedCrops}
+                onToggleSavedCrop={toggleSavedCrop}
+                onCompareNearby={(cropId) => {
+                  unlockAudio();
+                  deliverNearbyComparisonResult(cropId, selectedMandi, language);
+                }}
+                onViewTrend={(cropId) => {
+                  unlockAudio();
+                  deliverMonthlyTrendResult(cropId, selectedMandi, language);
+                }}
+                onSelectCatalogCrop={(cropId) => {
+                  unlockAudio();
+                  deliverMandiResult(cropId, selectedMandi, language);
+                }}
               />
             </div>
           )}

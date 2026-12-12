@@ -250,20 +250,39 @@ const MANDI_SYNONYMS = {
 };
 
 const INTENT_SYNONYMS = {
-  // Monthly price trend / 30-day historical analysis
+  // Nearby APMC price comparison
+  compare_nearby: [
+    'highest', 'best price', 'selling highest', 'compare', 'nearby', 'adjacent', 'other mandi',
+    'paas ki mandi', 'najdik ki mandi', 'kahan zyada', 'sabse zyada bhav', 'sabse ooncha',
+    'किस मंडी में ज्यादा', 'पास की मंडी', 'तुलना', 'अधिक भाव',
+    'ಸಮೀಪದ ಮಾರುಕಟ್ಟೆ', 'ಹತ್ತಿರದ ಮಂಡಿ', 'ಎಲ್ಲಿ ಹೆಚ್ಚು', 'ಹೋಲಿಕೆ',
+    'సమీప మార్కెట్', 'దగ్గరలో ఏ మార్కెట్', 'ఎక్కడ ఎక్కువ', 'పోలిక'
+  ],
+  // Daily morning brief of saved crops + spray + disease
+  morning_brief: [
+    'morning brief', 'daily brief', 'my crops', 'saved crops', 'my brief', 'morning report',
+    'subah ki report', 'meri fasal', 'meri fasalen', 'saved list',
+    'सुबह की रिपोर्ट', 'मेरी फसलें', 'मेरी फसल',
+    'ಬೆಳಗಿನ ವರದಿ', 'ನನ್ನ ಬೆಳೆಗಳು',
+    'ఉదయం నివేదిక', 'ఉదయపు నివేదిక', 'నా పంటలు'
+  ],
+  // Monthly / 7-day price trend & chart analysis
   monthly_trend: [
     'mahine', 'mahina', 'pichle mahine', 'monthly', 'month', '30 din', '30 days',
+    '7 day', '7 days', '7 din', 'weekly', 'week', 'saat din', 'chart', 'graph',
     'trend', 'history', 'average', 'ausat', 'pichhle 30 din',
-    'महीने का भाव', 'मंथली', 'ट्रेंड', '३० दिवस', 'सरासरी', 'నెలవారీ', 'గత నెల', 'ತಿಂಗಳ ಬೆಲೆ'
+    'महीने का भाव', 'मंथली', 'ट्रेंड', 'चार्ट', '7 दिन', 'साप्ताहिक', 'सरासरी',
+    'నెలవారీ', 'గత నెల', '7 రోజుల', 'చార్ట్', 'ತಿಂಗಳ ಬೆಲೆ', '7 ದಿನಗಳ'
   ],
   // Weather forecast
   weather: [
     'weather', 'baarish', 'barish', 'barsaat', 'rain', 'raining', 'mausam', 'mosam',
-    'varsham', 'vaatavaranam', 'megh', 'badal', 'male', 'havamana',
+    'varsham', 'vaatavaranam', 'megh', 'badal', 'male', 'havamana', 'spray', 'spraying',
+    'disease', 'blight', 'fungus', 'pest',
     'today weather', 'todays weather', "today's weather", 'weather forecast',
-    'बारिश', 'मौसम', 'बरसात', 'हवामान',
-    'ಹವಾಮಾನ', 'ಮಳೆ', 'ಇಂದಿನ ಹವಾಮಾನ', 'ಮಳೆ ಬರುತ್ತಾ',
-    'వర్షం', 'వాతావరణం'
+    'बारिश', 'मौसम', 'बरसात', 'हवामान', 'छिड़काव', 'रोग',
+    'ಹವಾಮಾನ', 'ಮಳೆ', 'ಇಂದಿನ ಹವಾಮಾನ', 'ಮಳೆ ಬರುತ್ತಾ', 'ಸಿಂಪಡಣೆ',
+    'వర్షం', 'వాతావరణం', 'పిచికారీ'
   ],
   // General Market Catalog / All vegetables in mandi / "Monday rate" (Only when NO crop is named!)
   market_catalog: [
@@ -287,9 +306,62 @@ const INTENT_SYNONYMS = {
   mandi_rate: [
     'rate', 'bhav', 'bhaav', 'price', 'prices', 'daam', 'dam', 'kimat', 'keemat', 'dar',
     'monday rate', 'mandi rate', 'monday rates', 'mandi rates',
-    'भाव', 'दर', 'दाम', 'कीमत', 'रेट', 'ಬೆಲೆ', 'ದರ', 'ರೇಟ್', 'ರೇಟು', 'ಬೆಲೆಗಳು', 'ಧర', 'ధరలు', 'రేటు'
+    'भाव', 'दर', 'दाम', 'कीमत', 'रेट', 'ಬೆಲೆ', 'ದರ', 'ರೇಟ್', 'ರೇಟು', 'ಬೆಲೆಗಳು', 'ధర', 'ధరలు', 'రేటు'
   ]
 };
+
+/**
+ * Extracts spoken quantity & weight unit (e.g., "20 bags of onion", "5 quintal wheat", "per kg")
+ */
+export function extractQuantityAndUnit(rawText = '') {
+  const lower = String(rawText).toLowerCase();
+
+  const unitMatchers = [
+    {
+      unitType: 'bag50',
+      pattern: /(\d+(?:\.\d+)?)\s*(?:bags?|sacks?|bori(?:ya)?|katta(?:lu)?|basta(?:lu)?|baste|cheela(?:lu)?|बोरी|बोरियां|कट्टा|ಚೀಲ|ಬೋರಿ|బస్తా|బస్తాలు|బస్త)\b/i,
+      perPattern: /\b(?:per|each|1|one)\s*(?:bag|sack|50\s*kg|बोरी|ಚೀಲ|బస్తా)\b/i,
+    },
+    {
+      unitType: 'crate25',
+      pattern: /(\d+(?:\.\d+)?)\s*(?:crates?|krate|trays?|dabba|क्रेट|ಕ್ರೇಟ್|క్రేట్|ట్రే)\b/i,
+      perPattern: /\b(?:per|each|1|one)\s*(?:crate|tray|25\s*kg|क्रेट|ಕ್ರೇಟ್|క్రేట్)\b/i,
+    },
+    {
+      unitType: 'quintal',
+      pattern: /(\d+(?:\.\d+)?)\s*(?:quintals?|qtls?|qtl|kvintal|क्विंटल|ಕ್ವಿಂಟಾಲ್|క్వింటాల్|క్వింటాళ్లు)\b/i,
+      perPattern: /\b(?:per|1|one)\s*(?:quintal|qtl|क्विंटल|ಕ್ವಿಂಟಾಲ್|క్వింటాల్)\b/i,
+    },
+    {
+      unitType: 'kg',
+      pattern: /(\d+(?:\.\d+)?)\s*(?:kilograms?|kilos?|kgs?|kg|किलो|ಕೆ\.?ಜಿ|కిలో|కిలోలు)\b/i,
+      perPattern: /\b(?:per|prati|for\s+1)\s*(?:kg|kilo|kilogram|किलो|ಕೆ\.?ಜಿ|కిలో)\b/i,
+    },
+  ];
+
+  // Note: Unicode word-boundaries can fail on Devanagari/Telugu/Kannada, so match cleanly without trailing \b
+  const unicodePatterns = [
+    { unitType: 'bag50', regex: /(\d+(?:\.\d+)?)\s*(bags?|sacks?|boriya|bori|kattalu|katta|bastalu|basta|baste|cheelalu|cheela|बोरियां|बोरी|कट्टा|ಚೀಲ|ಬೋರಿ|బస్తాలు|బస్తా)/i },
+    { unitType: 'crate25', regex: /(\d+(?:\.\d+)?)\s*(crates?|krate|trays?|dabba|क्रेट|ಕ್ರೇಟ್|క్రేట్|ట్రే)/i },
+    { unitType: 'quintal', regex: /(\d+(?:\.\d+)?)\s*(quintals?|qtls?|qtl|kvintal|क्विंटल|ಕ್ವಿಂಟಾಲ್|క్వింటాళ్లు|క్వింటాల్)/i },
+    { unitType: 'kg', regex: /(\d+(?:\.\d+)?)\s*(kilograms?|kilos?|kgs?|kg|किलो|ಕೆ\.?ಜಿ|కిలోలు|కిలో)/i },
+  ];
+
+  for (const p of unicodePatterns) {
+    const m = lower.match(p.regex);
+    if (m && Number(m[1]) > 0) {
+      return { quantity: Number(m[1]), unitType: p.unitType };
+    }
+  }
+
+  for (const m of unitMatchers) {
+    if (m.perPattern.test(lower)) {
+      return { quantity: null, unitType: m.unitType };
+    }
+  }
+
+  return { quantity: null, unitType: null };
+}
 
 // Words that indicate affirmation (for ambiguity resolution)
 const YES_WORDS = ['haan', 'ha', 'sahi', 'avunu', 'yes', 'yep', 'thik', 'bilkul', 'हाँ', 'అవును', 'ಹೌದು', 'ಸರಿ', 'ಖಂಡಿತ'];
@@ -349,22 +421,36 @@ export function parseTranscript(rawTranscript = '', rawConfidence = 0.90, contex
     }
   }
 
+  // 3b. Slot Extraction: Quantity & Weight Unit (e.g., "20 bags onion", "5 quintal wheat")
+  const { quantity: detectedQty, unitType: detectedUnit } = extractQuantityAndUnit(rawTranscript);
+
   // 4. Intent Detection: Smart Context Hierarchy
   let detectedIntent = null;
 
-  // RULE A: Weather has priority if weather keywords are present
+  // RULE A: Weather & Disease/Spray advisory has priority
   if (INTENT_SYNONYMS.weather.some(s => normalized.includes(s))) {
     detectedIntent = 'weather';
-  } 
-  // RULE B: Monthly Trend if monthly words are present
+  }
+  // RULE B: Morning Brief of saved crops + spray + disease
+  else if (INTENT_SYNONYMS.morning_brief.some(s => normalized.includes(s))) {
+    detectedIntent = 'morning_brief';
+  }
+  // RULE C: Nearby APMC Price Comparison ("Where is tomato selling highest near me?")
+  else if (INTENT_SYNONYMS.compare_nearby.some(s => normalized.includes(s))) {
+    detectedIntent = 'compare_nearby';
+    if (!detectedCrop) {
+      detectedCrop = contextSlots.crop || 'tomato';
+    }
+  }
+  // RULE D: Monthly / 7-Day Trend if chart/trend words are present
   else if (INTENT_SYNONYMS.monthly_trend.some(s => normalized.includes(s))) {
     detectedIntent = 'monthly_trend';
   }
-  // RULE C: If a SPECIFIC CROP is detected -> IT IS ALWAYS A SINGLE-CROP RATE QUERY!
+  // RULE E: If a SPECIFIC CROP is detected -> IT IS ALWAYS A SINGLE-CROP RATE QUERY!
   else if (detectedCrop) {
     detectedIntent = 'mandi_rate';
   }
-  // RULE D: Market Catalog -> ONLY when NO specific crop is detected AND user asks for rates/mandi/catalog!
+  // RULE F: Market Catalog -> ONLY when NO specific crop is detected AND user asks for rates/mandi/catalog!
   else if (
     INTENT_SYNONYMS.market_catalog.some(s => normalized.includes(s)) ||
     INTENT_SYNONYMS.mandi_rate.some(s => normalized.includes(s)) ||
@@ -376,7 +462,7 @@ export function parseTranscript(rawTranscript = '', rawConfidence = 0.90, contex
     normalized.includes('rate') ||
     normalized.includes('ಬೆಲೆ') ||
     normalized.includes('ರೇಟ್') ||
-    normalized.includes('ಧర')
+    normalized.includes('ధర')
   ) {
     detectedIntent = 'market_catalog';
   }
@@ -415,7 +501,9 @@ export function parseTranscript(rawTranscript = '', rawConfidence = 0.90, contex
   // Market catalog query is ONLY true if NO crop is named!
   const isMarketCatalogQuery = Boolean(detectedIntent === 'market_catalog' && !detectedCrop);
   const isMonthlyTrendQuery = Boolean(detectedIntent === 'monthly_trend');
-  const isMandiComplete = Boolean(detectedCrop && detectedMandi);
+  const isNearbyCompareQuery = Boolean(detectedIntent === 'compare_nearby');
+  const isMorningBriefQuery = Boolean(detectedIntent === 'morning_brief');
+  const isMandiComplete = Boolean(detectedCrop && detectedMandi && !isNearbyCompareQuery && !isMonthlyTrendQuery && !isMorningBriefQuery);
   const isMandiMissingLocation = Boolean(detectedCrop && !detectedMandi);
   const isWeatherQuery = Boolean(detectedIntent === 'weather');
 
@@ -433,10 +521,14 @@ export function parseTranscript(rawTranscript = '', rawConfidence = 0.90, contex
       mandi: detectedMandi,
       location: detectedMandi,
       timeframe,
+      quantity: detectedQty,
+      unitType: detectedUnit,
     },
     flags: {
       isMarketCatalogQuery,
       isMonthlyTrendQuery,
+      isNearbyCompareQuery,
+      isMorningBriefQuery,
       isMandiComplete,
       isMandiMissingLocation,
       isWeatherQuery,

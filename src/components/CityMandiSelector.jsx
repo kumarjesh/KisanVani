@@ -1,18 +1,42 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { MapPin, Navigation, Check, ChevronDown, X } from 'lucide-react';
+import { MapPin, Navigation, Check, ChevronDown, X, Search } from 'lucide-react';
 import { MANDIS } from '../data/mockDatabase';
+import { mandiService } from '../services/mandiService';
+
+const INDIAN_STATES = [
+  'Andhra Pradesh',
+  'Karnataka',
+  'Telangana',
+  'Maharashtra',
+  'Madhya Pradesh',
+  'Tamil Nadu',
+  'Gujarat',
+  'Rajasthan',
+  'Uttar Pradesh',
+  'Punjab',
+  'Haryana',
+  'Bihar',
+  'West Bengal',
+  'Odisha',
+  'Kerala',
+  'NCT of Delhi',
+];
 
 /**
- * CityMandiSelector - High-contrast city & APMC mandi lock
- * Ensures farmer gets prices ONLY from their city/APMC yard.
+ * CityMandiSelector - High-contrast city & Pan-India APMC mandi lock
+ * Supports 11 major built-in hubs + GPS reverse-geocoded & manual Pan-India districts (~2,800+ APMCs).
  */
 export default function CityMandiSelector({
   currentMandiId,
   onSelectMandi,
   language = 'hi',
+  compactLayout = false,
 }) {
   const [isOpen, setIsOpen] = useState(false);
   const [gpsFeedback, setGpsFeedback] = useState(null);
+  const [customDistrict, setCustomDistrict] = useState('');
+  const [customState, setCustomState] = useState('Andhra Pradesh');
+  const [isSearchingCustom, setIsSearchingCustom] = useState(false);
   const gpsTimerRef = useRef(null);
 
   useEffect(() => {
@@ -21,7 +45,7 @@ export default function CityMandiSelector({
     };
   }, []);
 
-  const currentMandi = MANDIS[currentMandiId] || MANDIS.kolar;
+  const currentMandi = mandiService.getMandiById(currentMandiId);
 
   const getLocalizedMandiName = (mandi) => {
     if (!mandi) return '';
@@ -41,17 +65,20 @@ export default function CityMandiSelector({
         if (language === 'en') return 'GPS is not supported on this device';
         return 'GPS उपलब्ध नहीं है';
       case 'searching':
-        if (language === 'kn') return 'ನಿಮ್ಮ ಸ್ಥಳವನ್ನು ಹುಡುಕಲಾಗುತ್ತಿದೆ...';
-        if (language === 'te') return 'మీ స్థానాన్ని గుర్తిస్తున్నాము...';
-        if (language === 'en') return 'Detecting your location...';
-        return 'स्थान खोज रहा हूँ...';
+        if (language === 'kn') return 'ನಿಮ್ಮ ಸ್ಥಳ ಮತ್ತು ಜಿಲ್ಲೆಯನ್ನು ಹುಡುಕಲಾಗುತ್ತಿದೆ...';
+        if (language === 'te') return 'మీ స్థానం మరియు జిల్లాను గుర్తిస్తున్నాము...';
+        if (language === 'en') return 'Detecting your district & state...';
+        return 'आपका जिला और मंडी खोज रहे हैं...';
       case 'found': {
         const mandiName = getLocalizedMandiName(gpsFeedback.mandi);
         const dist = gpsFeedback.distanceKm;
-        if (language === 'kn') return `✅ ಹತ್ತಿರದ ಮಂಡಿ: ${mandiName} (~${dist} km)`;
-        if (language === 'te') return `✅ సమీప మార్కెట్: ${mandiName} (~${dist} km)`;
-        if (language === 'en') return `✅ Nearest Mandi: ${mandiName} (~${dist} km)`;
-        return `✅ नजदीकी मंडी: ${mandiName} (~${dist} km)`;
+        const suffix = gpsFeedback.isDynamic
+          ? ` (${gpsFeedback.mandi.state} • Live)`
+          : ` (~${dist} km)`;
+        if (language === 'kn') return `✅ ಹತ್ತಿರದ ಮಂಡಿ: ${mandiName}${suffix}`;
+        if (language === 'te') return `✅ సమీప మార్కెట్: ${mandiName}${suffix}`;
+        if (language === 'en') return `✅ Detected: ${mandiName}${suffix}`;
+        return `✅ नजदीकी मंडी: ${mandiName}${suffix}`;
       }
       case 'error':
       default:
@@ -62,27 +89,12 @@ export default function CityMandiSelector({
     }
   };
 
-  // Group mandis by State
-  const allMandis = Object.values(MANDIS);
-  const karnatakaMandis = allMandis.filter(m => m.state === 'Karnataka');
-  const otherMandis = allMandis.filter(m => m.state !== 'Karnataka');
+  const customMandis = Object.values(mandiService.getCustomMandisMap());
+  const builtInMandis = Object.values(MANDIS);
+  const karnatakaMandis = builtInMandis.filter(m => m.state === 'Karnataka');
+  const otherMandis = builtInMandis.filter(m => m.state !== 'Karnataka');
 
-  // Calculate distance in kilometers using Haversine formula
-  const getDistanceKm = (lat1, lon1, lat2, lon2) => {
-    const R = 6371; // Earth's radius in km
-    const dLat = ((lat2 - lat1) * Math.PI) / 180;
-    const dLon = ((lon2 - lon1) * Math.PI) / 180;
-    const a =
-      Math.sin(dLat / 2) * Math.sin(dLat / 2) +
-      Math.cos((lat1 * Math.PI) / 180) *
-        Math.cos((lat2 * Math.PI) / 180) *
-        Math.sin(dLon / 2) *
-        Math.sin(dLon / 2);
-    const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-    return Math.round(R * c);
-  };
-
-  // Handle GPS detection with real nearest APMC calculation
+  // Pan-India reverse-geocoded GPS detection (unlocks all ~2,800+ Agmarknet districts)
   const handleGPSDetect = () => {
     if (gpsTimerRef.current) {
       clearTimeout(gpsTimerRef.current);
@@ -96,26 +108,18 @@ export default function CityMandiSelector({
 
     setGpsFeedback({ type: 'searching' });
     navigator.geolocation.getCurrentPosition(
-      (pos) => {
+      async (pos) => {
         const userLat = pos.coords.latitude;
         const userLon = pos.coords.longitude;
 
-        // Find nearest APMC mandi by geographic distance
-        let nearestMandi = allMandis[0];
-        let minDistance = Infinity;
-
-        allMandis.forEach((mandi) => {
-          if (mandi.lat && mandi.lon) {
-            const dist = getDistanceKm(userLat, userLon, mandi.lat, mandi.lon);
-            if (dist < minDistance) {
-              minDistance = dist;
-              nearestMandi = mandi;
-            }
-          }
+        const result = await mandiService.resolveDistrictFromGPS(userLat, userLon);
+        onSelectMandi(result.mandi.id);
+        setGpsFeedback({
+          type: 'found',
+          mandi: result.mandi,
+          distanceKm: result.distanceKm,
+          isDynamic: result.isDynamic,
         });
-
-        onSelectMandi(nearestMandi.id);
-        setGpsFeedback({ type: 'found', mandi: nearestMandi, distanceKm: minDistance });
 
         gpsTimerRef.current = setTimeout(() => {
           setIsOpen(false);
@@ -131,31 +135,52 @@ export default function CityMandiSelector({
     );
   };
 
+  const handleCustomSubmit = async (e) => {
+    e.preventDefault();
+    const cleanedDist = customDistrict.trim();
+    if (!cleanedDist) return;
+    setIsSearchingCustom(true);
+    try {
+      const geo = await mandiService.forwardGeocodeDistrict(cleanedDist, customState);
+      const created = mandiService.registerCustomMandi({
+        state: customState,
+        district: cleanedDist,
+        lat: geo?.lat ?? null,
+        lon: geo?.lon ?? null,
+      });
+      onSelectMandi(created.id);
+      setCustomDistrict('');
+      setIsOpen(false);
+    } finally {
+      setIsSearchingCustom(false);
+    }
+  };
+
   const gpsStatusText = getGpsStatusText();
 
   return (
-    <div className="w-full px-3 mb-1.5 select-none">
+    <div className={compactLayout ? 'w-full min-w-0 select-none' : 'w-full px-3 mb-1.5 select-none'}>
       {/* City Mandi Pill Header */}
       <button
         onClick={() => setIsOpen(true)}
         aria-label="Change city APMC mandi"
-        className="w-full min-h-[44px] py-1.5 px-3 bg-white border-2 border-agri rounded-2xl shadow-sm flex items-center justify-between active:scale-98 transition-transform hover:bg-cream-100/80"
+        className="w-full min-h-[44px] py-1.5 px-2.5 bg-white border-2 border-agri rounded-2xl shadow-sm flex items-center justify-between active:scale-98 transition-transform hover:bg-cream-100/80"
       >
         <div className="flex items-center space-x-2 text-left min-w-0">
           <div className="w-7 h-7 rounded-full bg-agri-surface border border-agri flex items-center justify-center text-agri flex-shrink-0">
             <MapPin className="w-4 h-4 text-agri" strokeWidth={2.5} />
           </div>
           <div className="min-w-0">
-            <div className="text-[10px] font-black uppercase text-gray-500 tracking-wider leading-none">
-              {language === 'kn' ? 'ನಿಮ್ಮ ಮಂಡಿ (ಕೇವಲ ನಿಮ್ಮ ನಗರ)' : language === 'te' ? 'మీ మార్కెట్ (కేవలం మీ నగరం)' : language === 'en' ? 'Your Mandi (Your City Only)' : 'आपकी चुनी हुई मंडी (सिर्फ आपका शहर)'}
+            <div className="text-[10px] font-black uppercase text-gray-500 tracking-wider leading-none truncate">
+              {language === 'kn' ? 'ನಿಮ್ಮ ಮಂಡಿ (ಪ್ಯಾನ್-ಇಂಡಿಯಾ)' : language === 'te' ? 'మీ మార్కెట్ (పాన్-ఇండియా)' : language === 'en' ? 'Your Mandi (Pan-India)' : 'आपकी मंडी (अखिल भारतीय)'}
             </div>
-            <div className="text-sm font-black text-gray-950 leading-tight truncate mt-0.5">
-              {getLocalizedMandiName(currentMandi)} • <span className="text-agri text-xs font-bold">{currentMandi.state}</span>
+            <div className="text-xs sm:text-sm font-black text-gray-950 leading-tight truncate mt-0.5">
+              {getLocalizedMandiName(currentMandi)} • <span className="text-agri text-[11px] font-bold">{currentMandi.state}</span>
             </div>
           </div>
         </div>
 
-        <div className="flex items-center space-x-1 text-agri font-extrabold text-xs flex-shrink-0">
+        <div className="flex items-center space-x-0.5 text-agri font-extrabold text-[11px] flex-shrink-0 ml-1">
           <span>{language === 'kn' ? 'ಬದಲಿಸಿ' : language === 'te' ? 'మార్చండి' : language === 'en' ? 'Change' : 'बदलें'}</span>
           <ChevronDown className="w-4 h-4" />
         </div>
@@ -191,24 +216,93 @@ export default function CityMandiSelector({
               </button>
             </div>
 
-            {/* GPS Auto-Detect Button */}
-            <div className="p-3 border-b border-gray-200 bg-cream-100">
+            {/* GPS Auto-Detect + Pan-India Manual Lookup */}
+            <div className="p-3 border-b border-gray-200 bg-cream-100 space-y-2">
               <button
                 onClick={handleGPSDetect}
                 className="w-full py-2 px-3 bg-white border-2 border-agri text-agri rounded-xl font-black text-xs flex items-center justify-center space-x-2 shadow-sm active:scale-95"
               >
-                <Navigation className="w-4 h-4 text-agri animate-spin-slow" />
-                <span>{language === 'kn' ? 'ಫೋನ್ GPS ಮೂಲಕ ಹತ್ತಿರದ ಮಂಡಿ ಹುಡುಕಿ (Auto-Detect GPS)' : language === 'te' ? 'ఫోన్ GPS ద్వారా సమీప మార్కెಟ್ కనుగొనండి (Auto-Detect GPS)' : language === 'en' ? 'Find Nearest Mandi with GPS (Auto-Detect)' : 'फोन GPS से नजदीकी मंडी खोजें (Auto-Detect GPS)'}</span>
+                <Navigation className="w-4 h-4 text-agri" />
+                <span>{language === 'kn' ? 'GPS ಮೂಲಕ ನಿಮ್ಮ ಜಿಲ್ಲೆ ಹುಡುಕಿ (Auto-Detect)' : language === 'te' ? 'GPS ద్వారా మీ జిల్లా గుర్తించండి (Auto-Detect)' : language === 'en' ? 'Auto-Detect District with GPS (All India)' : 'GPS से अपना जिला व मंडी खोजें (Auto-Detect)'}</span>
               </button>
               {gpsStatusText && (
-                <p className="text-center text-xs font-bold text-amber-900 mt-1">
+                <p className="text-center text-xs font-bold text-amber-900">
                   {gpsStatusText}
                 </p>
               )}
+
+              {/* Pan-India Custom District Lookup Form */}
+              <form onSubmit={handleCustomSubmit} className="pt-1 border-t border-gray-300/70">
+                <label className="text-[10px] font-black uppercase text-gray-600 tracking-wide block mb-1">
+                  {language === 'kn' ? 'ಅಥವಾ ಯಾವುದೇ ಭಾರತೀಯ ಜಿಲ್ಲೆ ನಮೂದಿಸಿ:' : language === 'te' ? 'లేదా ఏదైనా జిల్లా పేరు నమోదు చేయండి:' : language === 'en' ? 'Or Query Any District in India:' : 'या भारत के किसी भी जिले का नाम लिखें:'}
+                </label>
+                <div className="flex items-center space-x-1.5">
+                  <input
+                    type="text"
+                    value={customDistrict}
+                    onChange={(e) => setCustomDistrict(e.target.value)}
+                    placeholder={language === 'en' ? 'e.g. Guntur, Warangal' : 'उदा. Guntur, Warangal'}
+                    className="flex-1 min-w-0 px-2.5 py-1.5 rounded-lg border-2 border-gray-700 bg-white text-xs font-bold text-gray-900 placeholder:text-gray-400"
+                  />
+                  <select
+                    value={customState}
+                    onChange={(e) => setCustomState(e.target.value)}
+                    className="max-w-[115px] px-1.5 py-1.5 rounded-lg border-2 border-gray-700 bg-white text-[11px] font-bold text-gray-900"
+                  >
+                    {INDIAN_STATES.map((st) => (
+                      <option key={st} value={st}>{st}</option>
+                    ))}
+                  </select>
+                  <button
+                    type="submit"
+                    disabled={isSearchingCustom || !customDistrict.trim()}
+                    className="px-2.5 py-1.5 rounded-lg bg-agri text-white text-xs font-black border-2 border-gray-900 disabled:opacity-50 flex items-center space-x-1 flex-shrink-0"
+                  >
+                    <Search className="w-3.5 h-3.5" />
+                    <span>{language === 'en' ? 'Go' : language === 'kn' ? 'ಹುಡುಕು' : language === 'te' ? 'వెతుకు' : 'खोजें'}</span>
+                  </button>
+                </div>
+              </form>
             </div>
 
             {/* Mandi List */}
             <div className="p-3 overflow-y-auto space-y-3">
+              {/* Saved / GPS Custom Districts */}
+              {customMandis.length > 0 && (
+                <div>
+                  <span className="text-xs font-black uppercase text-sky-900 tracking-wider block mb-1.5 px-1">
+                    {language === 'kn' ? '🛰️ ಪ್ಯಾನ್-ಇಂಡಿಯಾ / GPS ಮಂಡಿಗಳು:' : language === 'te' ? '🛰️ పాన్-ఇండియా / GPS మార్కెట్లు:' : language === 'en' ? '🛰️ Pan-India / GPS Districts:' : '🛰️ आपकी खोज / GPS मंडियां:'}
+                  </span>
+                  <div className="space-y-1.5">
+                    {customMandis.map((m) => {
+                      const isSelected = m.id === currentMandiId;
+                      return (
+                        <button
+                          key={m.id}
+                          onClick={() => {
+                            onSelectMandi(m.id);
+                            setIsOpen(false);
+                          }}
+                          className={`w-full p-2.5 rounded-xl border-2 text-left flex items-center justify-between transition-all ${
+                            isSelected
+                              ? 'bg-sky-900 text-white border-sky-900 shadow font-black'
+                              : 'bg-sky-50 hover:bg-sky-100 border-sky-400 text-gray-900 font-bold'
+                          }`}
+                        >
+                          <div>
+                            <div className="text-sm font-black">{getLocalizedMandiName(m)}</div>
+                            <div className={`text-[11px] ${isSelected ? 'text-sky-100' : 'text-gray-600'}`}>
+                              {m.district} • {m.state}
+                            </div>
+                          </div>
+                          {isSelected && <Check className="w-5 h-5 text-white" strokeWidth={3} />}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
               {/* Karnataka APMCs */}
               <div>
                 <span className="text-xs font-black uppercase text-agri tracking-wider block mb-1.5 px-1">

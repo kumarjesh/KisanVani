@@ -1,10 +1,158 @@
-import { MANDIS, CROPS, MANDI_PRICES } from '../data/mockDatabase.js';
+import { MANDIS, CROPS, MANDI_PRICES, GOVT_MSP_RATES } from '../data/mockDatabase.js';
 
 const STORAGE_KEY = 'kisanvani_preferred_mandi';
+const CUSTOM_MANDIS_KEY = 'kisanvani_custom_mandis';
+const SAVED_CROPS_KEY = 'kisanvani_saved_crops';
+const PRICE_HISTORY_KEY = 'kisanvani_price_history';
 const LIVE_TTL_MS = 30 * 60 * 1000; // 30 minutes
 const RETRY_TTL_MS = 3 * 60 * 1000; // 3 minutes on offline/sample fallback
 const liveCache = {};
+const historyCache = {};
 const inflightFetches = {};
+
+export const UNIT_DEFS = {
+  quintal: {
+    id: 'quintal',
+    factor: 1,
+    shortEn: 'Quintal',
+    shortHi: 'क्विंटल',
+    shortKn: 'ಕ್ವಿಂಟಾಲ್',
+    shortTe: 'క్వింటాల్',
+    pillEn: '100kg (Qtl)',
+  },
+  kg: {
+    id: 'kg',
+    factor: 0.01,
+    shortEn: 'kg',
+    shortHi: 'किलो',
+    shortKn: 'ಕೆ.ಜಿ',
+    shortTe: 'కిలో',
+    pillEn: '1 kg',
+  },
+  bag50: {
+    id: 'bag50',
+    factor: 0.5,
+    shortEn: '50kg Bag',
+    shortHi: '50kg बोरी',
+    shortKn: '50kg ಚೀಲ',
+    shortTe: '50kg బస్తా',
+    pillEn: '50kg Bag',
+  },
+  crate25: {
+    id: 'crate25',
+    factor: 0.25,
+    shortEn: '25kg Crate',
+    shortHi: '25kg क्रेट',
+    shortKn: '25kg ಕ್ರೇಟ್',
+    shortTe: '25kg క్రేట్',
+    pillEn: '25kg Crate',
+  },
+};
+
+export function convertPriceByUnit(quintalPrice, unitType = 'quintal') {
+  const num = Number(quintalPrice) || 0;
+  const def = UNIT_DEFS[unitType] || UNIT_DEFS.quintal;
+  const raw = num * def.factor;
+  if (unitType === 'kg') {
+    return raw < 10 ? Number(raw.toFixed(1)) : Math.round(raw);
+  }
+  return Math.round(raw);
+}
+
+export function getMspComparison(cropId, modalPriceQuintal) {
+  const entry = GOVT_MSP_RATES[cropId];
+  const modal = Number(modalPriceQuintal) || 0;
+  if (!entry || modal <= 0) {
+    return { hasMsp: false };
+  }
+  const diff = modal - entry.msp;
+  return {
+    hasMsp: true,
+    msp: entry.msp,
+    season: entry.season,
+    commodityLabel: entry.commodityLabel,
+    diff,
+    isAboveMsp: diff >= 0,
+    pctDiff: Math.round((diff / entry.msp) * 100),
+  };
+}
+
+function readJsonStorage(key, fallback) {
+  try {
+    if (typeof localStorage !== 'undefined') {
+      const raw = localStorage.getItem(key);
+      if (raw) return JSON.parse(raw);
+    }
+  } catch {
+    // ignore storage errors in restricted environments
+  }
+  return fallback;
+}
+
+function writeJsonStorage(key, value) {
+  try {
+    if (typeof localStorage !== 'undefined') {
+      localStorage.setItem(key, JSON.stringify(value));
+    }
+  } catch {
+    // ignore quota errors
+  }
+}
+
+export function haversineDistanceKm(lat1, lon1, lat2, lon2) {
+  if ([lat1, lon1, lat2, lon2].some((v) => v == null || Number.isNaN(Number(v)))) {
+    return 9999;
+  }
+  const toRad = (deg) => (deg * Math.PI) / 180;
+  const R = 6371;
+  const dLat = toRad(lat2 - lat1);
+  const dLon = toRad(lon2 - lon1);
+  const a =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
+  return Math.round(R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)));
+}
+
+const CROP_AGMARKNET_QUERY = {
+  tomato: 'Tomato',
+  onion: 'Onion',
+  potato: 'Potato',
+  chilli: 'Green Chilli',
+  dry_chilli: 'Dry Chillies',
+  capsicum: 'Capsicum',
+  beans: 'Beans',
+  cabbage: 'Cabbage',
+  carrot: 'Carrot',
+  brinjal: 'Brinjal',
+  cauliflower: 'Cauliflower',
+  ginger: 'Ginger(Green)',
+  garlic: 'Garlic',
+  okra: 'Bhindi(Ladies Finger)',
+  cucumber: 'Cucumbar(Kheera)',
+  lemon: 'Lemon',
+  wheat: 'Wheat',
+  rice: 'Paddy(Dhan)(Common)',
+  maize: 'Maize',
+  cotton: 'Cotton',
+  groundnut: 'Groundnut',
+  soybean: 'Soyabean',
+  moong: 'Green Gram (Moong)(Whole)',
+  urad: 'Black Gram (Urd Beans)(Whole)',
+  chana: 'Bengal Gram(Gram)(Whole)',
+  tur: 'Arhar (Tur/Red Gram)(Whole)',
+  jowar: 'Jowar(Sorghum)',
+  bajra: 'Bajra(Pearl Millet/Cumbu)',
+  mustard: 'Mustard',
+  bottle_gourd: 'Bottle gourd',
+  bitter_gourd: 'Bitter gourd',
+  ridge_gourd: 'Ridgeguard(Tori)',
+  beetroot: 'Beetroot',
+  peas: 'Peas Wet',
+  radish: 'Raddish',
+  drumstick: 'Drumstick',
+  sweet_potato: 'Sweet Potato',
+  sapota: 'Chikoos(Sapota)',
+};
 
 // Ordered priority list so everyday staples & localized vegetables appear at top of Mandi Lists
 const CATALOG_PRIORITY_ORDER = [
@@ -102,10 +250,17 @@ function parseArrivalDateTimestamp(ddMmYyyy = '') {
   return Date.UTC(yyyy, mm - 1, dd);
 }
 
-function findMatchingLiveRecord(cropId, marketKey, records = []) {
+function resolveMandiInfo(marketKey) {
+  if (MANDIS[marketKey]) return MANDIS[marketKey];
+  const custom = readJsonStorage(CUSTOM_MANDIS_KEY, {});
+  if (custom[marketKey]) return custom[marketKey];
+  return MANDIS.kolar;
+}
+
+function findMatchingLiveRecord(cropId, marketKey, records = [], preferredMarketName = '') {
   if (!cropId || !records.length) return null;
 
-  const mandiInfo = MANDIS[marketKey] || MANDIS.kolar;
+  const mandiInfo = resolveMandiInfo(marketKey);
   const candidates = records.filter((rec) => {
     const modal = Number(rec.modal_price);
     if (!modal || modal <= 0) return false;
@@ -122,6 +277,11 @@ function findMatchingLiveRecord(cropId, marketKey, records = []) {
     const exactA = mapAgmarknetCommodityToCropId(a.commodity) === cropId ? 1 : 0;
     const exactB = mapAgmarknetCommodityToCropId(b.commodity) === cropId ? 1 : 0;
     if (exactB !== exactA) return exactB - exactA;
+    if (preferredMarketName) {
+      const mMatchA = (a.market || '').toLowerCase() === preferredMarketName.toLowerCase() ? 1 : 0;
+      const mMatchB = (b.market || '').toLowerCase() === preferredMarketName.toLowerCase() ? 1 : 0;
+      if (mMatchB !== mMatchA) return mMatchB - mMatchA;
+    }
     const rawA = isWholeRawProduce(a.commodity) ? 1 : 0;
     const rawB = isWholeRawProduce(b.commodity) ? 1 : 0;
     if (rawB !== rawA) return rawB - rawA;
@@ -133,6 +293,45 @@ function findMatchingLiveRecord(cropId, marketKey, records = []) {
   });
 
   return candidates[0];
+}
+
+function recordLiveHistorySnapshots(marketKey, records = []) {
+  if (!records || records.length === 0 || typeof localStorage === 'undefined') return;
+  const store = readJsonStorage(PRICE_HISTORY_KEY, {});
+  let dirty = false;
+
+  for (const rec of records) {
+    const cropId = mapAgmarknetCommodityToCropId(rec.commodity);
+    const modal = Number(rec.modal_price);
+    const dateStr = rec.arrival_date;
+    if (!cropId || modal <= 0 || !dateStr) continue;
+
+    const k = `${marketKey}|${cropId}`;
+    const existing = Array.isArray(store[k]) ? store[k] : [];
+    const idx = existing.findIndex((p) => p.date === dateStr);
+    const entry = {
+      date: dateStr,
+      modal_price: modal,
+      min_price: Number(rec.min_price) || modal,
+      max_price: Number(rec.max_price) || modal,
+      market: rec.market,
+      variety: rec.variety || 'FAQ',
+      grade: rec.grade || 'FAQ',
+    };
+    if (idx === -1) {
+      existing.push(entry);
+      existing.sort((a, b) => parseArrivalDateTimestamp(a.date) - parseArrivalDateTimestamp(b.date));
+      store[k] = existing.slice(-30);
+      dirty = true;
+    } else if (existing[idx].modal_price !== modal) {
+      existing[idx] = entry;
+      dirty = true;
+    }
+  }
+
+  if (dirty) {
+    writeJsonStorage(PRICE_HISTORY_KEY, store);
+  }
 }
 
 const BASELINE_PRICES = {
@@ -177,11 +376,23 @@ const BASELINE_PRICES = {
   bajra: { modal: 3350, max: 3800, min: 2900, change: 35, monthlyAvg: 3200 },
 };
 
-function formatLivePriceRecord(rec, cropId, marketKey, benchmarkRecord) {
+function formatLivePriceRecord(rec, cropId, marketKey, benchmarkRecord, previousDayRecords = [], dataset = 'agmarknet') {
+  const mandiInfo = resolveMandiInfo(marketKey);
   const modalPrice = Number(rec.modal_price);
   const minPrice = Number(rec.min_price) || modalPrice;
   const maxPrice = Number(rec.max_price) || modalPrice;
   const monthlyAverage = benchmarkRecord?.monthlyAverage || BASELINE_PRICES[cropId]?.monthlyAvg || Math.round(modalPrice * 0.94);
+
+  // Match prior auction day record cleanly for authentic day-over-day delta
+  let changeFromYesterday = null;
+  let prevArrivalDate = null;
+  if (Array.isArray(previousDayRecords) && previousDayRecords.length > 0) {
+    const prevRec = findMatchingLiveRecord(cropId, marketKey, previousDayRecords, rec.market);
+    if (prevRec && Number(prevRec.modal_price) > 0 && prevRec.arrival_date !== rec.arrival_date) {
+      changeFromYesterday = modalPrice - Number(prevRec.modal_price);
+      prevArrivalDate = prevRec.arrival_date;
+    }
+  }
 
   return {
     cropId,
@@ -190,7 +401,8 @@ function formatLivePriceRecord(rec, cropId, marketKey, benchmarkRecord) {
     modalPrice,
     minPrice,
     maxPrice,
-    changeFromYesterday: null, // Official live feed provides single-day auction corridor
+    changeFromYesterday,
+    prevArrivalDate,
     unit: 'Quintal',
     arrivalQuantity: rec.grade && rec.grade !== 'FAQ' ? `Grade: ${rec.grade}` : 'Agmarknet Verified',
     lastUpdated: `Agmarknet (${rec.arrival_date || 'Live'})`,
@@ -202,34 +414,205 @@ function formatLivePriceRecord(rec, cropId, marketKey, benchmarkRecord) {
     isLive: true,
     source: 'live_data_gov_in',
     liveMarketName: rec.market,
+    rawCommodityName: rec.commodity,
     arrivalDate: rec.arrival_date,
+    mspComparison: getMspComparison(cropId, modalPrice),
+    provenance: {
+      isLive: true,
+      yardName: rec.market || mandiInfo.name,
+      district: rec.district || mandiInfo.district,
+      state: rec.state || mandiInfo.state,
+      commodity: rec.commodity,
+      variety: rec.variety || 'FAQ',
+      grade: rec.grade || 'FAQ',
+      arrivalDate: rec.arrival_date || 'Today',
+      dataset: dataset === 'current_plus_recent_daily' ? 'Agmarknet Current + Daily Feed' : 'Agmarknet Variety-Wise Daily',
+      sourceAgency: 'Ministry of Agriculture & Farmers Welfare (DMI / data.gov.in)',
+    },
   };
 }
 
 /**
- * mandiService - Central data service for city-specific APMC data.
- * Connects to /api/mandi (data.gov.in Agmarknet) with automatic 30-min cache
- * and seamless offline/no-key reference fallback.
+ * mandiService - Central data service for Pan-India APMC data.
+ * Connects to /api/mandi (data.gov.in Agmarknet) with automatic 30-min cache,
+ * dynamic GPS district lookup, real 7-day history, MSP bar, & nearby APMC comparison.
  */
 export const mandiService = {
+  getCustomMandisMap() {
+    return readJsonStorage(CUSTOM_MANDIS_KEY, {});
+  },
+
+  getMandiById(mandiId) {
+    if (!mandiId) return MANDIS.kolar;
+    if (MANDIS[mandiId]) return MANDIS[mandiId];
+    const customMap = this.getCustomMandisMap();
+    if (customMap[mandiId]) return customMap[mandiId];
+    return MANDIS.kolar;
+  },
+
+  registerCustomMandi({ state, district, marketName, lat = null, lon = null }) {
+    const cleanState = String(state || '').trim();
+    const cleanDistrict = String(district || '').replace(/\s+district$/i, '').trim();
+    if (!cleanState || !cleanDistrict) return MANDIS.kolar;
+
+    const id = `dyn:${cleanState}:${cleanDistrict}`;
+    const entry = {
+      id,
+      name: marketName || `${cleanDistrict} APMC`,
+      hindiName: `${cleanDistrict} मंडी`,
+      marathiName: `${cleanDistrict} मंडी`,
+      teluguName: `${cleanDistrict} మార్కెట్`,
+      kannadaName: `${cleanDistrict} ಎಪಿಎಂಸಿ`,
+      state: cleanState,
+      district: cleanDistrict,
+      agmarknetState: cleanState,
+      agmarknetDistrict: cleanDistrict,
+      lat: lat != null ? Number(lat) : null,
+      lon: lon != null ? Number(lon) : null,
+      regionTag: `Live Pan-India District • ${cleanState}`,
+      isCustom: true,
+    };
+
+    const map = this.getCustomMandisMap();
+    map[id] = entry;
+    writeJsonStorage(CUSTOM_MANDIS_KEY, map);
+    this.setPreferredMandi(id);
+    return entry;
+  },
+
   getPreferredMandi() {
     if (typeof window === 'undefined') return 'kolar';
     const saved = localStorage.getItem(STORAGE_KEY);
-    return saved && MANDIS[saved] ? saved : 'kolar';
+    if (!saved) return 'kolar';
+    if (MANDIS[saved]) return saved;
+    const customMap = this.getCustomMandisMap();
+    if (customMap[saved]) return saved;
+    return 'kolar';
   },
 
   setPreferredMandi(mandiId) {
-    if (typeof window !== 'undefined' && MANDIS[mandiId]) {
+    if (typeof window === 'undefined') return;
+    if (MANDIS[mandiId] || this.getCustomMandisMap()[mandiId]) {
       localStorage.setItem(STORAGE_KEY, mandiId);
     }
+  },
+
+  getSavedCrops() {
+    const arr = readJsonStorage(SAVED_CROPS_KEY, []);
+    return Array.isArray(arr) ? arr.filter((id) => Boolean(CROPS[id])) : [];
+  },
+
+  toggleSavedCrop(cropId) {
+    if (!cropId || !CROPS[cropId]) return this.getSavedCrops();
+    const current = this.getSavedCrops();
+    let updated;
+    if (current.includes(cropId)) {
+      updated = current.filter((c) => c !== cropId);
+    } else {
+      updated = [...current, cropId].slice(0, 5);
+    }
+    writeJsonStorage(SAVED_CROPS_KEY, updated);
+    return updated;
+  },
+
+  getMorningBriefCropIds(activeCropId = null) {
+    const saved = this.getSavedCrops();
+    if (saved.length > 0) return { cropIds: saved.slice(0, 3), isUserStarred: true };
+    const defaults = [activeCropId || 'tomato', 'onion', 'potato'];
+    const unique = [...new Set(defaults)].slice(0, 3);
+    return { cropIds: unique, isUserStarred: false };
+  },
+
+  /**
+   * Forward geocode an Indian District/State using zero-key Open-Meteo Geocoding API
+   */
+  async forwardGeocodeDistrict(district, state = '') {
+    if (typeof fetch === 'undefined' || !district) return null;
+    try {
+      const url = `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(district)}&count=6&language=en&format=json`;
+      const res = await fetch(url);
+      if (!res.ok) return null;
+      const json = await res.json();
+      const results = (json.results || []).filter((r) => r.country_code === 'IN');
+      if (results.length === 0) return null;
+      const stateLower = state.toLowerCase();
+      const match =
+        (stateLower && results.find((r) => (r.admin1 || '').toLowerCase().includes(stateLower))) ||
+        results[0];
+      return {
+        lat: match.latitude,
+        lon: match.longitude,
+        state: match.admin1 || state,
+        district: match.admin2 || match.name || district,
+      };
+    } catch {
+      return null;
+    }
+  },
+
+  /**
+   * Reverse geocode GPS (lat, lon) into real Indian State & District using BigDataCloud
+   * (zero API key), falling back to built-in hubs within 25km or registering dynamic APMC.
+   */
+  async resolveDistrictFromGPS(lat, lon) {
+    const allBuiltIn = Object.values(MANDIS);
+    let nearestBuiltIn = allBuiltIn[0];
+    let minBuiltInKm = Infinity;
+    for (const m of allBuiltIn) {
+      const d = haversineDistanceKm(lat, lon, m.lat, m.lon);
+      if (d < minBuiltInKm) {
+        minBuiltInKm = d;
+        nearestBuiltIn = m;
+      }
+    }
+
+    if (typeof fetch !== 'undefined') {
+      const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+      const timer = controller ? setTimeout(() => controller.abort(), 5000) : null;
+      try {
+        const url = `https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat}&longitude=${lon}&localityLanguage=en`;
+        const res = await fetch(url, { signal: controller ? controller.signal : undefined });
+        if (timer) clearTimeout(timer);
+        if (res.ok) {
+          const data = await res.json();
+          const state = data.principalSubdivision || '';
+          const adminList = data.localityInfo?.administrative || [];
+          const lvl5 = adminList.find((a) => a.adminLevel === 5);
+          const lvl6 = adminList.find((a) => a.adminLevel === 6);
+          const rawDist = lvl5?.name || lvl6?.name || data.city || data.locality || '';
+          const district = rawDist.replace(/\s+district$/i, '').trim();
+
+          if (district && state && (data.countryCode === 'IN' || !data.countryCode)) {
+            // Check if this district matches one of our rich built-in 11 hubs closely
+            const builtInMatch = allBuiltIn.find(
+              (m) =>
+                m.district.toLowerCase() === district.toLowerCase() ||
+                (m.agmarknetDistrict || '').toLowerCase() === district.toLowerCase() ||
+                haversineDistanceKm(lat, lon, m.lat, m.lon) <= 22
+            );
+            if (builtInMatch) {
+              this.setPreferredMandi(builtInMatch.id);
+              return { mandi: builtInMatch, distanceKm: minBuiltInKm, isDynamic: false };
+            }
+            const custom = this.registerCustomMandi({ state, district, lat, lon });
+            return { mandi: custom, distanceKm: 0, isDynamic: true };
+          }
+        }
+      } catch {
+        if (timer) clearTimeout(timer);
+      }
+    }
+
+    this.setPreferredMandi(nearestBuiltIn.id);
+    return { mandi: nearestBuiltIn, distanceKm: minBuiltInKm, isDynamic: false };
   },
 
   /**
    * Fetch live daily APMC records from /api/mandi with deduplication & caching
    */
   async fetchLiveMandiFeed(marketId = null) {
-    const marketKey = marketId && MANDIS[marketId] ? marketId : this.getPreferredMandi();
-    const mandiInfo = MANDIS[marketKey] || MANDIS.kolar;
+    const marketKey = marketId || this.getPreferredMandi();
+    const mandiInfo = this.getMandiById(marketKey);
 
     const cached = liveCache[marketKey];
     if (cached) {
@@ -245,7 +628,7 @@ export const mandiService = {
 
     const reqPromise = (async () => {
       const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
-      const timeoutId = controller ? setTimeout(() => controller.abort(), 5000) : null;
+      const timeoutId = controller ? setTimeout(() => controller.abort(), 7500) : null;
 
       try {
         const stateParam = mandiInfo.agmarknetState || mandiInfo.state;
@@ -266,12 +649,18 @@ export const mandiService = {
         if (res.ok && contentType.includes('application/json')) {
           const json = await res.json();
           if (json.source === 'live_data_gov_in' && Array.isArray(json.records) && json.records.length > 0) {
+            recordLiveHistorySnapshots(marketKey, json.records);
+            if (Array.isArray(json.previousDayRecords) && json.previousDayRecords.length > 0) {
+              recordLiveHistorySnapshots(marketKey, json.previousDayRecords);
+            }
             const payload = {
               isLive: true,
               source: 'live_data_gov_in',
               dataset: json.dataset || 'agmarknet',
               arrivalDate: json.arrivalDate || json.records[0]?.arrival_date || '',
+              prevArrivalDate: json.prevArrivalDate || '',
               records: json.records,
+              previousDayRecords: json.previousDayRecords || [],
               fetchedAt: Date.now(),
               timestamp: new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }),
             };
@@ -290,6 +679,7 @@ export const mandiService = {
         isLive: false,
         source: 'apmc_benchmark',
         records: [],
+        previousDayRecords: [],
         fetchedAt: Date.now(),
       };
       liveCache[marketKey] = fallback;
@@ -301,10 +691,139 @@ export const mandiService = {
   },
 
   /**
+   * Fetch genuine multi-day (7-day) price history from Agmarknet + local snapshot cache
+   */
+  async fetchCropHistoryLive(cropId, mandiId = null, days = 7) {
+    const marketKey = mandiId || this.getPreferredMandi();
+    const mandiInfo = this.getMandiById(marketKey);
+    const cacheKey = `${marketKey}|${cropId}|${days}`;
+
+    const cachedHist = historyCache[cacheKey];
+    if (cachedHist && Date.now() - cachedHist.fetchedAt < LIVE_TTL_MS) {
+      return cachedHist.points;
+    }
+
+    // Use live commodity spelling from active cache if available, else canonical Agmarknet map
+    const liveFeed = liveCache[marketKey];
+    const matchedRec = liveFeed?.isLive ? findMatchingLiveRecord(cropId, marketKey, liveFeed.records) : null;
+    const commodityFilter = matchedRec?.commodity || CROP_AGMARKNET_QUERY[cropId] || CROPS[cropId]?.name || 'Tomato';
+
+    let apiPoints = [];
+    if (typeof fetch !== 'undefined') {
+      const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+      const timer = controller ? setTimeout(() => controller.abort(), 8000) : null;
+      try {
+        const stateParam = mandiInfo.agmarknetState || mandiInfo.state;
+        const districtParam = mandiInfo.agmarknetDistrict || mandiInfo.district;
+        const url =
+          `/api/mandi?mode=history` +
+          `&state=${encodeURIComponent(stateParam)}` +
+          `&district=${encodeURIComponent(districtParam)}` +
+          `&commodity=${encodeURIComponent(commodityFilter)}` +
+          `&days=${days}`;
+        const res = await fetch(url, { signal: controller ? controller.signal : undefined });
+        if (timer) clearTimeout(timer);
+        const contentType = res.headers?.get?.('content-type') || '';
+        if (res.ok && contentType.includes('application/json')) {
+          const json = await res.json();
+          if (json.source === 'live_data_gov_in' && Array.isArray(json.points)) {
+            apiPoints = json.points;
+          }
+        }
+      } catch {
+        if (timer) clearTimeout(timer);
+      }
+    }
+
+    // Merge with locally stored daily snapshots
+    const localStore = readJsonStorage(PRICE_HISTORY_KEY, {});
+    const localPoints = Array.isArray(localStore[`${marketKey}|${cropId}`])
+      ? localStore[`${marketKey}|${cropId}`]
+      : [];
+
+    const mergedByDate = new Map();
+    for (const p of [...localPoints, ...apiPoints]) {
+      if (p?.date && p?.modal_price > 0) {
+        mergedByDate.set(p.date, p);
+      }
+    }
+
+    const sorted = Array.from(mergedByDate.values())
+      .sort((a, b) => parseArrivalDateTimestamp(a.date) - parseArrivalDateTimestamp(b.date))
+      .slice(-days);
+
+    historyCache[cacheKey] = { fetchedAt: Date.now(), points: sorted };
+    return sorted;
+  },
+
+  /**
+   * Compare live modal prices across up to 4 nearest APMC markets for a crop
+   */
+  async compareNearbyMandisLive(cropId, currentMandiId = null) {
+    const currentId = currentMandiId || this.getPreferredMandi();
+    const currentMandi = this.getMandiById(currentId);
+    const cropInfo = CROPS[cropId] || CROPS.tomato;
+
+    const pool = this.getAllMandis().filter((m) => m.id !== currentId && m.lat && m.lon);
+    const nearbySorted = pool
+      .map((m) => ({
+        mandi: m,
+        distanceKm: haversineDistanceKm(currentMandi.lat, currentMandi.lon, m.lat, m.lon),
+      }))
+      .sort((a, b) => a.distanceKm - b.distanceKm)
+      .slice(0, 3);
+
+    const targets = [
+      { mandi: currentMandi, distanceKm: 0, isCurrent: true },
+      ...nearbySorted.map((x) => ({ ...x, isCurrent: false })),
+    ];
+
+    const settled = await Promise.all(
+      targets.map(async (t) => {
+        const price = await this.getCropPriceLive(cropId, t.mandi.id);
+        return {
+          mandiId: t.mandi.id,
+          mandiInfo: t.mandi,
+          distanceKm: t.distanceKm,
+          isCurrent: t.isCurrent,
+          modalPrice: price.modalPrice,
+          minPrice: price.minPrice,
+          maxPrice: price.maxPrice,
+          varietyName: price.varietyName,
+          isLive: price.isLive,
+          arrivalDate: price.arrivalDate || price.lastUpdated,
+          provenance: price.provenance,
+        };
+      })
+    );
+
+    const ranked = [...settled].sort((a, b) => b.modalPrice - a.modalPrice);
+    const currentRow = ranked.find((r) => r.isCurrent) || ranked[ranked.length - 1];
+    const bestRow = ranked[0];
+
+    return {
+      cropId,
+      cropInfo,
+      currentMandi,
+      comparisons: ranked.map((r, idx) => ({
+        ...r,
+        rank: idx + 1,
+        isBest: idx === 0,
+        diffFromCurrent: currentRow ? r.modalPrice - currentRow.modalPrice : 0,
+      })),
+      bestMandi: bestRow?.mandiInfo,
+      bestPrice: bestRow?.modalPrice || 0,
+      bestDiffVsCurrent: currentRow ? bestRow.modalPrice - currentRow.modalPrice : 0,
+      anyLive: ranked.some((r) => r.isLive),
+    };
+  },
+
+  /**
    * Synchronous reference lookup for immediate/offline reads
    */
   getCropPrice(cropId, mandiId = null) {
     const market = mandiId || this.getPreferredMandi();
+    const mandiInfo = this.getMandiById(market);
     const cached = liveCache[market];
 
     let benchmarkRecord = MANDI_PRICES[`${market}-${cropId}`];
@@ -324,7 +843,14 @@ export const mandiService = {
     if (cached?.isLive && cached.records?.length > 0) {
       const liveMatch = findMatchingLiveRecord(cropId, market, cached.records);
       if (liveMatch) {
-        return formatLivePriceRecord(liveMatch, cropId, market, benchmarkRecord);
+        return formatLivePriceRecord(
+          liveMatch,
+          cropId,
+          market,
+          benchmarkRecord,
+          cached.previousDayRecords,
+          cached.dataset
+        );
       }
     }
 
@@ -334,6 +860,19 @@ export const mandiService = {
         isLive: false,
         source: 'apmc_benchmark',
         lastUpdated: 'Reference APMC Rate',
+        mspComparison: getMspComparison(cropId, benchmarkRecord.modalPrice),
+        provenance: {
+          isLive: false,
+          yardName: mandiInfo.name,
+          district: mandiInfo.district,
+          state: mandiInfo.state,
+          commodity: CROPS[cropId]?.name || cropId,
+          variety: benchmarkRecord.varietyName || 'Standard FAQ',
+          grade: 'FAQ',
+          arrivalDate: 'Reference Benchmark',
+          dataset: 'KisanVani Offline APMC Baseline',
+          sourceAgency: 'Historical APMC Modal Corridor',
+        },
       };
     }
 
@@ -358,6 +897,19 @@ export const mandiService = {
       priceVsMonthlyAvg: b.modal - b.monthlyAvg,
       isLive: false,
       source: 'apmc_benchmark',
+      mspComparison: getMspComparison(cropId, b.modal),
+      provenance: {
+        isLive: false,
+        yardName: mandiInfo.name,
+        district: mandiInfo.district,
+        state: mandiInfo.state,
+        commodity: cropInfo.name,
+        variety: cropInfo.defaultVariety || 'FAQ',
+        grade: 'FAQ',
+        arrivalDate: 'Reference Benchmark',
+        dataset: 'KisanVani Offline APMC Baseline',
+        sourceAgency: 'Historical APMC Modal Corridor',
+      },
     };
   },
 
@@ -375,7 +927,7 @@ export const mandiService = {
    */
   getCityCatalog(mandiId = null) {
     const market = mandiId || this.getPreferredMandi();
-    const mandiInfo = MANDIS[market] || MANDIS.kolar;
+    const mandiInfo = this.getMandiById(market);
     const liveInfo = liveCache[market];
 
     // Use live Agmarknet records when populated
@@ -425,6 +977,19 @@ export const mandiService = {
           changeFromYesterday: null,
           isLive: true,
           arrivalDate: rec.arrival_date,
+          mspComparison: mappedId ? getMspComparison(mappedId, modal) : { hasMsp: false },
+          provenance: {
+            isLive: true,
+            yardName: rec.market || mandiInfo.name,
+            district: rec.district || mandiInfo.district,
+            state: rec.state || mandiInfo.state,
+            commodity: rec.commodity,
+            variety: rec.variety || 'FAQ',
+            grade: rec.grade || 'FAQ',
+            arrivalDate: rec.arrival_date || liveInfo.arrivalDate,
+            dataset: 'Agmarknet Daily Feed',
+            sourceAgency: 'Ministry of Agriculture & Farmers Welfare (data.gov.in)',
+          },
         });
       }
 
@@ -450,6 +1015,7 @@ export const mandiService = {
           cropName: crop.name || record.cropId,
           cropInfo: crop,
           isLive: false,
+          mspComparison: getMspComparison(record.cropId, record.modalPrice),
         });
       }
     }
@@ -466,6 +1032,7 @@ export const mandiService = {
             cropName: CROPS[c]?.name || c,
             cropInfo: CROPS[c] || {},
             isLive: false,
+            mspComparison: getMspComparison(c, template.modalPrice),
           });
         }
       });
@@ -490,18 +1057,38 @@ export const mandiService = {
   },
 
   /**
-   * Build 30-day monthly price comparison using live modal rate if available
+   * Build 7-day / 30-day price trend using real Agmarknet multi-day history when available
    */
-  buildMonthlyTrendFromPrice(priceData, cropId, market) {
+  buildMonthlyTrendFromPrice(priceData, cropId, market, historyPoints = []) {
     const cropInfo = CROPS[cropId] || CROPS.tomato;
-    const mandiInfo = MANDIS[market] || MANDIS.kolar;
+    const mandiInfo = this.getMandiById(market);
 
     const currentPrice = priceData.modalPrice || 1800;
-    const monthlyAverage = priceData.monthlyAverage || Math.round(currentPrice * 0.92);
-    const monthlyHigh = priceData.monthlyHigh || Math.round(currentPrice * 1.18);
-    const monthlyLow = priceData.monthlyLow || Math.round(currentPrice * 0.78);
+    const validPoints = Array.isArray(historyPoints)
+      ? historyPoints.filter((p) => Number(p.modal_price) > 0)
+      : [];
+    const hasRealHistory = validPoints.length >= 2;
+
+    const historyAvg = hasRealHistory
+      ? Math.round(validPoints.reduce((s, p) => s + Number(p.modal_price), 0) / validPoints.length)
+      : null;
+    const historyHigh = hasRealHistory
+      ? Math.max(...validPoints.map((p) => Number(p.max_price) || Number(p.modal_price)))
+      : null;
+    const historyLow = hasRealHistory
+      ? Math.min(...validPoints.map((p) => Number(p.min_price) || Number(p.modal_price)))
+      : null;
+
+    const monthlyAverage = historyAvg || priceData.monthlyAverage || Math.round(currentPrice * 0.92);
+    const monthlyHigh = historyHigh || priceData.monthlyHigh || Math.round(currentPrice * 1.18);
+    const monthlyLow = historyLow || priceData.monthlyLow || Math.round(currentPrice * 0.78);
     const diff = currentPrice - monthlyAverage;
     const trend = diff > 50 ? 'rising' : diff < -50 ? 'falling' : 'stable';
+
+    const windowLabelEn = hasRealHistory ? `${validPoints.length}-day` : '30-day';
+    const windowLabelHi = hasRealHistory ? `${validPoints.length} दिनों के` : '30 दिनों के';
+    const windowLabelKn = hasRealHistory ? `${validPoints.length} ದಿನಗಳ` : '30 ದಿನಗಳ';
+    const windowLabelTe = hasRealHistory ? `${validPoints.length} రోజుల` : '30 రోజుల';
 
     return {
       cropId,
@@ -513,28 +1100,36 @@ export const mandiService = {
       monthlyLow,
       diff,
       trend,
-      isLive: Boolean(priceData.isLive),
+      historyPoints: validPoints,
+      hasRealHistory,
+      isLive: Boolean(priceData.isLive || hasRealHistory),
       lastUpdated: priceData.lastUpdated,
-      recommendationHi: `आज का भाव 30 दिनों के औसत (₹${monthlyAverage}) से ₹${Math.abs(diff)} ${diff >= 0 ? 'अधिक' : 'कम'} है।`,
-      recommendationKn: `ಇಂದಿನ ದರ 30 ದಿನಗಳ ಸರಾಸರಿಗಿಂತ (₹${monthlyAverage}) ₹${Math.abs(diff)} ${diff >= 0 ? 'ಹೆಚ್ಚಾಗಿದೆ' : 'ಕಡಿಮೆಯಾಗಿದೆ'}.`,
-      recommendationTe: `ఈరోజు ధర సగటు కంటే ₹${Math.abs(diff)} ${diff >= 0 ? 'ఎక్కువ' : 'తక్కువ'}గా ఉంది.`,
-      recommendationEn: `Current price is ₹${Math.abs(diff)} ${diff >= 0 ? 'above' : 'below'} 30-day average (₹${monthlyAverage}).`,
+      provenance: priceData.provenance,
+      mspComparison: priceData.mspComparison || getMspComparison(cropId, currentPrice),
+      recommendationHi: `आज का भाव ${windowLabelHi} औसत (₹${monthlyAverage}) से ₹${Math.abs(diff)} ${diff >= 0 ? 'अधिक' : 'कम'} है।`,
+      recommendationKn: `ಇಂದಿನ ದರ ${windowLabelKn} ಸರಾಸರಿಗಿಂತ (₹${monthlyAverage}) ₹${Math.abs(diff)} ${diff >= 0 ? 'ಹೆಚ್ಚಾಗಿದೆ' : 'ಕಡಿಮೆಯಾಗಿದೆ'}.`,
+      recommendationTe: `ఈరోజు ధర ${windowLabelTe} సగటు (₹${monthlyAverage}) కంటే ₹${Math.abs(diff)} ${diff >= 0 ? 'ఎక్కువ' : 'తక్కువ'}గా ఉంది.`,
+      recommendationEn: `Current price is ₹${Math.abs(diff)} ${diff >= 0 ? 'above' : 'below'} ${windowLabelEn} average (₹${monthlyAverage}).`,
     };
   },
 
   getMonthlyTrend(cropId, mandiId = null) {
     const market = mandiId || this.getPreferredMandi();
     const priceData = this.getCropPrice(cropId, market);
-    return this.buildMonthlyTrendFromPrice(priceData, cropId, market);
+    return this.buildMonthlyTrendFromPrice(priceData, cropId, market, []);
   },
 
   async getMonthlyTrendLive(cropId, mandiId = null) {
     const market = mandiId || this.getPreferredMandi();
-    const priceData = await this.getCropPriceLive(cropId, market);
-    return this.buildMonthlyTrendFromPrice(priceData, cropId, market);
+    const [priceData, historyPoints] = await Promise.all([
+      this.getCropPriceLive(cropId, market),
+      this.fetchCropHistoryLive(cropId, market, 7),
+    ]);
+    return this.buildMonthlyTrendFromPrice(priceData, cropId, market, historyPoints);
   },
 
   getAllMandis() {
-    return Object.values(MANDIS);
+    const customMap = this.getCustomMandisMap();
+    return [...Object.values(MANDIS), ...Object.values(customMap)];
   },
 };

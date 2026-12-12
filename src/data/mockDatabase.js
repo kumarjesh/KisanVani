@@ -1440,6 +1440,23 @@ export const WEATHER_FORECASTS = {
   },
 };
 
+// Official Central Govt Minimum Support Prices (MSP 2026-27 Kharif & Rabi Marketing Seasons, ₹ per Quintal)
+export const GOVT_MSP_RATES = {
+  wheat: { msp: 2585, season: 'Rabi 2026-27', commodityLabel: 'Wheat' },
+  rice: { msp: 2441, season: 'Kharif 2026-27', commodityLabel: 'Paddy (Common)' },
+  maize: { msp: 2410, season: 'Kharif 2026-27', commodityLabel: 'Maize' },
+  jowar: { msp: 4023, season: 'Kharif 2026-27', commodityLabel: 'Jowar (Hybrid)' },
+  bajra: { msp: 2900, season: 'Kharif 2026-27', commodityLabel: 'Bajra' },
+  moong: { msp: 8780, season: 'Kharif 2026-27', commodityLabel: 'Moong' },
+  urad: { msp: 8200, season: 'Kharif 2026-27', commodityLabel: 'Urad' },
+  chana: { msp: 5875, season: 'Rabi 2026-27', commodityLabel: 'Gram (Chana)' },
+  tur: { msp: 8450, season: 'Kharif 2026-27', commodityLabel: 'Tur / Arhar' },
+  groundnut: { msp: 7517, season: 'Kharif 2026-27', commodityLabel: 'Groundnut' },
+  soybean: { msp: 5708, season: 'Kharif 2026-27', commodityLabel: 'Soybean (Yellow)' },
+  cotton: { msp: 8267, season: 'Kharif 2026-27', commodityLabel: 'Cotton (Medium)' },
+  mustard: { msp: 6200, season: 'Rabi 2026-27', commodityLabel: 'Mustard' },
+};
+
 // Localized Speech Scripts
 export const LOCALIZED_SCRIPTS = {
   hi: {
@@ -1459,22 +1476,31 @@ export const LOCALIZED_SCRIPTS = {
         : `कल के मुकाबले भाव स्थिर है।`;
       return `आज ${mandi} में ${crop} का आम भाव ${modal} रुपये प्रति क्विंटल है, और सबसे ऊंचा भाव ${high} रुपये है। ${changeText}`;
     },
+    quantityQuoteResponse: (mandi, crop, qty, unitLabel, ratePerUnit, totalValue) => {
+      return `आज ${mandi} में ${qty} ${unitLabel} ${crop} का कुल भाव लगभग ${totalValue} रुपये होगा (${ratePerUnit} रुपये प्रति ${unitLabel} के हिसाब से)।`;
+    },
+    nearbyCompareResponse: (crop, bestMandi, bestPrice, summaryText) => {
+      return `आसपास की मंडियों में ${crop} सबसे ऊंचा ${bestMandi} में ${bestPrice} रुपये प्रति क्विंटल बिक रहा है। तुलना: ${summaryText}।`;
+    },
+    morningBriefResponse: (mandi, cropsSummary, sprayWindow, diseaseSummary) => {
+      return `${mandi} की सुबह की रिपोर्ट: ${cropsSummary}। छिड़काव का सही समय: ${sprayWindow}। फसल सुरक्षा: ${diseaseSummary}।`;
+    },
     marketCatalogResponse: (mandi, totalItems, topItemsText) => {
       return `आज ${mandi} में कुल ${totalItems} सब्जियां और फसलें बिक रही हैं। मुख्य भाव: ${topItemsText}। पूरा ब्योरा स्क्रीन पर है।`;
     },
     monthlyTrendResponse: (mandi, crop, currentPrice, avgPrice, diff, trend, rec) => {
       const diffText = diff > 0 
-        ? `30 दिनों के औसत (${avgPrice} रुपये) से ${diff} रुपये अधिक चल रहा है` 
+        ? `औसत (${avgPrice} रुपये) से ${diff} रुपये अधिक चल रहा है` 
         : diff < 0 
-        ? `30 दिनों के औसत (${avgPrice} रुपये) से ${Math.abs(diff)} रुपये कम चल रहा है`
-        : `30 दिनों के औसत (${avgPrice} रुपये) के बराबर स्थिर है`;
+        ? `औसत (${avgPrice} रुपये) से ${Math.abs(diff)} रुपये कम चल रहा है`
+        : `औसत (${avgPrice} रुपये) के बराबर स्थिर है`;
       return `आज ${mandi} में ${crop} का भाव ${currentPrice} रुपये है, जो ${diffText}। सलाह: ${rec}`;
     },
-    weatherResponse: (location, temp, rain, spray) => {
+    weatherResponse: (location, temp, rain, spray, sprayDetail = '') => {
       const sprayText = spray 
         ? "मौसम अनुकूल है, छिड़काव किया जा सकता है।" 
         : "खेत में दवा का छिड़काव आज ना करें।";
-      return `आज दोपहर के बाद मौसम: तापमान ${temp} डिग्री रहेगा और बारिश का अनुमान ${rain} प्रतिशत है। ${sprayText}`;
+      return `आज का मौसम: तापमान ${temp} डिग्री और बारिश का अनुमान ${rain} प्रतिशत है। ${sprayText} ${sprayDetail}`.trim();
     },
     visualGridPrompt: "पहचानने में परेशानी हो रही है। अपनी पसंद की फसल या मौसम का चित्र दबाएं।"
   },
@@ -1495,22 +1521,31 @@ export const LOCALIZED_SCRIPTS = {
         : `ನಿನ್ನೆಯಷ್ಟೇ ಬೆಲೆ ಸ್ಥಿರವಾಗಿದೆ.`;
       return `ಇಂದು ${mandi}ಯಲ್ಲಿ ${crop} ಸರಾಸರಿ ದರ ಕ್ವಿಂಟಾಲ್‌ಗೆ ${modal} ರೂಪಾಯಿ ಮತ್ತು ಗರಿಷ್ಠ ದರ ${high} ರೂಪಾಯಿ ಇದೆ. ${changeText}`;
     },
+    quantityQuoteResponse: (mandi, crop, qty, unitLabel, ratePerUnit, totalValue) => {
+      return `ಇಂದು ${mandi}ಯಲ್ಲಿ ${qty} ${unitLabel} ${crop} ಒಟ್ಟು ಅಂದಾಜು ಬೆಲೆ ${totalValue} ರೂಪಾಯಿ ಆಗುತ್ತದೆ (ಒಂದು ${unitLabel}ಗೆ ${ratePerUnit} ರೂಪಾಯಿ ದರದಲ್ಲಿ).`;
+    },
+    nearbyCompareResponse: (crop, bestMandi, bestPrice, summaryText) => {
+      return `ಸುತ್ತಮುತ್ತಲಿನ ಮಾರುಕಟ್ಟೆಗಳಲ್ಲಿ ${crop} ಅತಿ ಹೆಚ್ಚು ${bestMandi}ಯಲ್ಲಿ ಕ್ವಿಂಟಾಲ್‌ಗೆ ${bestPrice} ರೂಪಾಯಿಗೆ ಮಾರಾಟವಾಗುತ್ತಿದೆ. ವಿವರ: ${summaryText}.`;
+    },
+    morningBriefResponse: (mandi, cropsSummary, sprayWindow, diseaseSummary) => {
+      return `${mandi} ಬೆಳಗಿನ ವರದಿ: ${cropsSummary}. ಸಿಂಪಡಣೆಗೆ ಉತ್ತಮ ಸಮಯ: ${sprayWindow}. ಬೆಳೆ ಆರೋಗ್ಯ: ${diseaseSummary}.`;
+    },
     marketCatalogResponse: (mandi, totalItems, topItemsText) => {
       return `ಇಂದು ${mandi}ಯಲ್ಲಿ ಒಟ್ಟು ${totalItems} ತರಕಾರಿ ಮತ್ತು ಬೆಳೆಗಳು ಮಾರಾಟವಾಗುತ್ತಿವೆ. ಪ್ರಮುಖ ದರಗಳು: ${topItemsText}. ಪೂರ್ಣ ವಿವರ ಪರದೆಯ ಮೇಲಿದೆ.`;
     },
     monthlyTrendResponse: (mandi, crop, currentPrice, avgPrice, diff, trend, rec) => {
       const diffText = diff > 0 
-        ? `ಕಳೆದ 30 ದಿನಗಳ ಸರಾಸರಿಗಿಂತ (${avgPrice} ರೂ.) ₹${diff} ಹೆಚ್ಚಾಗಿದೆ` 
+        ? `ಸರಾಸರಿಗಿಂತ (${avgPrice} ರೂ.) ₹${diff} ಹೆಚ್ಚಾಗಿದೆ` 
         : diff < 0 
-        ? `ಕಳೆದ 30 ದಿನಗಳ ಸರಾಸರಿಗಿಂತ (${avgPrice} ರೂ.) ₹${Math.abs(diff)} ಕಡಿಮೆಯಾಗಿದೆ`
-        : `ಕಳೆದ 30 ದಿನಗಳ ಸರಾಸರಿಗೆ ಸಮನಾಗಿದೆ`;
+        ? `ಸರಾಸರಿಗಿಂತ (${avgPrice} ರೂ.) ₹${Math.abs(diff)} ಕಡಿಮೆಯಾಗಿದೆ`
+        : `ಸರಾಸರಿಗೆ ಸಮನಾಗಿದೆ`;
       return `ಇಂದು ${mandi}ಯಲ್ಲಿ ${crop} ದರ ${currentPrice} ರೂಪಾಯಿ, ಇದು ${diffText}. ಸಲಹೆ: ${rec}`;
     },
-    weatherResponse: (location, temp, rain, spray) => {
+    weatherResponse: (location, temp, rain, spray, sprayDetail = '') => {
       const sprayText = spray 
         ? "ಹವಾಮಾನ ಅನುಕೂಲಕರವಾಗಿದೆ, ಔಷಧಿ ಸಿಂಪಡಣೆ ಮಾಡಬಹುದು." 
         : "ಇಂದು ಹೊಲದಲ್ಲಿ ಔಷಧಿ ಸಿಂಪಡಣೆ ಮಾಡಬೇಡಿ.";
-      return `ಇಂದಿನ ಹವಾಮಾನ: ತಾಪಮಾನ ${temp} ಡಿಗ್ರಿ, ಮಳೆಯ ಸಾಧ್ಯತೆ ${rain} ಪ್ರತಿಶತ ಇದೆ. ${sprayText}`;
+      return `ಇಂದಿನ ಹವಾಮಾನ: ತಾಪಮಾನ ${temp} ಡಿಗ್ರಿ, ಮಳೆಯ ಸಾಧ್ಯತೆ ${rain} ಪ್ರತಿಶತ ಇದೆ. ${sprayText} ${sprayDetail}`.trim();
     },
     visualGridPrompt: "ಧ್ವನಿ ಸರಿಯಾಗಿ ಕೇಳಿಸಲಿಲ್ಲ. ದಯವಿಟ್ಟು ಕೆಳಗಿನ ಚಿತ್ರಗಳ ಮೇಲೆ ಮುಟ್ಟಿ ಮಾಹಿತಿ ಪಡೆಯಿರಿ."
   },
@@ -1531,22 +1566,31 @@ export const LOCALIZED_SCRIPTS = {
         : `నిన్నటితో పోలిస్తే ధర స్థిరంగా ఉంది.`;
       return `ఈరోజు ${mandi} లో ${crop} సగటు ధర క్వింటాలుకు ${modal} రూపాయలు, గరిష్ట ధర ${high} రూపాయలు. ${changeText}`;
     },
+    quantityQuoteResponse: (mandi, crop, qty, unitLabel, ratePerUnit, totalValue) => {
+      return `ఈరోజు ${mandi} లో ${qty} ${unitLabel} ${crop} మొత్తం విలువ సుమారు ${totalValue} రూపాయలు ఉంటుంది (${unitLabel} ఒక్కింటికి ${ratePerUnit} రూపాయల చొప్పున).`;
+    },
+    nearbyCompareResponse: (crop, bestMandi, bestPrice, summaryText) => {
+      return `సమీప మార్కెట్లలో ${crop} అత్యధికంగా ${bestMandi} లో క్వింటాలుకు ${bestPrice} రూపాయలకు అమ్ముడవుతోంది. పోలిక: ${summaryText}.`;
+    },
+    morningBriefResponse: (mandi, cropsSummary, sprayWindow, diseaseSummary) => {
+      return `${mandi} ఉదయపు నివేదిక: ${cropsSummary}. పిచికారీకి సరైన సమయం: ${sprayWindow}. పంట రక్షణ: ${diseaseSummary}.`;
+    },
     marketCatalogResponse: (mandi, totalItems, topItemsText) => {
       return `ఈరోజు ${mandi} లో మొత్తం ${totalItems} రకాల కూరగాయలు మరియు పంటలు అమ్మబడుతున్నాయి. ముఖ్యమైన ధరలు: ${topItemsText}. పూర్తి వివరాలు తెరపై ఉన్నాయి.`;
     },
     monthlyTrendResponse: (mandi, crop, currentPrice, avgPrice, diff, trend, rec) => {
       const diffText = diff > 0 
-        ? `గత 30 రోజుల సగటు (${avgPrice} రూ.) కంటే ₹${diff} ఎక్కువగా ఉంది` 
+        ? `సగటు (${avgPrice} రూ.) కంటే ₹${diff} ఎక్కువగా ఉంది` 
         : diff < 0 
-        ? `గత 30 రోజుల సగటు (${avgPrice} రూ.) కంటే ₹${Math.abs(diff)} తక్కువగా ఉంది`
-        : `గత 30 రోజుల సగటుకు సమానంగా ఉంది`;
+        ? `సగటు (${avgPrice} రూ.) కంటే ₹${Math.abs(diff)} తక్కువగా ఉంది`
+        : `సగటుకు సమానంగా ఉంది`;
       return `ఈరోజు ${mandi} లో ${crop} ధర ${currentPrice} రూపాయలు, ఇది ${diffText}. సలహా: ${rec}`;
     },
-    weatherResponse: (location, temp, rain, spray) => {
+    weatherResponse: (location, temp, rain, spray, sprayDetail = '') => {
       const sprayText = spray 
         ? "వాతావరణం అనుకూలంగా ఉంది, పిచికారీ చేయవచ్చు." 
         : "ఈరోజు పొలంలో మందులు పిచికారీ చేయవద్దు.";
-      return `ఈరోజు వాతావరణం: ఉష్ణోగ్రత ${temp} డిగ్రీలు, వర్ష సూచన ${rain} శాతం. ${sprayText}`;
+      return `ఈరోజు వాతావరణం: ఉష్ణోగ్రత ${temp} డిగ్రీలు, వర్ష సూచన ${rain} శాతం. ${sprayText} ${sprayDetail}`.trim();
     },
     visualGridPrompt: "గుర్తించడంలో ఇబ్బందిగా ఉంది. దయచేసి కింద ఉన్న బొమ్మను నొక్కండి."
   },
@@ -1567,22 +1611,31 @@ export const LOCALIZED_SCRIPTS = {
         : `Prices are stable compared to yesterday.`;
       return `Today in ${mandi}, modal price of ${crop} is ₹${modal} per quintal, with a high of ₹${high}. ${changeText}`;
     },
+    quantityQuoteResponse: (mandi, crop, qty, unitLabel, ratePerUnit, totalValue) => {
+      return `In ${mandi} today, ${qty} ${unitLabel} of ${crop} comes to ₹${totalValue} total at ₹${ratePerUnit} per ${unitLabel}.`;
+    },
+    nearbyCompareResponse: (crop, bestMandi, bestPrice, summaryText) => {
+      return `${crop} is selling highest at ${bestMandi} at ₹${bestPrice} per quintal. Nearby rates: ${summaryText}.`;
+    },
+    morningBriefResponse: (mandi, cropsSummary, sprayWindow, diseaseSummary) => {
+      return `${mandi} Morning Brief: ${cropsSummary}. Best spray window: ${sprayWindow}. Crop health: ${diseaseSummary}.`;
+    },
     marketCatalogResponse: (mandi, totalItems, topItemsText) => {
       return `Today in ${mandi}, ${totalItems} commodities are trading. Highlights: ${topItemsText}. Full list is on your screen.`;
     },
     monthlyTrendResponse: (mandi, crop, currentPrice, avgPrice, diff, trend, rec) => {
       const diffText = diff > 0 
-        ? `₹${diff} above the 30-day average (₹${avgPrice})` 
+        ? `₹${diff} above the recent average (₹${avgPrice})` 
         : diff < 0 
-        ? `₹${Math.abs(diff)} below the 30-day average (₹${avgPrice})`
-        : `stable at the 30-day average (₹${avgPrice})`;
+        ? `₹${Math.abs(diff)} below the recent average (₹${avgPrice})`
+        : `stable at the recent average (₹${avgPrice})`;
       return `Today in ${mandi}, ${crop} is ₹${currentPrice}, which is ${diffText}. Advice: ${rec}`;
     },
-    weatherResponse: (location, temp, rain, spray) => {
+    weatherResponse: (location, temp, rain, spray, sprayDetail = '') => {
       const sprayText = spray 
         ? "Weather is favorable, safe to spray pesticides." 
         : "Do not spray pesticides today due to rain risk.";
-      return `Today's weather: Temperature ${temp}°C, rain probability ${rain}%. ${sprayText}`;
+      return `Today's weather: Temperature ${temp}°C, rain probability ${rain}%. ${sprayText} ${sprayDetail}`.trim();
     },
     visualGridPrompt: "Having trouble hearing voice. Please tap your crop or weather on the screen."
   }
