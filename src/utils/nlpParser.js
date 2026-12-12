@@ -8,6 +8,22 @@ import { mandiService } from '../services/mandiService.js';
 
 // Normalized synonym maps for crops (English, Hindi, Kannada, Telugu, Hinglish, Plurals & Dialects)
 const CROP_SYNONYMS = {
+  sweet_potato: [
+    'sweet potato', 'shakarkand', 'chilagadadhumpa', 'genasu',
+    'शकरकंद', 'रताळे', 'చిలగడదుంప', 'ಗೆಣಸು'
+  ],
+  bottle_gourd: [
+    'bottle gourd', 'lauki', 'dudhi', 'sorakaya', 'anapakaya', 'sorekayi',
+    'लौकी', 'दुधी', 'సొరకాయ', 'ఆనపకాయ', 'ಸೋರೆಕಾಯಿ'
+  ],
+  bitter_gourd: [
+    'bitter gourd', 'karela', 'kakarakaya', 'hagalakayi',
+    'करेला', 'కాకరకాయ', 'ಹಾಗಲಕಾಯಿ'
+  ],
+  ridge_gourd: [
+    'ridge gourd', 'ridgeguard', 'turai', 'tori', 'beerakaya', 'heerekayi',
+    'तोरई', 'బీరకాయ', 'ಹೀರೆಕಾಯಿ'
+  ],
   tomato: [
     'tomato', 'tomatoes', 'tomatos', 'tamato', 'tamatoes', 'tometo', 'tometos', 'red tomato',
     'tamatar', 'tamaatar', 'tamata', 'tamater',
@@ -26,6 +42,11 @@ const CROP_SYNONYMS = {
     'आलू', 'आलु', 'बटाटा', 'बटाटे',
     'బంగాళాదుంప', 'బంగాళదుంప', 'ఆలుగడ్డ', 'ఆలూ',
     'ಆಲೂಗಡ್ಡೆ', 'ಆಲೂ', 'ಆಲು'
+  ],
+  dry_chilli: [
+    'dry chilli', 'dry chillies', 'red chilli', 'red chillies', 'guntur chilli',
+    'lal mirch', 'endu mirchi', 'onamenasinakayi',
+    'सूखी लाल मिर्च', 'लाल मिर्च', 'ఎండుమిర్చి', 'ಒಣ ಮೆಣಸಿನಕಾಯಿ'
   ],
   chilli: [
     'chilli', 'chili', 'chillies', 'chilis', 'mirchi', 'mirch', 'hari mirch', 'menasinakayi', 'pacchimirchi', 'byadgi', 'byadagi',
@@ -146,7 +167,7 @@ const CROP_SYNONYMS = {
     'मूंग', 'పెసలు', 'ಹೆಸರುಕಾಳು', 'ಹೆಸರು'
   ],
   urad: [
-    'urad', 'urd', 'black gram', 'minumulu', 'uddu',
+    'urad', 'urd dal', 'urd beans', 'black gram', 'minumulu', 'uddu',
     'उड़द', 'उदद', 'మినుములు', 'ಉದ್ದು'
   ],
   chana: [
@@ -154,7 +175,7 @@ const CROP_SYNONYMS = {
     'चना', 'శనగలు', 'ಕಡಲೆ'
   ],
   tur: [
-    'tur', 'toor', 'arhar', 'red gram', 'kandulu', 'togari',
+    'tur dal', 'toor', 'arhar', 'red gram', 'kandulu', 'togari',
     'तुअर', 'अरहर', 'तूर', 'కందులు', 'ತೊಗರಿ'
   ],
   jowar: [
@@ -164,6 +185,28 @@ const CROP_SYNONYMS = {
   bajra: [
     'bajra', 'pearl millet', 'cumbu', 'sajjalu', 'sajje',
     'बाजरा', 'సజ్జలు', 'ಸಜ್ಜೆ'
+  ],
+  beetroot: [
+    'beetroot', 'beet', 'chukandar', 'బీట్‌రూట్', 'బీట్ రూట్', 'चुकंदर', 'ಬೀಟ್‌ರೂಟ್'
+  ],
+  peas: [
+    'peas', 'green peas', 'matar', 'batani', 'batanilu', 'batani',
+    'हरी मटर', 'मटर', 'బఠానీ', 'పచ్చి బఠానీ', 'ಬಟಾಣಿ'
+  ],
+  radish: [
+    'radish', 'raddish', 'mooli', 'mullangi', 'मूलंगी', 'मूली', 'ముల్లంగి', 'ಮೂಲಂಗಿ'
+  ],
+  drumstick: [
+    'drumstick', 'sahjan', 'munaga', 'munagakaya', 'nuggekayi',
+    'सहजन', 'మునగకాయ', 'నుಗ್ಗೆకాయ', 'ನುಗ್ಗೆಕಾಯಿ'
+  ],
+  mustard: [
+    'mustard', 'sarson', 'aavalu', 'avalu', 'sasuve',
+    'सरसों', 'आवालू', 'ఆవాలు', 'ಸಾಸಿವೆ'
+  ],
+  sapota: [
+    'sapota', 'chikoo', 'chikoos', 'cheeku', 'sapodilla',
+    'चीकू', 'సపోటా', 'ಸಪೋಟ'
   ]
 };
 

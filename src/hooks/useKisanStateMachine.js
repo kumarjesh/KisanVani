@@ -181,8 +181,10 @@ export function useKisanStateMachine(voiceEngine, initialLang = 'hi') {
 
     const topItems = catalog.items.slice(0, 3).map(it => {
       const name = currentLang === 'kn' ? it.cropInfo?.kannadaName : currentLang === 'te' ? it.cropInfo?.teluguName : currentLang === 'en' ? it.cropInfo?.name : it.cropInfo?.hindiName;
-      const rupeeWord = currentLang === 'en' ? 'Rupees' : currentLang === 'kn' ? 'ರೂಪಾಯಿ' : currentLang === 'te' ? 'రూపాయలు' : 'रुपये';
-      return `${name || it.cropName} ${it.modalPrice} ${rupeeWord}`;
+      if (currentLang === 'kn') return `${name || it.cropName} ಕ್ವಿಂಟಾಲ್‌ಗೆ ${it.modalPrice} ರೂಪಾಯಿ`;
+      if (currentLang === 'te') return `${name || it.cropName} క్వింటాలుకు ${it.modalPrice} రూపాయలు`;
+      if (currentLang === 'en') return `${name || it.cropName} ₹${it.modalPrice} per quintal`;
+      return `${name || it.cropName} ${it.modalPrice} रुपये प्रति क्विंटल`;
     }).join(', ');
 
     const spokenText = scripts.marketCatalogResponse(

@@ -119,7 +119,7 @@ export default function ResultCard({
               {language === 'kn' ? 'ಇಂದು ನಿಮ್ಮ ಮಂಡಿಯಲ್ಲಿ ಮಾರಾಟವಾಗುತ್ತಿರುವ ಬೆಳೆಗಳು' : language === 'te' ? 'ఈరోజు మార్కెట్లో అమ్ముడవుతున్న కూరగాయలు' : language === 'en' ? 'Commodities Trading in Mandi Today' : 'आज आपकी मंडी में बिक रही फसलें व सब्जियां'}
             </h3>
             <p className="text-[11px] font-bold text-gray-600">
-              {getMandiDisplayName(result.catalog.mandi)} • {result.catalog.mandi.state}
+              {getMandiDisplayName(result.catalog.mandi)} • {language === 'kn' ? 'ಪ್ರತಿ ಕ್ವಿಂಟಾಲ್ (100 kg) ದರ' : language === 'te' ? 'ధరలు: క్వింటాల్ (100 kg) కు' : language === 'en' ? 'Rates per Quintal (100 kg)' : 'भाव: प्रति क्विंटल (100 किग्रा)'}
             </p>
           </div>
 
@@ -146,16 +146,21 @@ export default function ResultCard({
                     </div>
                   </div>
 
-                  <div className="mt-1.5 pt-1 border-t border-gray-300 flex items-baseline justify-between">
-                    <div>
+                  <div className="mt-1.5 pt-1 border-t border-gray-300 flex items-end justify-between gap-1">
+                    <div className="min-w-0">
                       <span className="text-[10px] text-gray-600 font-bold block leading-none">
                         {language === 'kn' ? 'ದರ:' : language === 'te' ? 'ధర:' : language === 'en' ? 'Modal:' : 'आम भाव:'}
                       </span>
-                      <span className="text-sm font-black text-agri">
-                        ₹{item.modalPrice.toLocaleString('en-IN')}
-                      </span>
+                      <div className="flex items-baseline flex-wrap">
+                        <span className="text-sm font-black text-agri">
+                          ₹{item.modalPrice.toLocaleString('en-IN')}
+                        </span>
+                        <span className="text-[9px] font-bold text-gray-600 ml-0.5 whitespace-nowrap">
+                          {language === 'en' ? '/ Qtl' : language === 'kn' ? '/ ಕ್ವಿಂಟಾಲ್' : language === 'te' ? '/ క్వింటాల్' : '/ क्विंटल'}
+                        </span>
+                      </div>
                     </div>
-                    <span className={`text-[9px] font-extrabold px-1.5 py-0.5 rounded ${
+                    <span className={`text-[9px] font-extrabold px-1.5 py-0.5 rounded flex-shrink-0 ${
                       item.changeFromYesterday === null || item.changeFromYesterday === undefined
                         ? 'bg-emerald-100 text-emerald-900'
                         : item.changeFromYesterday > 0 
