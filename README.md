@@ -1,6 +1,6 @@
 # 🌾 KisanVani — Multilingual Voice Agricultural Assistant
 
-> Hands-free, voice-driven APMC market intelligence and weather spray advisories for smallholder farmers across India.
+> Hands-free, voice-driven Pan-India APMC market intelligence, MSP benchmarking, and hourly weather spray advisories for smallholder farmers.
 
 [![Docker Ready](https://img.shields.io/badge/Docker-Ready-2496ED?logo=docker&logoColor=white)](docker-compose.yml)
 [![Vite](https://img.shields.io/badge/Vite-6.1-646CFF?logo=vite&logoColor=white)](package.json)
@@ -8,78 +8,84 @@
 [![PWA / Android TWA](https://img.shields.io/badge/Android%20TWA-APK-3DDC84?logo=android&logoColor=white)](https://kisanvani-xi.vercel.app/)
 [![Zero API Keys Required](https://img.shields.io/badge/API%20Keys-Zero%20Required-success)](.env.example)
 
+🌐 **Live Web App:** [`https://kisanvani-xi.vercel.app/`](https://kisanvani-xi.vercel.app/)
+
 ---
 
 ## ⚡ Quick Start (Single-Command Docker Launch)
 
-You can launch and inspect KisanVani locally with a single command:
+Run the full application locally with a single command:
 
 ```bash
 docker compose up --build
 ```
 
-- **Local Port:** Open **`http://localhost:3000`** in your browser.
-- **Port Mapping:** Bound directly to `3000:3000` in [docker-compose.yml](docker-compose.yml).
-- **Direct App Screen:** Opens the production-built KisanVani application immediately (no default server or placeholder page).
-- **Zero API Keys Required:** Runs 100% out-of-the-box using browser-native Web Speech APIs and high-fidelity APMC auction databases. No `.env` or external secret keys needed.
+- **Local URL:** Open **`http://localhost:3000`** (`3000:3000` in [docker-compose.yml](docker-compose.yml)).
+- **Out-of-the-Box Startup:** Runs immediately without a `.env` file or secret API keys using Open-Meteo (zero-key weather & geocoding), BigDataCloud (zero-key reverse geocoding), device Web Speech APIs, and the built-in APMC benchmark store.
+- **Optional Live Agmarknet Key:** Set `DATA_GOV_IN_API_KEY` in `.env` (see [.env.example](.env.example)) or host environment variables to enable live Government of India `data.gov.in` mandi feeds via `/api/mandi`.
 
 ---
 
-## 🌟 Key Capabilities & Technical Highlights
+## 🌟 Key Features & Capabilities
 
-### 1. Specific Crop & Commodity Voice Intelligence
-- **Single Crop Rates:** When a farmer asks for a specific vegetable or crop (e.g., *"What is the rate of today's tomato?"*, *"ಟೊಮೇಟೊ ಬೆಲೆ ಎಷ್ಟು?"*, *"ఉల్లిపాయ ధర ఎంత?"*, *"आज आलू का भाव क्या है?"*), the AI isolates that crop and delivers **only** that crop's modal price, min-max auction range, and yesterday's difference.
-- **Full APMC Mandi Catalogs:** When a general question is asked (e.g., *"What is today's Monday rate?"*, *"What crops are trading in APMC?"*), it provides a complete city commodity catalog.
-- **22+ Supported Commodities:** Tomato, Onion, Potato, Green Chilli, Capsicum, French Beans, Cabbage, Carrot, Brinjal, Cauliflower, Ginger, Garlic, Ladyfinger (Okra), Cucumber, Lemon, Coriander, Wheat, Rice (Paddy), Maize, Cotton, Groundnut, Soybean.
+### 1. Pan-India Dynamic District Lookup (Beyond Fixed Hubs)
+- **11 Built-In Major APMC Hubs:** Ballari, Kolar, Bengaluru (Yeshwanthpur), Hubballi, Belagavi, Mysuru, Nashik (Lasalgaon), Indore, Azadpur (Delhi), Pune (Gultekdi), and Karnal.
+- **GPS Auto-Detect Across India:** Reverse-geocodes device coordinates into Indian **State & District** via BigDataCloud and queries `/api/mandi` dynamically across India's ~2,800+ Agmarknet APMCs.
+- **Manual District Lookup:** Search any Indian District + State directly inside the Mandi selector modal (forward-geocoded via Open-Meteo for matching weather coordinates) with automatic Agmarknet district spelling normalization (`Ballari` → `Bellary`, `Hubballi`/`Hubli` → `Dharwad`, `Belgaum` → `Belagavi`, `Bangalore` → `Bengaluru`, `Mysore` → `Mysuru`).
 
-### 2. Multilingual Voice Engine (4 Languages + Dialects)
-- **Languages:** **Hindi (हिंदी)**, **Kannada (ಕನ್ನಡ)**, **Telugu (తెలుగు)**, and **English (Testing UI)**.
-- **Dialect Code-Switching:** Recognizes regional dialect synonyms such as:
-  - *Onion:* Pyaz, Kanda, Erragadda, Eerulli, Ullagaddi (Ballari/North Karnataka).
-  - *Tomato:* Tamatar, Tamata, Tometo, Tomato, ಟೊಮ್ಯಾಟೊ, టమోటా.
-  - *Potato:* Aloo, Batata, Bangaladumpa, Aalugadde, Alugadda.
-  - *Chilli:* Mirchi, Pacchimirchi, Menasinakayi, Byadgi.
-- **Acoustic Comprehension:** Speaks all responses at **0.9x speed** with clean audio-queue cancellation and mobile autoplay safeguards.
+### 2. Specific Crop Rates, Full APMC Catalogs & Nearby Comparison
+- **Single-Crop Voice Queries:** Asking for a specific crop (e.g., *"What is the rate of today's tomato?"*, *"ಟೊಮೇಟೊ ಬೆಲೆ ಎಷ್ಟು?"*, *"ఉల్లిపాయ ధర ఎంత?"*, *"आज आलू का भाव क्या है?"*) isolates only that commodity's modal rate, min–max corridor, day-over-day delta, and MSP comparison across **39 supported crops & vegetables**.
+- **Full Market Catalogs:** General queries (e.g., *"What is today's mandi rate?"*, *"Aaj mandi mein kya bik raha hai?"*) return the complete commodity list trading at the selected APMC, with tap-to-inspect drilldown per crop.
+- **Nearby Mandi Price Comparison:** Asking *"Where is tomato selling highest near me?"* or tapping **Compare Nearby** queries nearby APMCs in parallel, ranking yards highest-to-lowest with approximate distance (`km`) and price spread (`+₹/qtl`).
 
-### 3. City-Specific APMC Mandi Lock & GPS Detection
-- **Major APMCs:**
-  - **Ballari APMC** (Karnataka - Bellary Red Onion, Byadgi Chilli, Veggies)
-  - **Kolar APMC** (Karnataka - Asia's 2nd Largest Tomato Market)
-  - **Bengaluru (Yeshwanthpur)**, **Hubballi**, **Belagavi**, **Mysuru**
-  - **Nashik (Lasalgaon)** (Maharashtra - India's Onion Capital)
-  - **Indore**, **Azadpur (Delhi)**, **Pune**, **Karnal**
-- **GPS Auto-Detect:** Calculates nearest physical APMC yard using the **Haversine formula** from device coordinates.
+### 3. Instant Per-Kg / Per-Bag Unit Converter & Voice Quantity Calculator
+- **1-Tap Unit Switcher:** Flip displayed rates instantaneously across **`100kg (Qtl)`**, **`1 kg`**, **`50kg Bag`**, and **`25kg Crate`** on Single Crop, Market Catalog, Nearby Compare, and Morning Brief cards.
+- **Spoken Quantity Valuation:** Asking *"Rate of 20 bags of onion in Nashik mandi"* extracts both quantity and unit, switches the unit toggle, displays the estimated harvest total, and speaks the calculated payout aloud.
 
-### 4. Village Weather & Chemical Spray Advisory
-- Localized weather forecasts with pesticide spray advisories.
-- Alerts farmers when rain probability is high ($\ge 40\%$) with a bold **Crossed-Out Sprayer Icon** to prevent wasting expensive chemicals.
-- Fully localized 3-day forecast strips:
-  - **Telugu:** `ఈరోజు` (Today), `రేపు` (Tomorrow), `ఎల్లుండి` (Day 3), and `వర్షం: %` (Rain).
-  - **Kannada:** `ಇಂದು`, `ನಾಳೆ`, `ನಾಡಿದ್ದು`, and `ಮಳೆ: %`.
-  - **Hindi:** `आज`, `कल`, `परसों`, and `बारिश: %`.
-  - **English:** `Today`, `Tomorrow`, `Day 3`, and `Rain: %`.
+### 4. Real 7-Day Price Charts, Genuine Daily Deltas & Auction Provenance
+- **7-Day History Sparkline Chart:** Queries `/api/mandi?mode=history&days=7` in parallel across recent auction dates, merges with `localStorage` daily price snapshots, and plots a clean SVG trend sparkline alongside 7/30-day average comparison.
+- **Authentic Day-over-Day Change:** Computes `changeFromYesterday` strictly when prior trading day records (`previousDayRecords`) exist in Agmarknet—never fabricated estimates.
+- **Transparent Auction Provenance Drawer:** Tapping the live/reference status badge opens an official inspection drawer displaying **APMC Yard**, **District/State**, **Commodity**, **Variety/Grade**, **Arrival Date**, **Data Feed**, **Source Agency**, and a direct verification link to [`agmarknet.gov.in`](https://agmarknet.gov.in/).
 
-### 5. 30-Day Monthly Price Trends & Analytics
-- Compares current daily auction prices against the 30-day moving average.
-- Visual trend corridor showing monthly high, monthly low, and historical gain/loss pill.
+### 5. Government MSP Comparison Bar
+- Displays official Central Government **2026–27 MSP (Minimum Support Price)** floors beside live APMC modal rates for **13 regulated crops**: Wheat, Rice (Paddy), Maize, Jowar, Bajra, Moong, Urad, Chana, Tur, Groundnut, Soybean, Cotton, and Mustard.
+- Shows green **`✅ Above MSP`** vs warning **`⚠️ Below MSP`** indicators to help smallholders guard against distress sales.
 
-### 6. Evaluator Demo Simulator (One-Tap Test Chips)
-- Built-in bottom drawer with pre-configured chips to test every scenario without speaking into a microphone:
-  - Single Crop Rates (Hindi, Kannada, Telugu, English).
-  - City Market Vegetable Catalogs.
-  - 30-Day Monthly Trends.
-  - Weather Alerts with Crossed-Out Sprayers.
-  - Acoustic Noise Retry & Phonetic Ambiguity Confirmations.
+### 6. Live Open-Meteo Weather, Hourly Spraying Windows & Disease Warnings
+- **Coordinate-Locked Live Weather:** Fetches real-time `current`, `daily`, and `hourly` conditions from Open-Meteo (zero API keys) for both built-in hubs and Pan-India dynamic districts.
+- **Hourly Spraying Windows:** Analyzes daytime wind speed, rain probability, and WMO conditions to identify safe continuous spray hours and displays **Morning (`6AM–11AM`)**, **Afternoon (`12PM–4PM`)**, and **Evening (`5PM–8PM`)** blocks alongside the **Crossed-Out / Allowed Sprayer** icons.
+- **Crop Disease & Weather Risk Alerts:** Flags sustained high humidity + moderate warmth (**Fungal / Blight Risk Alert**), hot dry spells (**Thrips & Heat Stress**), and cool humid nights (**Cool Dew / Mildew Watch**) in all 4 languages.
+- **Localized 3-Day Forecast:** Spoken and rendered locally (Telugu: `ఈరోజు`, `రేపు`, `ఎల్లుండి`; Kannada: `ಇಂದು`, `ನಾಳೆ`, `ನಾಡಿದ್ದು`; Hindi: `आज`, `कल`, `परसों`; English: `Today`, `Tomorrow`, `Day 3`).
+
+### 7. Saved "My Crops" & 1-Tap Morning Voice Brief
+- Star (`⭐`) up to 5 favorite crops on any crop card (`localStorage` persisted).
+- Tap **⭐ Brief** in the top bar—or ask *"Morning brief for my crops"*—for a single daily briefing summarizing starred crop rates, MSP status, today's best spray window, and disease alerts.
+
+### 8. Multilingual Voice Engine, Pinned Mobile UI & Demo Simulator
+- **4 Languages + Dialect Synonyms:** **Hindi (हिंदी)**, **Kannada (ಕನ್ನಡ)**, **Telugu (తెలుగు)**, and **English (Testing UI)**, recognizing regional code-switched crop names (*Pyaz / Kanda / Erragadda / Eerulli / Ullagaddi*, etc.) and speaking responses at **0.9x speed**.
+- **Single-Screen `100dvh` Mobile Layout:** Fixed top language & Pan-India mandi bar, internally scrollable result cards, and a pinned bottom **Listen Again (Replay)** + **Demo Simulator** action bar.
+- **One-Tap Demo Simulator:** Pre-configured utterance chips covering Nearby APMC Comparison, Quantity/Bag Valuation, Morning Brief, City Catalog, 7-Day Chart, Regional Languages, Weather Advisory, Noise Retry, Slot Filling, and Phonetic Ambiguity fallback.
+
+---
+
+## 🔌 API & Data Architecture
+
+| Endpoint / Provider | Purpose | Auth Required | Fallback Behavior |
+| :--- | :--- | :--- | :--- |
+| `/api/mandi` (`mode=live`) | Current + recent variety-wise `data.gov.in` Agmarknet auction prices & `previousDayRecords` | Optional `DATA_GOV_IN_API_KEY` | Returns `sample_apmc_feed`; client seamlessly uses built-in APMC benchmark rates |
+| `/api/mandi` (`mode=history`) | Parallel multi-day chronological price history for 7-day SVG charts | Optional `DATA_GOV_IN_API_KEY` | Merges cached local daily snapshots & monthly baselines |
+| `api.open-meteo.com/v1/forecast` | Hyper-local current weather, hourly spray windows, & 3-day forecasts | None (Zero-key) | Falls back cleanly to city `WEATHER_FORECASTS` offline data |
+| `api.bigdatacloud.net` & Open-Meteo Geocoding | Pan-India GPS State/District reverse lookup & manual district coordinates | None (Zero-key) | Falls back to Haversine nearest distance across the 11 built-in APMC hubs |
 
 ---
 
 ## 📱 Android Standalone App (TWA / Bubblewrap APK)
 
-KisanVani is packaged as an Android Trusted Web Activity (TWA) using Google's Bubblewrap CLI:
+KisanVani is packaged as an Android Trusted Web Activity (TWA) using Bubblewrap CLI:
 - **Package ID:** `com.kisanvani.app`
 - **Target URL:** `https://kisanvani-xi.vercel.app/`
-- **Digital Asset Links:** Verified at `/.well-known/assetlinks.json` against Google Statement List API.
-- **Full-Screen Display:** Runs in standalone full-screen mode with **no top Chrome URL address bar**.
+- **Digital Asset Links:** Configured at `public/.well-known/assetlinks.json`.
+- **Full-Screen Display:** Launches in standalone mode with no top browser address bar.
 
 ---
 
@@ -89,7 +95,7 @@ KisanVani is packaged as an Android Trusted Web Activity (TWA) using Google's Bu
 - Node.js >= 18
 - Modern Web Browser (Chrome, Edge, or Safari)
 
-### Installation
+### Installation & Run
 ```bash
 # Clone the repository
 git clone https://github.com/kumarjesh/KisanVani.git
@@ -98,7 +104,7 @@ cd KisanVani
 # Install dependencies
 npm install
 
-# Run Vite dev server
+# Run Vite dev server (mounts /api/mandi middleware automatically)
 npm run dev
 ```
 
@@ -113,39 +119,43 @@ Open `http://localhost:3000`.
 
 ## 📂 Project Architecture
 
-```
+```text
 KisanVani/
-├── Dockerfile                  # Multi-stage production container
-├── docker-compose.yml          # Single-command Docker orchestration (port 3000:3000)
-├── .dockerignore               # Docker build exclusions
-├── .env.example                # Documented configuration with placeholder keys
-├── package.json                # Project dependencies and preview scripts
+├── api/
+│   └── mandi.js                      # Serverless & Vite middleware Agmarknet proxy (live + 7-day history + district aliases)
 ├── public/
-│   ├── manifest.json           # Web App Manifest (PWA)
 │   ├── .well-known/
-│   │   └── assetlinks.json     # Digital Asset Links for Android TWA
-│   └── icons/                  # High-resolution app icons
+│   │   └── assetlinks.json           # Digital Asset Links for Android TWA
+│   ├── manifest.json                 # Web App Manifest (PWA)
+│   └── icon-*.png / favicon.svg      # App icons
 ├── src/
-│   ├── App.jsx                 # Main layout & state orchestrator
 │   ├── components/
-│   │   ├── CityMandiSelector.jsx    # APMC selector with GPS Haversine detection
-│   │   ├── DemoSimulatorModal.jsx   # Evaluator test chips & scenario simulator
-│   │   ├── FallbackViews.jsx        # Noise retry, ambiguity, and visual grid
-│   │   ├── HeaderLanguagePill.jsx   # 4-language toggle pill (Hindi, Kannada, Telugu, English)
-│   │   ├── MicController.jsx        # 160px circular mic with ripple animations
-│   │   ├── ResultCard.jsx           # Single crop, catalog, trend & weather cards
-│   │   └── icons/CustomIcons.jsx    # High-contrast SVG vector icons & sprayers
+│   │   ├── CityMandiSelector.jsx     # Pan-India GPS + State/District lookup & APMC selector modal
+│   │   ├── DemoSimulatorModal.jsx    # Evaluator test chips & utterance simulator
+│   │   ├── FallbackViews.jsx         # Noise retry, phonetic ambiguity, & 6-card visual grid
+│   │   ├── HeaderLanguagePill.jsx    # 4-language toggle pill (Hindi, Kannada, Telugu, English)
+│   │   ├── MicController.jsx         # 160px home mic & compact docked header mic
+│   │   ├── ResultCard.jsx            # Catalog, single crop, unit converter, MSP bar, 7-day SVG chart, nearby compare, weather, morning brief, & provenance drawer
+│   │   └── icons/CustomIcons.jsx     # Sunlight-readable SVG produce & sprayer icons
 │   ├── data/
-│   │   └── mockDatabase.js          # APMC auction database & localized scripts
+│   │   └── mockDatabase.js           # 11 built-in APMCs, 39 crops, 13 Central MSP floors, reference prices, & 4-language speech scripts
 │   ├── hooks/
-│   │   ├── useKisanStateMachine.js  # 5-stage voice state machine
-│   │   └── useVoiceEngine.js        # Web Speech API wrapper (STT & TTS)
+│   │   ├── useKisanStateMachine.js   # Finite voice state machine (unit quotes, nearby compare, morning brief, saved crops, live queries)
+│   │   └── useVoiceEngine.js         # Web Speech API wrapper (STT & 0.9x TTS)
 │   ├── services/
-│   │   └── mandiService.js          # City APMC data service & live fallback
-│   └── utils/
-│   │   └── nlpParser.js             # Code-switching dialect NLP parser
-└── api/
-    └── mandi.js                # Serverless Agmarknet proxy endpoint
+│   │   ├── mandiService.js           # Agmarknet client cache, GPS geocoding, nearby APMC ranking, unit conversion, MSP checks, & 7-day history
+│   │   └── weatherService.js         # Open-Meteo weather client, hourly spray-window analyzer, & crop disease risk rules
+│   ├── utils/
+│   │   └── nlpParser.js              # Multilingual dialect parser, quantity/unit extractor, & intent classifier
+│   ├── App.jsx                       # Pinned 100dvh container, Morning Brief pill, & state wiring
+│   ├── index.css                     # Tailwind CSS setup
+│   └── main.jsx                      # React entry point
+├── Dockerfile                        # Multi-stage production container
+├── docker-compose.yml                # Single-command Docker launch (port 3000:3000)
+├── vercel.json                       # Vercel bom1 region routing
+├── vite.config.js                    # Vite build & /api/mandi dev/preview middleware
+├── .env.example                      # Optional DATA_GOV_IN_API_KEY template
+└── package.json                      # Dependencies & scripts
 ```
 
 ---
