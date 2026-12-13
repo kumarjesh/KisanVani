@@ -1,7 +1,9 @@
 import React from 'react';
 import { Mic, Volume2 } from 'lucide-react';
 import { VOICE_STATES } from '../hooks/useKisanStateMachine';
-import { CROPS, MANDIS } from '../data/mockDatabase';
+import { CROPS } from '../data/mockDatabase';
+import { mandiService } from '../services/mandiService';
+import { getLocalizedCropName as translateCropName, getLocalizedMandiName as translateMandiName, t } from '../data/translations';
 
 /**
  * MicController - Centered 160px circular pulsing button with animated waveform.
@@ -30,79 +32,46 @@ export default function MicController({
   const isSpeakingState = currentState === VOICE_STATES.SPEAKING || (isSpeaking && !isListeningState);
   const isIdleState = !isListeningState && !isSpeakingState;
 
-  // Visual status text localized
+  // Visual status text localized across all 14 languages
   const getStatusText = () => {
-    if (isFetchingLive) {
-      return language === 'kn' ? 'ಲೈವ್ ಡೇಟಾ ಪಡೆಯಲಾಗುತ್ತಿದೆ...' : language === 'te' ? 'లైవ్ సమాచారం తెస్తున్నాము...' : language === 'en' ? 'Fetching live data...' : 'लाइव जानकारी ला रहे हैं...';
-    }
-    if (isListeningState) {
-      return language === 'kn' ? 'ಆಲಿಸುತ್ತಿದೆ... ಮಾತನಾಡಿ' : language === 'te' ? 'వింటున్నాను... మాట్లాడండి' : language === 'en' ? 'Listening... Speak now' : 'सुन रहा हूँ... बोलिए';
-    }
-    if (isSpeakingState) {
-      return language === 'kn' ? 'ಉತ್ತರಿಸುತ್ತಿದೆ...' : language === 'te' ? 'సమాధానం ఇస్తున్నాను...' : language === 'en' ? 'Answering...' : 'उत्तर दे रहा हूँ...';
-    }
+    if (isFetchingLive) return t('fetchingLive', language);
+    if (isListeningState) return t('listeningSpeak', language);
+    if (isSpeakingState) return t('answering', language);
     switch (currentState) {
       case VOICE_STATES.SLOT_PROMPT:
-        return language === 'kn' ? 'ಮಂಡಿಯ ಹೆಸರನ್ನು ತಿಳಿಸಿ' : language === 'te' ? 'మార్కెట్ పేరు చెప్పండి' : language === 'en' ? 'Please specify Mandi / Market' : 'मंडी का नाम बताइए';
+        return t('slotPrompt', language);
       case VOICE_STATES.FOLLOW_UP:
-        return language === 'kn' ? 'ಇನ್ನೇನಾದರೂ ಕೇಳಬೇಕೆ?' : language === 'te' ? 'ఇంకేమైనా అడగాలా?' : language === 'en' ? 'Ask anything else?' : 'कुछ और पूछना है?';
+        return t('followUpPrompt', language);
       case VOICE_STATES.NOISE_RETRY:
-        return language === 'kn' ? 'ಫೋನ್ ಅನ್ನು ಹತ್ತಿರ ಹಿಡಿಯಿರಿ' : language === 'te' ? 'ఫోన్ దగ్గరగా పెట్టండి' : language === 'en' ? 'Bring phone closer' : 'फोन मुंह के पास लाएं';
+        return t('noiseShort', language);
       case VOICE_STATES.IDLE:
       default:
-        return language === 'kn' ? 'ಮಾತನಾಡಲು ಹಸಿರು ಬಟನ್ ಒತ್ತಿರಿ' : language === 'te' ? 'మాట్లాడటానికి పచ్చ బటన్ నొక్కండి' : language === 'en' ? 'Tap green button to speak' : 'बोलने के लिए हरा बटन दबाएं';
+        return t('tapSpeak', language);
     }
   };
 
   // Button center label localized
   const getMicButtonLabel = () => {
-    if (isListeningState) {
-      return language === 'kn' ? 'ಆಲಿಸುತ್ತಿದೆ' : language === 'te' ? 'వింటున్నాను' : language === 'en' ? 'Listening' : 'सुन रहा हूँ';
-    }
-    if (isSpeakingState) {
-      return language === 'kn' ? 'ಮಾತನಾಡುತ್ತಿದೆ' : language === 'te' ? 'మాట్లాడుతున్నాను' : language === 'en' ? 'Speaking' : 'बोल रहा हूँ';
-    }
-    return language === 'kn' ? 'ಮೈಕ್ ಒತ್ತಿ' : language === 'te' ? 'మైక్ నొక్కండి' : language === 'en' ? 'Tap Mic' : 'माइक दबाएं';
+    if (isListeningState) return t('micListening', language);
+    if (isSpeakingState) return t('micSpeaking', language);
+    return t('micTap', language);
   };
 
   // Transcript title localized
-  const getTranscriptTitle = () => {
-    return language === 'kn' ? 'ನಿಮ್ಮ ಧ್ವನಿ (Transcript):' : language === 'te' ? 'మీ స్వరం (Transcript):' : language === 'en' ? 'Your Voice (Transcript):' : 'आपकी आवाज़ (Transcript):';
-  };
+  const getTranscriptTitle = () => t('transcriptTitle', language);
 
   // Transcript placeholder example localized
-  const getTranscriptPlaceholder = () => {
-    return language === 'kn' 
-      ? 'ಉದಾಹರಣೆ: "ಇಂದು ಬಳ್ಳಾರಿ ಮಾರುಕಟ್ಟೆಯಲ್ಲಿ ಈರುಳ್ಳಿ ಬೆಲೆ ಎಷ್ಟು?"' 
-      : language === 'te' 
-      ? 'ఉదాహరణ: "ఈరోజు బళ్లారి మార్కెట్‌లో ఉల్లిపాయ ధర ఎంత?"' 
-      : language === 'en'
-      ? 'Example: "What is today\'s onion rate in Ballari mandi?"'
-      : 'उदाहरण: "आज नासिक मंडी में प्याज का भाव क्या है?"';
-  };
+  const getTranscriptPlaceholder = () => t('transcriptExample', language);
 
   // Countdown badge label localized
-  const getCountdownLabel = () => {
-    return language === 'kn' ? `ಸಮಯ ಬಾಕಿ: ${countdownSeconds}s` : language === 'te' ? `సమయం మిగిలింది: ${countdownSeconds}s` : language === 'en' ? `Time left: ${countdownSeconds}s` : `समय शेष: ${countdownSeconds}s`;
-  };
+  const getCountdownLabel = () => `${t('timeLeftPrefix', language)} ${countdownSeconds}s`;
 
   // Entity names localized
-  const getLocalizedCropName = (cropKey) => {
-    const crop = CROPS[cropKey];
-    if (!crop) return cropKey;
-    if (language === 'kn') return crop.kannadaName || crop.name;
-    if (language === 'te') return crop.teluguName || crop.name;
-    if (language === 'en') return crop.name;
-    return crop.hindiName || crop.name;
-  };
+  const getLocalizedCropName = (cropKey) => translateCropName(cropKey, language, CROPS);
 
   const getLocalizedMandiName = (mandiKey) => {
-    const mandi = MANDIS[mandiKey];
-    if (!mandi) return mandiKey;
-    if (language === 'kn') return mandi.kannadaName || mandi.name;
-    if (language === 'te') return mandi.teluguName || mandi.name;
-    if (language === 'en') return mandi.name;
-    return mandi.hindiName || mandi.name;
+    const mandi = mandiService.getMandiById(mandiKey);
+    return mandi ? translateMandiName(mandi, language) : mandiKey;
   };
 
   const cropName = activeSlots.crop ? getLocalizedCropName(activeSlots.crop) : null;

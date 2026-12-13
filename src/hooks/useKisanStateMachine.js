@@ -1,8 +1,14 @@
 import { useState, useRef, useEffect, useCallback } from 'react';
 import { parseTranscript } from '../utils/nlpParser.js';
 import { LOCALIZED_SCRIPTS, MANDIS, CROPS } from '../data/mockDatabase.js';
-import { mandiService, convertPriceByUnit, UNIT_DEFS } from '../services/mandiService.js';
-import { weatherService } from '../services/weatherService.js';
+import { mandiService, convertPriceByUnit } from '../services/mandiService.js';
+import { weatherService, getWeatherTextsForLang } from '../services/weatherService.js';
+import {
+  getLocalizedCropName,
+  getLocalizedMandiName,
+  getLocalizedUnitSuffix,
+} from '../data/translations.js';
+import { EXTRA_TREND_ADVICE } from '../data/langSpeechWeather.js';
 
 export const VOICE_STATES = {
   IDLE: 'IDLE',
@@ -17,18 +23,14 @@ export const VOICE_STATES = {
 
 function getLocalizedLabel(obj = {}, lang = 'hi', fallbackKey = 'name') {
   if (!obj) return '';
-  if (lang === 'kn') return obj.kannadaName || obj.name || '';
-  if (lang === 'te') return obj.teluguName || obj.name || '';
-  if (lang === 'en') return obj[fallbackKey] || obj.name || '';
-  return obj.hindiName || obj.name || '';
+  if (obj.district && (obj.famousFor !== undefined || obj.isCustom)) {
+    return getLocalizedMandiName(obj, lang);
+  }
+  return getLocalizedCropName(obj, lang, CROPS) || obj[fallbackKey] || obj.name || '';
 }
 
 function getLocalizedUnitWord(unitType = 'quintal', lang = 'hi') {
-  const def = UNIT_DEFS[unitType] || UNIT_DEFS.quintal;
-  if (lang === 'kn') return def.shortKn;
-  if (lang === 'te') return def.shortTe;
-  if (lang === 'en') return def.shortEn;
-  return def.shortHi;
+  return getLocalizedUnitSuffix(unitType, lang);
 }
 
 export function useKisanStateMachine(voiceEngine, initialLang = 'hi') {
@@ -239,7 +241,8 @@ export function useKisanStateMachine(voiceEngine, initialLang = 'hi') {
       if (currentLang === 'kn') return `${name} ಕ್ವಿಂಟಾಲ್‌ಗೆ ${it.modalPrice} ರೂಪಾಯಿ`;
       if (currentLang === 'te') return `${name} క్వింటాలుకు ${it.modalPrice} రూపాయలు`;
       if (currentLang === 'en') return `${name} ₹${it.modalPrice} per quintal`;
-      return `${name} ${it.modalPrice} रुपये प्रति क्विंटल`;
+      if (currentLang === 'hi') return `${name} ${it.modalPrice} रुपये प्रति क्विंटल`;
+      return `${name} ₹${it.modalPrice} / ${getLocalizedUnitSuffix('quintal', currentLang)}`;
     }).join(', ');
 
     const spokenText = scripts.marketCatalogResponse(
@@ -282,7 +285,19 @@ export function useKisanStateMachine(voiceEngine, initialLang = 'hi') {
     const scripts = LOCALIZED_SCRIPTS[currentLang] || LOCALIZED_SCRIPTS.hi;
     const spokenCropName = getLocalizedLabel(trendData.cropInfo, currentLang);
     const spokenMandiName = getLocalizedLabel(trendData.mandiInfo, currentLang);
-    const recText = currentLang === 'kn' ? trendData.recommendationKn : currentLang === 'te' ? trendData.recommendationTe : currentLang === 'en' ? trendData.recommendationEn : trendData.recommendationHi;
+    const extraAdvice = EXTRA_TREND_ADVICE[currentLang]
+      ? EXTRA_TREND_ADVICE[currentLang][trendData.diff >= 0 ? 0 : 1]
+      : '';
+    const recText =
+      currentLang === 'kn'
+        ? trendData.recommendationKn
+        : currentLang === 'te'
+        ? trendData.recommendationTe
+        : currentLang === 'en'
+        ? trendData.recommendationEn
+        : currentLang === 'hi'
+        ? trendData.recommendationHi
+        : extraAdvice || trendData.recommendationEn;
 
     const spokenText = scripts.monthlyTrendResponse(
       spokenMandiName,
@@ -330,14 +345,10 @@ export function useKisanStateMachine(voiceEngine, initialLang = 'hi') {
     if (seq !== requestSeqRef.current) return;
 
     const scripts = LOCALIZED_SCRIPTS[currentLang] || LOCALIZED_SCRIPTS.hi;
-    const bestWin = weatherData.sprayWindows?.bestWindow;
-    const winText = bestWin
-      ? (currentLang === 'kn' ? bestWin.kn : currentLang === 'te' ? bestWin.te : currentLang === 'en' ? bestWin.en : bestWin.hi)
-      : '';
+    const wTexts = getWeatherTextsForLang(weatherData, currentLang);
+    const winText = wTexts.bestWindowText || '';
     const dRisk = weatherData.diseaseRisk;
-    const riskText = dRisk && dRisk.severity !== 'low'
-      ? (currentLang === 'kn' ? dRisk.titleKn : currentLang === 'te' ? dRisk.titleTe : currentLang === 'en' ? dRisk.titleEn : dRisk.titleHi)
-      : '';
+    const riskText = dRisk && dRisk.severity !== 'low' ? (wTexts.diseaseTitle || '') : '';
     const detailSnippet = [winText, riskText].filter(Boolean).join('. ');
 
     const spokenText = scripts.weatherResponse(
@@ -445,15 +456,9 @@ export function useKisanStateMachine(voiceEngine, initialLang = 'hi') {
       return `${name} ₹${it.priceData.modalPrice}`;
     }).join(', ');
 
-    const bw = weatherData.sprayWindows?.bestWindow;
-    const sprayWin = bw
-      ? (currentLang === 'kn' ? bw.kn : currentLang === 'te' ? bw.te : currentLang === 'en' ? bw.en : bw.hi)
-      : (currentLang === 'kn' ? weatherData.today.sprayReasonKn : currentLang === 'te' ? weatherData.today.sprayReasonTe : currentLang === 'en' ? weatherData.today.sprayReasonEn : weatherData.today.sprayReasonHi);
-
-    const dr = weatherData.diseaseRisk;
-    const diseaseText = dr
-      ? (currentLang === 'kn' ? dr.titleKn : currentLang === 'te' ? dr.titleTe : currentLang === 'en' ? dr.titleEn : dr.titleHi)
-      : '';
+    const wTexts = getWeatherTextsForLang(weatherData, currentLang);
+    const sprayWin = wTexts.bestWindowText || wTexts.sprayReason || '';
+    const diseaseText = wTexts.diseaseTitle || '';
 
     const spokenText = scripts.morningBriefResponse(spokenMandiName, cropsSummary, sprayWin, diseaseText);
 
@@ -651,7 +656,7 @@ export function useKisanStateMachine(voiceEngine, initialLang = 'hi') {
       });
       transitionTo(VOICE_STATES.AMBIGUOUS_CONFIRM);
       const scripts = LOCALIZED_SCRIPTS[currentLang] || LOCALIZED_SCRIPTS.hi;
-      const candidateLabel = currentLang === 'kn' ? 'ಆಲೂಗಡ್ಡೆ' : currentLang === 'te' ? 'బంగాళాదుంప' : currentLang === 'en' ? 'Potato' : 'आलू';
+      const candidateLabel = getLocalizedCropName('potato', currentLang, CROPS);
       speakText(scripts.ambiguousConfirm(candidateLabel), null, currentLang);
       return;
     }

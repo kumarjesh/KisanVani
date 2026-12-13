@@ -1,4 +1,5 @@
 import { MANDIS, WEATHER_FORECASTS } from '../data/mockDatabase.js';
+import { EXTRA_WEATHER_TRANSLATIONS } from '../data/langSpeechWeather.js';
 
 const WEATHER_CACHE_TTL_MS = 15 * 60 * 1000; // 15 minutes
 const weatherCache = {};
@@ -9,6 +10,7 @@ const weatherCache = {};
 function describeWmoCode(code = 0) {
   if (code === 0) {
     return {
+      wmoKey: 'clear',
       icon: 'sun-cloud',
       en: 'Clear & Sunny Sky',
       hi: 'साफ आसमान व धूप',
@@ -18,6 +20,7 @@ function describeWmoCode(code = 0) {
   }
   if (code >= 1 && code <= 3) {
     return {
+      wmoKey: code === 3 ? 'overcast' : 'partly_cloudy',
       icon: 'sun-cloud',
       en: code === 3 ? 'Overcast Clouds' : 'Partly Cloudy',
       hi: code === 3 ? 'घने बादल छाए हैं' : 'हल्के बादल व धूप',
@@ -27,6 +30,7 @@ function describeWmoCode(code = 0) {
   }
   if (code === 45 || code === 48) {
     return {
+      wmoKey: 'fog',
       icon: 'sun-cloud',
       en: 'Morning Fog / Mist',
       hi: 'हल्का कोहरा व धुंध',
@@ -36,6 +40,7 @@ function describeWmoCode(code = 0) {
   }
   if (code >= 51 && code <= 57) {
     return {
+      wmoKey: 'drizzle',
       icon: 'rain',
       en: 'Light Drizzle',
       hi: 'हल्की रिमझिम फुहारें',
@@ -45,6 +50,7 @@ function describeWmoCode(code = 0) {
   }
   if ((code >= 61 && code <= 67) || (code >= 80 && code <= 82)) {
     return {
+      wmoKey: 'rain',
       icon: 'rain',
       en: 'Rain & Showers',
       hi: 'बारिश की संभावना',
@@ -54,6 +60,7 @@ function describeWmoCode(code = 0) {
   }
   if (code >= 95) {
     return {
+      wmoKey: 'thunder',
       icon: 'rain',
       en: 'Thunderstorms Likely',
       hi: 'गरज के साथ तेज बारिश',
@@ -62,6 +69,7 @@ function describeWmoCode(code = 0) {
     };
   }
   return {
+    wmoKey: 'fair',
     icon: 'sun-cloud',
     en: 'Fair Weather',
     hi: 'सामान्य मौसम',
@@ -79,6 +87,7 @@ function buildSprayAdvisory({ rainProb, precipitationMm, windSpeedKmh, weatherCo
 
   if (highRainRisk) {
     return {
+      sprayKey: 'hold_rain',
       sprayAdvisory: false,
       sprayReasonEn: `Do not spray today: ${rainProb}% rain chance risks washing away pesticides.`,
       sprayReasonHi: `आज दवा का छिड़काव न करें: बारिश की ${rainProb}% संभावना से दवा धुल सकती है।`,
@@ -89,6 +98,7 @@ function buildSprayAdvisory({ rainProb, precipitationMm, windSpeedKmh, weatherCo
 
   if (highWindRisk) {
     return {
+      sprayKey: 'hold_wind',
       sprayAdvisory: false,
       sprayReasonEn: `Hold spraying: Strong winds (${windSpeedKmh} km/h) can cause spray drift.`,
       sprayReasonHi: `छिड़काव टालें: तेज हवा (${windSpeedKmh} km/h) से दवा उड़ सकती है।`,
@@ -98,6 +108,7 @@ function buildSprayAdvisory({ rainProb, precipitationMm, windSpeedKmh, weatherCo
   }
 
   return {
+    sprayKey: 'good',
     sprayAdvisory: true,
     sprayReasonEn: `Good conditions for spraying (${rainProb}% rain risk, wind ${windSpeedKmh} km/h).`,
     sprayReasonHi: `मौसम अनुकूल है (${rainProb}% बारिश, हवा ${windSpeedKmh} km/h), छिड़काव किया जा सकता है।`,
@@ -479,6 +490,8 @@ export async function fetchLiveWeather(mandiId = 'kolar', options = {}) {
             minTemp: Math.round(todayMinTemp),
             unit: '°C',
             rainProbability: rainProb,
+            wmoKey: cond.wmoKey,
+            sprayKey: advisory.sprayKey,
             condition: cond.en,
             conditionEn: cond.en,
             conditionHi: cond.hi,
@@ -534,6 +547,8 @@ export async function fetchLiveWeather(mandiId = 'kolar', options = {}) {
     source: 'offline_fallback',
     today: {
       ...fallback.today,
+      wmoKey: 'fair',
+      sprayKey: fallback.today.sprayAdvisory ? 'good' : 'hold_rain',
       maxTemp: fallbackTemp + 2,
       minTemp: fallbackTemp - 6,
       conditionEn: fallback.today.conditionEn || fallback.today.condition,
@@ -571,7 +586,52 @@ export async function fetchLiveWeather(mandiId = 'kolar', options = {}) {
   };
 }
 
+export function getWeatherTextsForLang(weatherData, lang = 'hi') {
+  if (!weatherData) return {};
+  const tData = weatherData.today || {};
+  const bw = weatherData.sprayWindows?.bestWindow;
+  const dr = weatherData.diseaseRisk;
+
+  if (['hi', 'kn', 'te', 'en'].includes(lang)) {
+    const cap = lang === 'kn' ? 'Kn' : lang === 'te' ? 'Te' : lang === 'en' ? 'En' : 'Hi';
+    return {
+      condition: tData[`condition${cap}`] || tData.condition || '',
+      sprayReason: tData[`sprayReason${cap}`] || tData.sprayReasonHi || '',
+      bestWindowText: bw ? (bw[lang] || bw.en) : '',
+      slotLabel: (slot) => slot?.[lang] || slot?.en || '',
+      dayTitle: (idx) => {
+        if (lang === 'te') return idx === 0 ? 'ఈరోజు' : idx === 1 ? 'రేపు' : 'ఎల్లుండి';
+        if (lang === 'kn') return idx === 0 ? 'ಇಂದು' : idx === 1 ? 'ನಾಳೆ' : 'ನಾಡಿದ್ದು';
+        if (lang === 'en') return idx === 0 ? 'Today' : idx === 1 ? 'Tomorrow' : 'Day 3';
+        return idx === 0 ? 'आज' : idx === 1 ? 'कल' : 'परसों';
+      },
+      diseaseTitle: dr ? (dr[`title${cap}`] || dr.titleEn) : '',
+      diseaseAdvice: dr ? (dr[`advice${cap}`] || dr.adviceEn) : '',
+    };
+  }
+
+  const ext = EXTRA_WEATHER_TRANSLATIONS[lang] || EXTRA_WEATHER_TRANSLATIONS.mr;
+  const cond = ext.wmo?.[tData.wmoKey || 'fair'] || tData.conditionEn || tData.condition;
+  const baseSpray = ext.spray?.[tData.sprayKey || (tData.sprayAdvisory ? 'good' : 'hold_rain')] || '';
+  const bestRange = bw?.hasSafeWindow && bw?.rangeText ? ` (${ext.spray.best_prefix}: ${bw.rangeText}, ${bw.avgWind} km/h)` : '';
+  const bestWindowText = bw?.hasSafeWindow
+    ? `${ext.spray.best_prefix}: ${bw.rangeText} (${bw.avgWind} km/h)`
+    : (ext.spray.hold_rain || '');
+
+  const dTuple = ext.disease?.[dr?.level || 'low'] || [];
+  return {
+    condition: cond,
+    sprayReason: `${baseSpray}${bestRange}`.trim(),
+    bestWindowText,
+    slotLabel: (slot) => ext.slots?.[slot?.key] || slot?.en || '',
+    dayTitle: (idx) => ext.days?.[idx] || `Day ${idx + 1}`,
+    diseaseTitle: dTuple[0] || dr?.titleEn || '',
+    diseaseAdvice: dTuple[1] || dr?.adviceEn || '',
+  };
+}
+
 export const weatherService = {
   fetchLiveWeather,
   computeDiseaseRisk,
+  getWeatherTextsForLang,
 };

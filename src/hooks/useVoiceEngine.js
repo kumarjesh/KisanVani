@@ -1,8 +1,19 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
+import { EXTRA_LANGUAGES } from '../data/translations.js';
+
+const LOCALE_TABLE = {
+  hi: { stt: 'hi-IN', tts: 'hi-IN' },
+  kn: { stt: 'kn-IN', tts: 'kn-IN' },
+  te: { stt: 'te-IN', tts: 'te-IN' },
+  en: { stt: 'en-IN', tts: 'en-IN' },
+};
+for (const entry of EXTRA_LANGUAGES) {
+  LOCALE_TABLE[entry.code] = { stt: entry.sttLocale, tts: entry.ttsLocale };
+}
 
 /**
  * useVoiceEngine - Robust Web Speech API wrapper for SpeechRecognition & SpeechSynthesis.
- * - Handles 0.9x rate speech playback with native language fallback (hi-IN, mr-IN, te-IN).
+ * - Handles 0.9x rate speech playback across 14 Indian + English locales cleanly with zero keys.
  * - Synchronous user-gesture SpeechRecognition.start() to prevent mobile browser permission blocks.
  * - Filters false 'no-speech' / 'aborted' events to avoid premature noise-retry / visual-grid lockouts.
  * - Recovers mobile interim transcripts when mobile browsers close recognition before marking isFinal.
@@ -65,16 +76,13 @@ export function useVoiceEngine(initialLanguage = 'hi') {
     };
   }, []);
 
-  // Map app language code to BCP 47 locale
+  // Map app language code to BCP-47 STT & TTS locales across all 14 supported languages
+  const getSttLocale = useCallback((langCode) => {
+    return LOCALE_TABLE[langCode]?.stt || 'hi-IN';
+  }, []);
+
   const getLocale = useCallback((langCode) => {
-    switch (langCode) {
-      case 'kn': return 'kn-IN';
-      case 'te': return 'te-IN';
-      case 'en': return 'en-IN';
-      case 'mr': return 'mr-IN';
-      case 'hi':
-      default: return 'hi-IN';
-    }
+    return LOCALE_TABLE[langCode]?.tts || 'hi-IN';
   }, []);
 
   // Unlock audio context safely without speaking ghost whitespace
@@ -109,20 +117,22 @@ export function useVoiceEngine(initialLanguage = 'hi') {
     currentUtteranceRef.current = null;
   }, []);
 
-  // Pick best available voice for language (or return null to let browser choose native locale engine)
+  // Pick best available voice for language (including regional sibling fallbacks like ur-IN/ur-PK)
   const selectVoice = useCallback((langCode) => {
     if (!voices || voices.length === 0) return null;
     const targetLocale = getLocale(langCode).toLowerCase().replace('_', '-');
 
-    // 1. Exact locale match (e.g. 'hi-in', 'mr-in', 'te-in')
+    // 1. Exact locale match (e.g. 'hi-in', 'mr-in', 'ta-in', 'bn-in', 'pa-in')
     const exact = voices.find(v => v.lang && v.lang.toLowerCase().replace('_', '-') === targetLocale);
     if (exact) return exact;
 
-    // 2. Language prefix match (e.g. 'hi', 'mr', 'te')
-    const prefixMatch = voices.find(v => v.lang && v.lang.toLowerCase().startsWith(langCode));
+    // 2. Language prefix match (e.g. 'ur' catches ur-PK/ur-IN; 'pa' catches pa-IN/pa-Guru-IN; 'ne' catches ne-NP/ne-IN)
+    const prefixMatch = voices.find(
+      (v) => v.lang && (v.lang.toLowerCase().startsWith(`${langCode}-`) || v.lang.toLowerCase() === langCode)
+    );
     if (prefixMatch) return prefixMatch;
 
-    // Returning null allows the browser to map utterance.lang to its built-in TTS engine!
+    // Returning null allows Android/browser to map utterance.lang to its built-in TTS engine
     return null;
   }, [voices, getLocale]);
 
@@ -251,9 +261,9 @@ export function useVoiceEngine(initialLanguage = 'hi') {
       recognition.interimResults = true;
       recognition.maxAlternatives = 1;
 
-      // Ensure recognition uses requested language (mr-IN, te-IN, hi-IN)
+      // Ensure recognition uses requested BCP-47 locale across all 14 supported languages
       const activeLang = lang || languageRef.current || 'hi';
-      recognition.lang = getLocale(activeLang);
+      recognition.lang = getSttLocale(activeLang);
       console.log(`[useVoiceEngine] Starting SpeechRecognition synchronously with lang: ${recognition.lang}`);
 
       recognition.onstart = () => {
@@ -349,7 +359,7 @@ export function useVoiceEngine(initialLanguage = 'hi') {
         activeCallbacksRef.current.onError(err);
       }
     }
-  }, [getLocale, stopSpeaking, abortExistingRecognition]);
+  }, [getSttLocale, stopSpeaking, abortExistingRecognition]);
 
   // Stop Speech Recognition cleanly
   const stopListening = useCallback(() => {

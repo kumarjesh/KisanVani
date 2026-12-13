@@ -1,7 +1,9 @@
+import { EXTRA_SPEECH_SCRIPTS } from './langSpeechWeather.js';
+
 /**
  * mockDatabase.js - KisanVani Agricultural Data Store
  * Supports APMC Mandis (Karnataka, Maharashtra, MP, Delhi, Haryana),
- * Vegetables & Crops, Daily Auction Rates, 30-Day Monthly Trends, and Multilingual Voice Scripts.
+ * Vegetables & Crops, Daily Auction Rates, 30-Day Monthly Trends, and 14-Language Voice Scripts.
  */
 
 export const MANDIS = {
@@ -1638,5 +1640,6 @@ export const LOCALIZED_SCRIPTS = {
       return `Today's weather: Temperature ${temp}°C, rain probability ${rain}%. ${sprayText} ${sprayDetail}`.trim();
     },
     visualGridPrompt: "Having trouble hearing voice. Please tap your crop or weather on the screen."
-  }
+  },
+  ...EXTRA_SPEECH_SCRIPTS,
 };

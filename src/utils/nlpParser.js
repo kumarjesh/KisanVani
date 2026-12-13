@@ -5,6 +5,7 @@
  */
 
 import { mandiService } from '../services/mandiService.js';
+import { EXTRA_CROP_NAMES, EXTRA_MANDI_NAMES } from '../data/langDictionaries.js';
 
 // Normalized synonym maps for crops (English, Hindi, Kannada, Telugu, Hinglish, Plurals & Dialects)
 const CROP_SYNONYMS = {
@@ -254,25 +255,35 @@ const INTENT_SYNONYMS = {
   compare_nearby: [
     'highest', 'best price', 'selling highest', 'compare', 'nearby', 'adjacent', 'other mandi',
     'paas ki mandi', 'najdik ki mandi', 'kahan zyada', 'sabse zyada bhav', 'sabse ooncha',
-    'किस मंडी में ज्यादा', 'पास की मंडी', 'तुलना', 'अधिक भाव',
+    'किस मंडी में ज्यादा', 'पास की मंडी', 'तुलना', 'अधिक भाव', 'जवळची मंडी', 'सर्वाधिक भाव',
     'ಸಮೀಪದ ಮಾರುಕಟ್ಟೆ', 'ಹತ್ತಿರದ ಮಂಡಿ', 'ಎಲ್ಲಿ ಹೆಚ್ಚು', 'ಹೋಲಿಕೆ',
-    'సమీప మార్కెట్', 'దగ్గరలో ఏ మార్కెట్', 'ఎక్కడ ఎక్కువ', 'పోలిక'
+    'సమీప మార్కెట్', 'దగ్గరలో ఏ మార్కెట్', 'ఎక్కడ ఎక్కువ', 'పోలిక',
+    'அருகிலுள்ள சந்தை', 'அதிக விலை', 'எங்கே அதிகம்',
+    'পাশের বাজার', 'কাছের বাজার', 'বেশি দাম', 'কোথায় বেশি',
+    'નજીકના યાર્ડ', 'સૌથી વધુ ભાવ', 'സമീപ വിപണി', 'കൂടിയ വില',
+    'ਨੇੜਲੀ ਮੰਡੀ', 'ਸਭ ਤੋਂ ਵੱਧ', 'ପାଖ ମଣ୍ଡି', 'ଓଚৰৰ মণ্ডী',
+    'قریبی منڈی', 'سب سے زیادہ ریٹ', 'नजिकको मन्डी'
   ],
   // Daily morning brief of saved crops + spray + disease
   morning_brief: [
     'morning brief', 'daily brief', 'my crops', 'saved crops', 'my brief', 'morning report',
     'subah ki report', 'meri fasal', 'meri fasalen', 'saved list',
-    'सुबह की रिपोर्ट', 'मेरी फसलें', 'मेरी फसल',
+    'सुबह की रिपोर्ट', 'मेरी फसलें', 'मेरी फसल', 'सकाळचा अहवाल',
     'ಬೆಳಗಿನ ವರದಿ', 'ನನ್ನ ಬೆಳೆಗಳು',
-    'ఉదయం నివేదిక', 'ఉదయపు నివేదిక', 'నా పంటలు'
+    'ఉదయం నివేదిక', 'ఉదయపు నివేదిక', 'నా పంటలు',
+    'காலை அறிக்கை', 'என் பயிர்கள்', 'সকালের রিপোর্ট', 'আমার ফসল',
+    'સવારનો અહેવાલ', 'പ്രഭാത റിപ്പോർട്ട്', 'ਸਵੇਰ ਦੀ ਰਿਪੋਰਟ',
+    'ସକାଳ ରିପୋର୍ଟ', 'পুৱাৰ খবৰ', 'صبح کی رپورٹ', 'बिहानको रिपोर्ट'
   ],
   // Monthly / 7-day price trend & chart analysis
   monthly_trend: [
     'mahine', 'mahina', 'pichle mahine', 'monthly', 'month', '30 din', '30 days',
     '7 day', '7 days', '7 din', 'weekly', 'week', 'saat din', 'chart', 'graph',
     'trend', 'history', 'average', 'ausat', 'pichhle 30 din',
-    'महीने का भाव', 'मंथली', 'ट्रेंड', 'चार्ट', '7 दिन', 'साप्ताहिक', 'सरासरी',
-    'నెలవారీ', 'గత నెల', '7 రోజుల', 'చార్ట్', 'ತಿಂಗಳ ಬೆಲೆ', '7 ದಿನಗಳ'
+    'महीने का भाव', 'मंथली', 'ट्रेंड', 'चार्ट', '7 दिन', 'साप्ताहिक', 'सरासरी', 'आलेख',
+    'నెలవారీ', 'గత నెల', '7 రోజుల', 'చార్ట్', 'ತಿಂಗಳ ಬೆಲೆ', '7 ದಿನಗಳ',
+    'வரைபடம்', 'மாத விலை', 'চার্ট', 'সাত দিন', 'ગ્રાફ', 'ચાર્ટ',
+    'ചാർട്ട്', 'ਚਾਰਟ', 'ଚାର୍ଟ', 'চাৰ্ট', 'چارٹ', 'चार्ट'
   ],
   // Weather forecast
   weather: [
@@ -280,9 +291,13 @@ const INTENT_SYNONYMS = {
     'varsham', 'vaatavaranam', 'megh', 'badal', 'male', 'havamana', 'spray', 'spraying',
     'disease', 'blight', 'fungus', 'pest',
     'today weather', 'todays weather', "today's weather", 'weather forecast',
-    'बारिश', 'मौसम', 'बरसात', 'हवामान', 'छिड़काव', 'रोग',
+    'बारिश', 'मौसम', 'बरसात', 'हवामान', 'पाऊस', 'फवारणी', 'छिड़काव', 'रोग',
     'ಹವಾಮಾನ', 'ಮಳೆ', 'ಇಂದಿನ ಹವಾಮಾನ', 'ಮಳೆ ಬರುತ್ತಾ', 'ಸಿಂಪಡಣೆ',
-    'వర్షం', 'వాతావరణం', 'పిచికారీ'
+    'వర్షం', 'వాతావరణం', 'పిచికారీ',
+    'வானிலை', 'மழை', 'மருந்து தெளிக்க', 'আবহাওয়া', 'বৃষ্টি', 'স্প্রে',
+    'હવામાન', 'વરસાદ', 'છંટકાવ', 'കാലാവസ്ഥ', 'മഴ',
+    'ਮੌਸਮ', 'ਮੀਂਹ', 'ਛਿੜਕਾਅ', 'ପାଣିପାଗ', 'ବର୍ଷା',
+    'বতৰ', 'বৰষুণ', 'موسم', 'بارش', 'اسپرے', 'वर्षा', 'मौसम'
   ],
   // General Market Catalog / All vegetables in mandi / "Monday rate" (Only when NO crop is named!)
   market_catalog: [
@@ -300,51 +315,75 @@ const INTENT_SYNONYMS = {
     'सब्जियां', 'सब्जी', 'क्या बिक रहा', 'मार्केट लिस्ट', 'भाज्या', 'काय विकले',
     'मंडी भाव', 'आज का भाव', 'आज के भाव', 'आज का रेट', 'भाव क्या है', 'दाम क्या है', 'रेट क्या है',
     'ತರಕಾರಿಗಳು', 'ಏನು ಮಾರಾಟ', 'అన్ని కూరగాయలు', 'మార్కెట్లో ఏముంది', 'కూరగాయలు',
-    'ధరలు ఎంత', 'ఈరోజు ధరలు', 'మార్కెట్ ధరలు'
+    'ధరలు ఎంత', 'ఈరోజు ధరలు', 'మార్కెట్ ధరలు',
+    'சந்தை விலை', 'காய்கறிகள்', 'বাজার দর', 'সবজি', 'બજાર ભાવ', 'શાકભાજી',
+    'വിപണി വില', 'പച്ചക്കറികൾ', 'ਮੰਡੀ ਭਾਅ', 'ਸਬਜ਼ੀਆਂ', 'ମଣ୍ଡି ଦର', 'ପରିବା',
+    'বজাৰ দৰ', 'পাচলি', 'منڈی ریٹ', 'سبزیاں', 'मन्डी भाउ', 'तरकारी'
   ],
   // Standard crop rate intent
   mandi_rate: [
     'rate', 'bhav', 'bhaav', 'price', 'prices', 'daam', 'dam', 'kimat', 'keemat', 'dar',
     'monday rate', 'mandi rate', 'monday rates', 'mandi rates',
-    'भाव', 'दर', 'दाम', 'कीमत', 'रेट', 'ಬೆಲೆ', 'ದರ', 'ರೇಟ್', 'ರೇಟು', 'ಬೆಲೆಗಳು', 'ధర', 'ధరలు', 'రేటు'
+    'भाव', 'दर', 'दाम', 'कीमत', 'रेट', 'ಬೆಲೆ', 'ದರ', 'ರೇಟ್', 'ರೇಟು', 'ಬೆಲೆಗಳು', 'ధర', 'ధరలు', 'రేటు',
+    'விலை', 'দাম', 'দর', 'ભાવ', 'വില', 'ਭਾਅ', 'ਰੇਟ', 'ଦର', 'দৰ', 'ریٹ', 'قیمت', 'भाउ'
   ]
 };
 
+function normalizeIndicDigits(text = '') {
+  const digitRanges = [
+    0x0966, // Devanagari (hi, mr, ne)
+    0x09e6, // Bengali & Assamese
+    0x0ae6, // Gujarati
+    0x0a66, // Gurmukhi (Punjabi)
+    0x0b66, // Odia
+    0x0be6, // Tamil
+    0x0c66, // Telugu
+    0x0ce6, // Kannada
+    0x06f0, // Perso-Arabic / Urdu
+  ];
+  let out = String(text);
+  for (const base of digitRanges) {
+    for (let d = 0; d <= 9; d += 1) {
+      const ch = String.fromCharCode(base + d);
+      if (out.includes(ch)) {
+        out = out.replaceAll(ch, String(d));
+      }
+    }
+  }
+  return out;
+}
+
 /**
- * Extracts spoken quantity & weight unit (e.g., "20 bags of onion", "5 quintal wheat", "per kg")
+ * Extracts spoken quantity & weight unit across all 14 languages (e.g., "20 bags onion", "५ किलो आलू")
  */
 export function extractQuantityAndUnit(rawText = '') {
-  const lower = String(rawText).toLowerCase();
+  const lower = normalizeIndicDigits(String(rawText)).toLowerCase();
 
   const unitMatchers = [
     {
       unitType: 'bag50',
-      pattern: /(\d+(?:\.\d+)?)\s*(?:bags?|sacks?|bori(?:ya)?|katta(?:lu)?|basta(?:lu)?|baste|cheela(?:lu)?|बोरी|बोरियां|कट्टा|ಚೀಲ|ಬೋರಿ|బస్తా|బస్తాలు|బస్త)\b/i,
-      perPattern: /\b(?:per|each|1|one)\s*(?:bag|sack|50\s*kg|बोरी|ಚೀಲ|బస్తా)\b/i,
+      perPattern: /\b(?:per|each|1|one)\s*(?:bag|sack|50\s*kg|बोरी|गोणी|ಚೀಲ|బస్తా|மூட்டை|বস্তা|ગુણી|ചാക്ക്|ਬੋਰੀ|ବସ୍ତା|بوری|बोरा)\b/i,
     },
     {
       unitType: 'crate25',
-      pattern: /(\d+(?:\.\d+)?)\s*(?:crates?|krate|trays?|dabba|क्रेट|ಕ್ರೇಟ್|క్రేట్|ట్రే)\b/i,
-      perPattern: /\b(?:per|each|1|one)\s*(?:crate|tray|25\s*kg|क्रेट|ಕ್ರೇಟ್|క్రేట్)\b/i,
+      perPattern: /\b(?:per|each|1|one)\s*(?:crate|tray|25\s*kg|क्रेट|ಕ್ರೇಟ್|క్రేట్|பெட்டி|ক্রেট|ક્રેટ|ക്രേറ്റ്|ਕਰੇਟ|କ୍ରେଟ୍|کریٹ)\b/i,
     },
     {
       unitType: 'quintal',
-      pattern: /(\d+(?:\.\d+)?)\s*(?:quintals?|qtls?|qtl|kvintal|क्विंटल|ಕ್ವಿಂಟಾಲ್|క్వింటాల్|క్వింటాళ్లు)\b/i,
-      perPattern: /\b(?:per|1|one)\s*(?:quintal|qtl|क्विंटल|ಕ್ವಿಂಟಾಲ್|క్వింటాల్)\b/i,
+      perPattern: /\b(?:per|1|one)\s*(?:quintal|qtl|क्विंटल|ಕ್ವಿಂಟಾಲ್|క్వింటాల్|குவிண்டால்|কুইন্টাল|ક્વિન્ટલ|ക്വിന്റൽ|ਕੁਇੰਟਲ|କ୍ୱିଣ୍ଟାଲ|কুইণ্টল|کوئنٹل|क्विन्टल)\b/i,
     },
     {
       unitType: 'kg',
-      pattern: /(\d+(?:\.\d+)?)\s*(?:kilograms?|kilos?|kgs?|kg|किलो|ಕೆ\.?ಜಿ|కిలో|కిలోలు)\b/i,
-      perPattern: /\b(?:per|prati|for\s+1)\s*(?:kg|kilo|kilogram|किलो|ಕೆ\.?ಜಿ|కిలో)\b/i,
+      perPattern: /\b(?:per|prati|for\s+1)\s*(?:kg|kilo|kilogram|किलो|ಕೆ\.?ಜಿ|కిలో|கிலோ|কেজি|કિલો|കിലോ|ਕਿਲੋ|କିଲୋ|کلو)\b/i,
     },
   ];
 
-  // Note: Unicode word-boundaries can fail on Devanagari/Telugu/Kannada, so match cleanly without trailing \b
+  // Unicode-safe matching without trailing \b for Indic scripts
   const unicodePatterns = [
-    { unitType: 'bag50', regex: /(\d+(?:\.\d+)?)\s*(bags?|sacks?|boriya|bori|kattalu|katta|bastalu|basta|baste|cheelalu|cheela|बोरियां|बोरी|कट्टा|ಚೀಲ|ಬೋರಿ|బస్తాలు|బస్తా)/i },
-    { unitType: 'crate25', regex: /(\d+(?:\.\d+)?)\s*(crates?|krate|trays?|dabba|क्रेट|ಕ್ರೇಟ್|క్రేట్|ట్రే)/i },
-    { unitType: 'quintal', regex: /(\d+(?:\.\d+)?)\s*(quintals?|qtls?|qtl|kvintal|क्विंटल|ಕ್ವಿಂಟಾಲ್|క్వింటాళ్లు|క్వింటాల్)/i },
-    { unitType: 'kg', regex: /(\d+(?:\.\d+)?)\s*(kilograms?|kilos?|kgs?|kg|किलो|ಕೆ\.?ಜಿ|కిలోలు|కిలో)/i },
+    { unitType: 'bag50', regex: /(\d+(?:\.\d+)?)\s*(bags?|sacks?|boriya|bori|kattalu|katta|bastalu|basta|baste|cheelalu|cheela|बोरियां|बोरी|गोणी|कट्टा|ಚೀಲ|ಬೋರಿ|బస్తాలు|బస్తా|மூட்டை|বস্তা|ગુણી|ചാക്ക്|ਬੋਰੀ|ବସ୍ତା|بوری|बोरा)/i },
+    { unitType: 'crate25', regex: /(\d+(?:\.\d+)?)\s*(crates?|krate|trays?|dabba|क्रेट|ಕ್ರೇಟ್|క్రేట్|ట్రే|பெட்டி|ক্রেট|ક્રેટ|ക്രേറ്റ്|ਕਰੇਟ|କ୍ରେଟ୍|ক্ৰেট|کریٹ)/i },
+    { unitType: 'quintal', regex: /(\d+(?:\.\d+)?)\s*(quintals?|qtls?|qtl|kvintal|क्विंटल|ಕ್ವಿಂಟಾಲ್|క్వింటాళ్లు|క్వింటాల్|குவிண்டால்|কুইন্টাল|ક્વિન્ટલ|ക്വിന്റൽ|ਕੁਇੰਟਲ|କ୍ୱିଣ୍ଟାଲ|কুইণ্টল|کوئنٹل|क्विन्टल)/i },
+    { unitType: 'kg', regex: /(\d+(?:\.\d+)?)\s*(kilograms?|kilos?|kgs?|kg|किलो|ಕೆ\.?ಜಿ|కిలోలు|కిలో|கிலோ|কেজি|કિલો|കിലോ|ਕਿਲੋ|କିଲୋ|কিলো|کلو)/i },
   ];
 
   for (const p of unicodePatterns) {
@@ -363,25 +402,55 @@ export function extractQuantityAndUnit(rawText = '') {
   return { quantity: null, unitType: null };
 }
 
-// Words that indicate affirmation (for ambiguity resolution)
-const YES_WORDS = ['haan', 'ha', 'sahi', 'avunu', 'yes', 'yep', 'thik', 'bilkul', 'हाँ', 'అవును', 'ಹೌದು', 'ಸರಿ', 'ಖಂಡಿತ'];
-const NO_WORDS = ['nahi', 'na', 'vaddu', 'kaadhu', 'no', 'nope', 'galat', 'नहीं', 'వద్దు', 'కాదు', 'ಬೇಡ', 'ಇಲ್ಲ', 'ತಪ್ಪು'];
+// Build combined synonym maps once including all 10 extra regional scripts
+function expandDictTokens(baseMap, extraNamesMap) {
+  const merged = {};
+  for (const [k, list] of Object.entries(baseMap)) {
+    const tokenSet = new Set(list.map((s) => s.toLowerCase()));
+    const extraObj = extraNamesMap?.[k];
+    if (extraObj) {
+      for (const rawVal of Object.values(extraObj)) {
+        const cleanedNoParen = String(rawVal).replace(/\([^)]*\)/g, '');
+        for (const piece of cleanedNoParen.split(/[/,]/)) {
+          const t = piece.trim().toLowerCase();
+          if (t.length >= 2) tokenSet.add(t);
+        }
+      }
+    }
+    merged[k] = Array.from(tokenSet);
+  }
+  return merged;
+}
+
+const MERGED_CROP_SYNONYMS = expandDictTokens(CROP_SYNONYMS, EXTRA_CROP_NAMES);
+const MERGED_MANDI_SYNONYMS = expandDictTokens(MANDI_SYNONYMS, EXTRA_MANDI_NAMES);
+
+// Words that indicate affirmation across all 14 languages (for ambiguity resolution)
+const YES_WORDS = [
+  'haan', 'ha', 'sahi', 'avunu', 'yes', 'yep', 'thik', 'bilkul',
+  'हाँ', 'हो', 'होय', 'అవును', 'ಹೌದು', 'ಸರಿ', 'ಖಂಡಿತ',
+  'ஆம்', 'হ্যাঁ', 'હા', 'അതെ', 'ਹਾਂ', 'ହଁ', 'হয়', 'ہاں'
+];
+const NO_WORDS = [
+  'nahi', 'na', 'vaddu', 'kaadhu', 'no', 'nope', 'galat',
+  'नहीं', 'नाही', 'होइन', 'వద్దు', 'కాదు', 'ಬೇಡ', 'ಇಲ್ಲ', 'ತಪ್ಪು',
+  'இல்லை', 'না', 'ના', 'അല്ല', 'ਨਹੀਂ', 'ନା', 'নহয়', 'نہیں'
+];
 
 /**
  * Normalizes text by removing punctuation, extra spaces, and lowercasing
  */
 export function normalizeText(text = '') {
-  return text
+  return normalizeIndicDigits(text)
     .toLowerCase()
-    .replace(/[.,\/#!$%\^&\*;:{}=\-_`~()?'"॥।]/g, ' ')
+    .replace(/[.,\/#!$%\^&\*;:{}=\-_`~()?'"॥।؟،]/g, ' ')
     .replace(/\s+/g, ' ')
     .trim();
 }
 
 /**
  * Parses user speech transcript, detects intent, extracts entities, and scores confidence.
- * CRITICAL RULE: If ANY crop/commodity is detected, it is ALWAYS a single-crop rate query!
- * It will NEVER return the catalog of all crops when a specific crop is asked!
+ * Uses longest-synonym match for crops so compound produce (e.g. groundnut vs moong) never collides.
  */
 export function parseTranscript(rawTranscript = '', rawConfidence = 0.90, contextSlots = {}) {
   const normalized = normalizeText(rawTranscript);
@@ -390,21 +459,27 @@ export function parseTranscript(rawTranscript = '', rawConfidence = 0.90, contex
   const isAffirmative = YES_WORDS.some(w => normalized.includes(w));
   const isNegative = NO_WORDS.some(w => normalized.includes(w));
 
-  // 2. Slot Extraction: Crop (Clean extraction from normalized utterance)
+  // 2. Slot Extraction: Crop (Longest matching synonym wins across all 14 scripts)
   let detectedCrop = null;
-  for (const [cropKey, synonyms] of Object.entries(CROP_SYNONYMS)) {
-    if (synonyms.some(s => normalized.includes(s))) {
-      detectedCrop = cropKey;
-      break;
+  let bestCropMatchLen = 0;
+  for (const [cropKey, synonyms] of Object.entries(MERGED_CROP_SYNONYMS)) {
+    for (const s of synonyms) {
+      if (normalized.includes(s) && s.length > bestCropMatchLen) {
+        bestCropMatchLen = s.length;
+        detectedCrop = cropKey;
+      }
     }
   }
 
   // 3. Slot Extraction: Mandi / City
   let detectedMandi = null;
-  for (const [mandiKey, synonyms] of Object.entries(MANDI_SYNONYMS)) {
-    if (synonyms.some(s => normalized.includes(s))) {
-      detectedMandi = mandiKey;
-      break;
+  let bestMandiMatchLen = 0;
+  for (const [mandiKey, synonyms] of Object.entries(MERGED_MANDI_SYNONYMS)) {
+    for (const s of synonyms) {
+      if (normalized.includes(s) && s.length > bestMandiMatchLen) {
+        bestMandiMatchLen = s.length;
+        detectedMandi = mandiKey;
+      }
     }
   }
 

@@ -23,14 +23,19 @@ import {
   CrossedOutSprayerIcon,
   AllowedSprayerIcon,
 } from './icons/CustomIcons';
-import { convertPriceByUnit, UNIT_DEFS } from '../services/mandiService';
+import { convertPriceByUnit } from '../services/mandiService';
+import { getWeatherTextsForLang } from '../services/weatherService';
+import { CROPS } from '../data/mockDatabase';
+import {
+  getLocalizedCropName,
+  getLocalizedMandiName,
+  getLocalizedUnitSuffix,
+  t,
+} from '../data/translations';
+import { EXTRA_TREND_ADVICE } from '../data/langSpeechWeather';
 
 function getUnitSuffix(unitType = 'quintal', language = 'hi') {
-  const def = UNIT_DEFS[unitType] || UNIT_DEFS.quintal;
-  if (language === 'kn') return `/ ${def.shortKn}`;
-  if (language === 'te') return `/ ${def.shortTe}`;
-  if (language === 'en') return `/ ${def.shortEn}`;
-  return `/ ${def.shortHi}`;
+  return `/ ${getLocalizedUnitSuffix(unitType, language)}`;
 }
 
 function SourceStatusPill({ isLive, liveLabel, fallbackLabel, onClick }) {
@@ -53,22 +58,22 @@ function SourceStatusPill({ isLive, liveLabel, fallbackLabel, onClick }) {
 
 function UnitSelectorPills({ priceUnit = 'quintal', onChangePriceUnit, language = 'hi' }) {
   if (!onChangePriceUnit) return null;
-  const units = [
-    { id: 'quintal', en: '100kg (Qtl)', hi: 'क्विंटल', kn: 'ಕ್ವಿಂಟಾಲ್', te: 'క్వింటాల్' },
-    { id: 'kg', en: '1 kg', hi: '1 किलो', kn: '1 ಕೆ.ಜಿ', te: '1 కిలో' },
-    { id: 'bag50', en: '50kg Bag', hi: '50kg बोरी', kn: '50kg ಚೀಲ', te: '50kg బస్తా' },
-    { id: 'crate25', en: '25kg Crate', hi: '25kg क्रेट', kn: '25kg ಕ್ರೇಟ್', te: '25kg క్రేట్' },
-  ];
+  const units = ['quintal', 'kg', 'bag50', 'crate25'];
   return (
     <div className="flex items-center justify-center flex-wrap gap-1 my-1">
-      {units.map((u) => {
-        const active = priceUnit === u.id;
-        const label = language === 'kn' ? u.kn : language === 'te' ? u.te : language === 'en' ? u.en : u.hi;
+      {units.map((uId) => {
+        const active = priceUnit === uId;
+        const label =
+          uId === 'quintal' && language === 'en'
+            ? '100kg (Qtl)'
+            : uId === 'kg'
+            ? `1 ${getLocalizedUnitSuffix('kg', language)}`
+            : getLocalizedUnitSuffix(uId, language);
         return (
           <button
-            key={u.id}
+            key={uId}
             type="button"
-            onClick={() => onChangePriceUnit(u.id)}
+            onClick={() => onChangePriceUnit(uId)}
             className={`px-2 py-0.5 rounded-full text-[10px] font-black border transition-all ${
               active
                 ? 'bg-gray-900 text-white border-gray-900 shadow-sm'
@@ -87,18 +92,10 @@ function MspComparisonBar({ mspComparison, modalPriceQuintal, language = 'hi' })
   if (!mspComparison || !mspComparison.hasMsp) return null;
   const isAbove = mspComparison.isAboveMsp;
   const absDiff = Math.abs(mspComparison.diff);
-  const label =
-    language === 'kn'
-      ? `ಕೇಂದ್ರ MSP: ₹${mspComparison.msp.toLocaleString('en-IN')}/ಕ್ವಿಂ`
-      : language === 'te'
-      ? `కేంద్ర MSP: ₹${mspComparison.msp.toLocaleString('en-IN')}/క్విం`
-      : language === 'en'
-      ? `Govt MSP: ₹${mspComparison.msp.toLocaleString('en-IN')}/Qtl`
-      : `सरकारी MSP: ₹${mspComparison.msp.toLocaleString('en-IN')}/क्विं`;
-
+  const label = `${t('govtMsp', language)} ₹${mspComparison.msp.toLocaleString('en-IN')}/${getLocalizedUnitSuffix('quintal', language)}`;
   const badgeText = isAbove
-    ? (language === 'en' ? `✅ +₹${absDiff} Above MSP` : language === 'kn' ? `✅ +₹${absDiff} MSP ಗಿಂತ ಹೆಚ್ಚು` : language === 'te' ? `✅ +₹${absDiff} MSP కంటే ఎక్కువ` : `✅ +₹${absDiff} MSP से ऊपर`)
-    : (language === 'en' ? `⚠️ -₹${absDiff} Below MSP` : language === 'kn' ? `⚠️ -₹${absDiff} MSP ಗಿಂತ ಕಡಿಮೆ` : language === 'te' ? `⚠️ -₹${absDiff} MSP కంటే తక్కువ` : `⚠️ -₹${absDiff} MSP से नीचे`);
+    ? `✅ +₹${absDiff} ${t('aboveMsp', language)}`
+    : `⚠️ -₹${absDiff} ${t('belowMsp', language)}`;
 
   return (
     <div
@@ -141,7 +138,7 @@ function PriceSparklineSvg({ points = [], language = 'hi' }) {
     <div className="bg-slate-50 border border-slate-300 rounded-xl p-2 my-1.5">
       <div className="flex items-center justify-between text-[10px] font-black text-slate-700 mb-1">
         <span>
-          {language === 'kn' ? `📊 ${points.length} ದಿನಗಳ ನೈಜ ದರ ಗ್ರಾಫ್` : language === 'te' ? `📊 ${points.length} రోజుల అసలు ధర చార్ట్` : language === 'en' ? `📊 Real ${points.length}-Day Agmarknet Chart` : `📊 ${points.length} दिनों का वास्तविक भाव ग्राफ`}
+          📊 {points.length} {t('realChartTitle', language)}
         </span>
         <span className="text-emerald-800">🟢 Verified</span>
       </div>
@@ -196,7 +193,7 @@ function ProvenanceDrawer({ provenance, language = 'hi', onClose }) {
           <div className="flex items-center space-x-2">
             <ShieldCheck className="w-5 h-5 text-amberGold" />
             <h3 className="text-base font-black">
-              {language === 'en' ? 'Official Auction Provenance' : language === 'kn' ? 'ಅಧಿಕೃತ ಮಂಡಿ ಮೂಲ ವಿವರ' : language === 'te' ? 'అధికారిక మార్కెట్ వివరాలు' : 'सरकारी मंडी प्रमाण व स्रोत'}
+              {t('provenanceTitle', language)}
             </h3>
           </div>
           <button
@@ -230,7 +227,7 @@ function ProvenanceDrawer({ provenance, language = 'hi', onClose }) {
             rel="noreferrer"
             className="mt-2 w-full py-2 px-3 rounded-xl bg-emerald-100 border-2 border-emerald-700 text-emerald-950 font-black flex items-center justify-center space-x-1.5"
           >
-            <span>{language === 'en' ? 'Verify on Agmarknet.gov.in' : 'Agmarknet पोर्टल पर जांचें'}</span>
+            <span>{t('verifyAgmarknet', language)}</span>
             <ExternalLink className="w-3.5 h-3.5" />
           </a>
         </div>
@@ -268,55 +265,21 @@ export default function ResultCard({
   const isNearbyCompare = result.type === 'nearby_compare';
   const isMorningBrief = result.type === 'morning_brief';
 
-  const getCropDisplayName = (cropInfo) => {
-    if (!cropInfo) return 'Crop';
-    if (language === 'kn') return cropInfo.kannadaName || cropInfo.name;
-    if (language === 'te') return cropInfo.teluguName || cropInfo.name;
-    if (language === 'en') return cropInfo.name || cropInfo.hindiName;
-    return cropInfo.hindiName || cropInfo.name;
-  };
+  const getCropDisplayName = (cropInfo) => getLocalizedCropName(cropInfo, language, CROPS);
 
-  const getMandiDisplayName = (mandiInfo) => {
-    if (!mandiInfo) return 'Mandi';
-    if (language === 'kn') return mandiInfo.kannadaName || mandiInfo.name;
-    if (language === 'te') return mandiInfo.teluguName || mandiInfo.name;
-    if (language === 'en') return mandiInfo.name;
-    return mandiInfo.hindiName || mandiInfo.name;
-  };
+  const getMandiDisplayName = (mandiInfo) => getLocalizedMandiName(mandiInfo, language);
 
-  const getReplayText = () => {
-    switch (language) {
-      case 'kn': return 'ಮತ್ತೆ ಕೇಳಿ (Replay)';
-      case 'te': return 'మరలా వినండి (Replay)';
-      case 'en': return 'Listen Again (Replay)';
-      case 'hi':
-      default: return 'फिर से सुनें (Replay)';
-    }
-  };
+  const getReplayText = () => t('replayBtn', language);
 
-  const getSimulatorBtnText = () => {
-    switch (language) {
-      case 'kn': return 'ಡೆಮೊ ಸಿಮ್ಯುಲೇಟರ್';
-      case 'te': return 'డెమో సిమ్యులేటర్';
-      case 'en': return 'Demo Simulator';
-      case 'hi':
-      default: return 'डेमो सिमुलेटर';
-    }
-  };
+  const getSimulatorBtnText = () => t('simBtn', language);
 
-  const getForecastDayTitle = (idx) => {
-    switch (language) {
-      case 'te':
-        return idx === 0 ? 'ఈరోజు' : idx === 1 ? 'రేపు' : 'ఎల్లుండి';
-      case 'kn':
-        return idx === 0 ? 'ಇಂದು' : idx === 1 ? 'ನಾಳೆ' : 'ನಾಡಿದ್ದು';
-      case 'en':
-        return idx === 0 ? 'Today' : idx === 1 ? 'Tomorrow' : 'Day 3';
-      case 'hi':
-      default:
-        return idx === 0 ? 'आज' : idx === 1 ? 'कल' : 'परसों';
-    }
-  };
+  const weatherTexts = isWeather
+    ? getWeatherTextsForLang(result.data, language)
+    : isMorningBrief
+    ? getWeatherTextsForLang(result.briefData?.weather, language)
+    : {};
+
+  const getForecastDayTitle = (idx) => (weatherTexts.dayTitle ? weatherTexts.dayTitle(idx) : `Day ${idx + 1}`);
 
   return (
     <div className="w-full px-2.5 my-1 select-none flex-1 min-h-0 flex flex-col overflow-hidden">
@@ -330,22 +293,22 @@ export default function ResultCard({
           <div className="flex items-center justify-between border-b border-gray-200 pb-1.5 mb-2 flex-shrink-0 gap-1">
             <div className="flex items-center space-x-1.5">
               <span className="px-2 py-0.5 rounded-md bg-agri text-white text-[10px] font-black uppercase tracking-wider whitespace-nowrap">
-                {language === 'kn' ? 'ಮಾರುಕಟ್ಟೆ ಪಟ್ಟಿ' : language === 'te' ? 'మార్కెట్ జాబితా' : language === 'en' ? 'MANDI LIST' : 'मंडी सूची'}
+                {t('mandiListBadge', language)}
               </span>
               <span className="text-[11px] font-extrabold text-agri whitespace-nowrap">
-                {result.catalog.items.length} {language === 'kn' ? 'ಬೆಳೆಗಳು' : language === 'te' ? 'పంటలు' : language === 'en' ? 'Crops' : 'फसलें'}
+                {result.catalog.items.length} {t('cropsWord', language)}
               </span>
             </div>
             <SourceStatusPill
               isLive={result.catalog.isLiveAgmarknet}
               liveLabel={`🟢 LIVE • ${result.catalog.arrivalDate || 'Agmarknet'}`}
-              fallbackLabel={language === 'en' ? 'Reference List' : language === 'kn' ? 'ಸಂದರ್ಭ ಪಟ್ಟಿ' : language === 'te' ? 'సూచన ధరలు' : 'संदर्भ सूची'}
+              fallbackLabel={t('refListLabel', language)}
             />
           </div>
 
           <div className="text-center mb-1 flex-shrink-0">
             <h3 className="text-sm sm:text-base font-black text-gray-950 leading-tight">
-              {language === 'kn' ? 'ಇಂದು ನಿಮ್ಮ ಮಂಡಿಯಲ್ಲಿ ಮಾರಾಟವಾಗುತ್ತಿರುವ ಬೆಳೆಗಳು' : language === 'te' ? 'ఈరోజు మార్కెట్లో అమ్ముడవుతున్న కూరగాయలు' : language === 'en' ? 'Commodities Trading in Mandi Today' : 'आज आपकी मंडी में बिक रही फसलें व सब्जियां'}
+              {t('tradingToday', language)}
             </h3>
             <p className="text-[11px] font-bold text-gray-600">
               {getMandiDisplayName(result.catalog.mandi)}
@@ -388,7 +351,7 @@ export default function ResultCard({
                   <div className="mt-1.5 pt-1 border-t border-gray-300 flex items-end justify-between gap-1">
                     <div className="min-w-0">
                       <span className="text-[10px] text-gray-600 font-bold block leading-none">
-                        {language === 'kn' ? 'ದರ:' : language === 'te' ? 'ధర:' : language === 'en' ? 'Modal:' : 'आम भाव:'}
+                        {t('modalPrefix', language)}
                       </span>
                       <div className="flex items-baseline flex-wrap">
                         <span className="text-sm font-black text-agri">
@@ -439,15 +402,15 @@ export default function ResultCard({
                 <Calendar className="w-3 h-3 mr-1" />
                 <span>
                   {result.trendData.hasRealHistory
-                    ? (language === 'kn' ? `${result.trendData.historyPoints.length} ದಿನಗಳ ಟ್ರೆಂಡ್` : language === 'te' ? `${result.trendData.historyPoints.length} రోజుల ట్రెండ్` : language === 'en' ? `${result.trendData.historyPoints.length}-DAY TREND` : `${result.trendData.historyPoints.length} दिन का ट्रेंड`)
-                    : (language === 'kn' ? '30 ದಿನಗಳ ವಿಶ್ಲೇಷಣೆ' : language === 'te' ? '30 రోజుల విశ్లేషణ' : language === 'en' ? '30-DAY TREND' : '30 दिनों का विश्लेषण')}
+                    ? `${result.trendData.historyPoints.length} ${t('dayTrendSuffix', language)}`
+                    : t('thirtyDayTrend', language)}
                 </span>
               </span>
               {result.trendData.provenance && (
                 <SourceStatusPill
                   isLive={result.trendData.isLive}
                   liveLabel="🟢 LIVE"
-                  fallbackLabel={language === 'en' ? 'Ref' : 'संदर्भ'}
+                  fallbackLabel={t('refWord', language)}
                   onClick={() => setActiveProvenance(result.trendData.provenance)}
                 />
               )}
@@ -470,7 +433,7 @@ export default function ResultCard({
                 {getCropDisplayName(result.trendData.cropInfo)}
               </h2>
               <p className="text-[11px] font-bold text-indigo-900 truncate">
-                {result.trendData.mandiInfo?.name}
+                {getMandiDisplayName(result.trendData.mandiInfo)}
               </p>
             </div>
           </div>
@@ -481,21 +444,21 @@ export default function ResultCard({
           <div className="grid grid-cols-2 gap-2 my-1">
             <div className="bg-emerald-50 border-2 border-emerald-700 rounded-xl p-1.5 text-center">
               <span className="text-[9px] font-black uppercase text-emerald-900 block">
-                {language === 'kn' ? 'ಇಂದಿನ ದರ (Today)' : language === 'te' ? 'ఈరోజు ధర (Today)' : language === 'en' ? "Today's Price" : 'आज का भाव (Today)'}
+                {t('todayPrice', language)}
               </span>
               <span className="text-xl font-black text-gray-950">
                 ₹{result.trendData.currentPrice.toLocaleString('en-IN')}
               </span>
               <span className="text-[9px] font-bold text-gray-600 block">
-                {language === 'en' ? 'per quintal' : language === 'kn' ? 'ಪ್ರತಿ ಕ್ವಿಂಟಾಲ್‌ಗೆ' : language === 'te' ? 'క్వింటాలుకు' : 'प्रति क्विंटल'}
+                {t('perQtlWord', language)}
               </span>
             </div>
 
             <div className="bg-indigo-50 border-2 border-indigo-700 rounded-xl p-1.5 text-center">
               <span className="text-[9px] font-black uppercase text-indigo-900 block">
                 {result.trendData.hasRealHistory
-                  ? (language === 'en' ? `${result.trendData.historyPoints.length}-Day Avg` : language === 'kn' ? `${result.trendData.historyPoints.length} ದಿನದ ಸರಾಸರಿ` : language === 'te' ? `${result.trendData.historyPoints.length} రోజుల సగటు` : `${result.trendData.historyPoints.length} दिन का औसत`)
-                  : (language === 'kn' ? '30 ದಿನದ ಸರಾಸರಿ' : language === 'te' ? '30 రోజుల సగటు' : language === 'en' ? '30-Day Average' : '30 दिन का औसत')}
+                  ? `${result.trendData.historyPoints.length} ${t('dayAvgSuffix', language)}`
+                  : t('thirtyAvg', language)}
               </span>
               <span className="text-xl font-black text-indigo-950">
                 ₹{result.trendData.monthlyAverage.toLocaleString('en-IN')}
@@ -515,13 +478,15 @@ export default function ResultCard({
           <div className="bg-cream-100 border border-amberGold-dark rounded-xl p-1.5 mt-1.5 flex items-start space-x-1.5">
             <CheckCircle2 className="w-4 h-4 text-agri flex-shrink-0 mt-0.5" />
             <p className="text-[11px] font-black text-gray-900 leading-snug line-clamp-2">
-              {language === 'kn' 
+              {language === 'kn'
                 ? (result.trendData.recommendationKn || result.trendData.recommendationHi)
-                : language === 'te' 
-                ? result.trendData.recommendationTe 
+                : language === 'te'
+                ? result.trendData.recommendationTe
                 : language === 'en'
                 ? (result.trendData.recommendationEn || result.trendData.recommendationHi)
-                : result.trendData.recommendationHi}
+                : language === 'hi'
+                ? result.trendData.recommendationHi
+                : (EXTRA_TREND_ADVICE[language]?.[result.trendData.diff >= 0 ? 0 : 1] || result.trendData.recommendationEn)}
             </p>
           </div>
         </div>
@@ -535,19 +500,19 @@ export default function ResultCard({
           <div className="flex items-center justify-between border-b border-gray-200 pb-1.5 mb-1.5 gap-1">
             <div className="flex items-center space-x-1.5 min-w-0">
               <span className="px-2 py-0.5 rounded-md bg-agri text-white text-[10px] font-black uppercase tracking-wider whitespace-nowrap flex-shrink-0">
-                {language === 'kn' ? 'ಮಾರುಕಟ್ಟೆ ದರ' : language === 'te' ? 'మార్కెట్ ధర' : language === 'en' ? 'MANDI RATE' : 'मंडी भाव'}
+                {t('mandiRateBadge', language)}
               </span>
               <SourceStatusPill
                 isLive={result.data.isLive}
                 liveLabel="🟢 LIVE"
-                fallbackLabel={language === 'en' ? 'Reference' : language === 'kn' ? 'ಸಂದರ್ಭ' : language === 'te' ? 'సూచన' : 'संदर्भ'}
+                fallbackLabel={t('refWord', language)}
                 onClick={() => setActiveProvenance(result.data.provenance)}
               />
             </div>
             <span className="text-[10px] font-bold text-gray-700 bg-gray-100 px-2 py-0.5 rounded-md truncate">
               {result.data.isLive
                 ? result.data.lastUpdated
-                : `${language === 'kn' ? 'ಆವಕ:' : language === 'te' ? 'రాక:' : language === 'en' ? 'Arrival:' : 'आवक:'} ${result.data.arrivalQuantity}`}
+                : `${t('arrivalWord', language)} ${result.data.arrivalQuantity}`}
             </span>
           </div>
 
@@ -588,8 +553,8 @@ export default function ResultCard({
                 />
                 <span>
                   {savedCrops.includes(result.data.cropId)
-                    ? (language === 'en' ? 'Saved' : language === 'kn' ? 'ಉಳಿಸಿದೆ' : language === 'te' ? 'సేవ్' : 'सेव्ड')
-                    : (language === 'en' ? 'Save' : language === 'kn' ? 'ಉಳಿಸಿ' : language === 'te' ? 'సేవ్' : 'सेव')}
+                    ? t('savedWord', language)
+                    : t('saveWord', language)}
                 </span>
               </button>
             )}
@@ -603,7 +568,7 @@ export default function ResultCard({
 
           <div className="bg-[#E8F5E9] border-2 border-[#1B5E20] rounded-xl p-2 text-center my-1 shadow-sm">
             <div className="text-[10px] font-black text-[#1B5E20] uppercase tracking-wider">
-              {language === 'kn' ? 'ಇಂದಿನ ಸರಾಸರಿ ದರ (Modal Rate)' : language === 'te' ? 'ఈరోజు సగటు ధర (Modal Rate)' : language === 'en' ? "Today's Modal Rate" : 'आज का आम भाव (Modal Rate)'}
+              {t('modalRateTitle', language)}
             </div>
             <div className="text-2xl sm:text-3xl font-black text-gray-950 tracking-tight leading-tight">
               ₹{convertPriceByUnit(result.data.modalPrice, priceUnit).toLocaleString('en-IN')}
@@ -616,7 +581,7 @@ export default function ResultCard({
           {result.quantityQuote && (
             <div className="bg-amber-50 border-2 border-amber-600 rounded-xl px-2.5 py-1.5 my-1 text-center">
               <span className="text-[11px] font-black text-amber-950">
-                🧮 {result.quantityQuote.quantity} × {getUnitSuffix(result.quantityQuote.unitType, language).replace('/ ', '')} = ₹{result.quantityQuote.totalValue.toLocaleString('en-IN')} {language === 'en' ? 'Estimated Value' : language === 'kn' ? 'ಅಂದಾಜು ಮೌಲ್ಯ' : language === 'te' ? 'మొత్తం విలువ' : 'कुल अनुमानित मूल्य'}
+                🧮 {result.quantityQuote.quantity} × {getUnitSuffix(result.quantityQuote.unitType, language).replace('/ ', '')} = ₹{result.quantityQuote.totalValue.toLocaleString('en-IN')} {t('estValue', language)}
               </span>
             </div>
           )}
@@ -624,7 +589,7 @@ export default function ResultCard({
           <div className="grid grid-cols-2 gap-2 mt-1.5">
             <div className="bg-gray-50 border-2 border-gray-700 rounded-xl p-1.5 flex flex-col justify-center">
               <span className="text-[9px] font-extrabold text-gray-600 uppercase leading-none">
-                {language === 'kn' ? 'ದರ ವ್ಯಾಪ್ತಿ (Min - Max)' : language === 'te' ? 'ధర పరిధి (Min - Max)' : language === 'en' ? 'Range (Min - Max)' : 'भाव दायरा (Min - Max)'}
+                {t('rangeTitle', language)}
               </span>
               <span className="text-xs sm:text-sm font-black text-gray-900 mt-0.5">
                 ₹{convertPriceByUnit(result.data.minPrice, priceUnit).toLocaleString('en-IN')} - ₹{convertPriceByUnit(result.data.maxPrice, priceUnit).toLocaleString('en-IN')}
@@ -636,7 +601,7 @@ export default function ResultCard({
                 <CheckCircle2 className="w-4 h-4 text-emerald-700 flex-shrink-0" strokeWidth={2.5} />
                 <div className="min-w-0">
                   <span className="text-[10px] font-black block leading-tight truncate">
-                    {language === 'en' ? 'Agmarknet Official' : language === 'kn' ? 'ಅಧಿಕೃತ ಎಗ್ಮಾರ್ಕ್‌ನೆಟ್' : language === 'te' ? 'అధికారిక అగ్మార్క్‌నెట్' : 'आधिकारिक एगमार्कनेट'}
+                    {t('officialWord', language)}
                   </span>
                   <span className="text-[9px] text-emerald-800 font-bold block">
                     {result.data.arrivalDate || 'Govt APMC'}
@@ -667,7 +632,7 @@ export default function ResultCard({
                       : '₹0'}
                   </span>
                   <span className="text-[9px] text-gray-600 font-bold block">
-                    {language === 'en' ? 'vs Prior Day' : language === 'kn' ? 'ಹಿಂದಿನ ದಿನಕ್ಕೆ ಹೋಲಿಕೆ' : language === 'te' ? 'గత రోజుతో పోలిస్తే' : 'पिछले दिन से'}
+                    {t('vsPriorDay', language)}
                   </span>
                 </div>
               </div>
@@ -688,9 +653,7 @@ export default function ResultCard({
               className="py-1.5 px-2 rounded-xl bg-sky-50 border border-sky-700 text-sky-950 text-[10px] font-black flex items-center justify-center space-x-1 active:scale-95"
             >
               <MapPin className="w-3.5 h-3.5 text-sky-700" />
-              <span className="truncate">
-                {language === 'kn' ? 'ಹತ್ತಿರದ ಮಂಡಿ ಹೋಲಿಸಿ' : language === 'te' ? 'సమీప ధరలు పోల్చండి' : language === 'en' ? 'Compare Nearby' : 'पास की मंडी तुलना'}
-              </span>
+              <span className="truncate">{t('compareNearby', language)}</span>
             </button>
             <button
               type="button"
@@ -698,9 +661,7 @@ export default function ResultCard({
               className="py-1.5 px-2 rounded-xl bg-indigo-50 border border-indigo-700 text-indigo-950 text-[10px] font-black flex items-center justify-center space-x-1 active:scale-95"
             >
               <BarChart3 className="w-3.5 h-3.5 text-indigo-700" />
-              <span className="truncate">
-                {language === 'kn' ? '7 ದಿನದ ಚಾರ್ಟ್' : language === 'te' ? '7 రోజుల చార్ట్' : language === 'en' ? '7-Day Chart' : '7 दिन का ग्राफ'}
-              </span>
+              <span className="truncate">{t('chart7Day', language)}</span>
             </button>
           </div>
         </div>
@@ -714,12 +675,12 @@ export default function ResultCard({
           <div className="flex items-center justify-between border-b border-gray-200 pb-1.5 mb-1.5 gap-1">
             <div className="flex items-center space-x-1.5 min-w-0">
               <span className="px-2 py-0.5 rounded-md bg-sky-900 text-white text-[10px] font-black uppercase tracking-wider whitespace-nowrap">
-                {language === 'kn' ? 'ಗ್ರಾಮದ ಹವಾಮಾನ' : language === 'te' ? 'గ్రామ వాతావరణం' : language === 'en' ? 'VILLAGE WEATHER' : 'गाँव का मौसम'}
+                {t('villageWeather', language)}
               </span>
               <SourceStatusPill
                 isLive={result.data.isLive}
                 liveLabel="🟢 LIVE • Open-Meteo"
-                fallbackLabel={language === 'en' ? 'Offline Cache' : language === 'kn' ? 'ಆಫ್‌ಲೈನ್' : language === 'te' ? 'ఆఫ్‌లైన్' : 'ऑफ़लाइन'}
+                fallbackLabel={t('offlineWord', language)}
               />
             </div>
             <span className="text-[11px] font-bold text-gray-600 text-right truncate max-w-[125px]">
@@ -733,7 +694,7 @@ export default function ResultCard({
                 {result.data.today.temperature}°C
               </span>
               <span className="text-xs sm:text-sm font-black text-sky-900 block mt-0.5">
-                {language === 'kn' ? (result.data.today.conditionKn || result.data.today.condition) : language === 'te' ? result.data.today.conditionTe : language === 'en' ? (result.data.today.conditionEn || result.data.today.condition) : result.data.today.conditionHi}
+                {weatherTexts.condition}
               </span>
               {(result.data.today.humidity || result.data.today.windSpeed) && (
                 <div className="flex items-center space-x-2 mt-0.5 text-[10px] font-bold text-sky-950">
@@ -756,7 +717,7 @@ export default function ResultCard({
                 )}
               </div>
               <span className="text-[10px] font-black text-sky-900 bg-sky-200 px-2 py-0.5 rounded-full">
-                {language === 'en' ? 'Rain' : language === 'kn' ? 'ಮಳೆ' : language === 'te' ? 'వర్షం' : 'बारिश'}: {result.data.today.rainProbability}%
+                {t('rainWord', language)}: {result.data.today.rainProbability}%
               </span>
             </div>
           </div>
@@ -775,12 +736,10 @@ export default function ResultCard({
             </div>
             <div className="min-w-0">
               <div className="text-xs font-black leading-tight">
-                {!result.data.today.sprayAdvisory 
-                  ? (language === 'kn' ? '⚠️ ಇಂದು ಔಷಧಿ ಸಿಂಪಡಣೆ ಮಾಡಬೇಡಿ!' : language === 'te' ? '⚠️ ఈరోజు పిచికారీ చేయవద్దు!' : language === 'en' ? '⚠️ Do NOT Spray Pesticides Today!' : '⚠️ आज दवा का छिड़काव ना करें!')
-                  : (language === 'kn' ? '✅ ಸಿಂಪಡಣೆಗೆ ಅನುಕೂಲಕರ ಸಮಯ' : language === 'te' ? '✅ పిచికారీకి అనుకూల సమయం' : language === 'en' ? '✅ Best Hourly Spray Window' : '✅ छिड़काव का सही समय')}
+                {!result.data.today.sprayAdvisory ? t('dontSpray', language) : t('safeSpray', language)}
               </div>
               <p className="text-[10px] font-bold text-gray-800 mt-0.5 leading-snug">
-                {language === 'kn' ? (result.data.today.sprayReasonKn || result.data.today.sprayReasonHi) : language === 'te' ? result.data.today.sprayReasonTe : language === 'en' ? (result.data.today.sprayReasonEn || result.data.today.sprayReasonHi) : result.data.today.sprayReasonHi}
+                {weatherTexts.sprayReason}
               </p>
             </div>
           </div>
@@ -797,7 +756,7 @@ export default function ResultCard({
                 >
                   <div className="text-[9px] font-black leading-none flex items-center justify-center space-x-0.5">
                     <span>{sl.safe ? '✅' : '⚠️'}</span>
-                    <span>{language === 'kn' ? sl.kn : language === 'te' ? sl.te : language === 'en' ? sl.en : sl.hi}</span>
+                    <span>{weatherTexts.slotLabel ? weatherTexts.slotLabel(sl) : sl.en}</span>
                   </div>
                   <div className="text-[8px] font-bold opacity-80 mt-0.5">{sl.range}</div>
                   <div className="text-[9px] font-black mt-0.5">{sl.avgWind} km/h • {sl.maxRain}%</div>
@@ -820,10 +779,10 @@ export default function ResultCard({
               <AlertTriangle className="w-4 h-4 flex-shrink-0 mt-0.5" />
               <div className="min-w-0 leading-snug">
                 <div className="font-black">
-                  {language === 'kn' ? result.data.diseaseRisk.titleKn : language === 'te' ? result.data.diseaseRisk.titleTe : language === 'en' ? result.data.diseaseRisk.titleEn : result.data.diseaseRisk.titleHi}
+                  {weatherTexts.diseaseTitle}
                 </div>
                 <p className="font-bold opacity-90">
-                  {language === 'kn' ? result.data.diseaseRisk.adviceKn : language === 'te' ? result.data.diseaseRisk.adviceTe : language === 'en' ? result.data.diseaseRisk.adviceEn : result.data.diseaseRisk.adviceHi}
+                  {weatherTexts.diseaseAdvice}
                 </p>
               </div>
             </div>
@@ -831,7 +790,7 @@ export default function ResultCard({
 
           <div className="mt-1.5 pt-1.5 border-t border-gray-200">
             <span className="text-[10px] font-black text-gray-700 uppercase tracking-wide block mb-1">
-              {language === 'kn' ? 'ಮುಂದಿನ 3 ದಿನಗಳ ಮುನ್ಸೂಚನೆ:' : language === 'te' ? 'తదుపరి 3 రోజుల సూచన:' : language === 'en' ? 'Next 3 Days Forecast:' : 'अगले 3 दिनों का पूर्वानुमान:'}
+              {t('next3Days', language)}
             </span>
             <div className="grid grid-cols-3 gap-1.5 text-center">
               {result.data.days.map((d, idx) => (
@@ -856,18 +815,18 @@ export default function ResultCard({
           <div className="flex items-center justify-between border-b border-gray-200 pb-1.5 mb-1.5 gap-1">
             <span className="px-2 py-0.5 rounded-md bg-sky-900 text-white text-[10px] font-black uppercase tracking-wider flex items-center space-x-1">
               <MapPin className="w-3 h-3" />
-              <span>{language === 'kn' ? 'ಹತ್ತಿರದ ಮಂಡಿ ಹೋಲಿಕೆ' : language === 'te' ? 'సమీప మార్కెట్ల పోలిక' : language === 'en' ? 'NEARBY APMC COMPARE' : 'नजदीकी मंडी तुलना'}</span>
+              <span>{t('nearbyBadge', language)}</span>
             </span>
             <SourceStatusPill
               isLive={result.comparison.anyLive}
               liveLabel="🟢 LIVE Agmarknet"
-              fallbackLabel={language === 'en' ? 'Reference' : 'संदर्भ'}
+              fallbackLabel={t('refWord', language)}
             />
           </div>
 
           <div className="text-center mb-1">
             <h3 className="text-base font-black text-gray-950">
-              {getCropDisplayName(result.comparison.cropInfo)} — {language === 'en' ? 'Best Rate Nearby' : language === 'kn' ? 'ಅತಿ ಹೆಚ್ಚಿನ ದರ ಎಲ್ಲಿ?' : language === 'te' ? 'ఎక్కడ అధిక ధర?' : 'कहाँ मिल रहा सबसे अच्छा भाव?'}
+              {getCropDisplayName(result.comparison.cropInfo)} — {t('bestRateHeading', language)}
             </h3>
             <UnitSelectorPills
               priceUnit={priceUnit}
@@ -898,13 +857,13 @@ export default function ResultCard({
                     </span>
                     {row.isBest && (
                       <span className="text-[9px] font-black bg-amber-300 text-gray-950 px-1.5 py-0.5 rounded-full">
-                        {language === 'en' ? 'TOP' : 'अव्वल'}
+                        {t('topWord', language)}
                       </span>
                     )}
                   </div>
                   <div className="text-[10px] font-bold text-gray-600 mt-0.5 truncate">
                     {row.isCurrent
-                      ? (language === 'en' ? '📍 Your Selected Mandi' : '📍 आपकी मंडी')
+                      ? t('yourMandiBadge', language)
                       : `~${row.distanceKm} km`} • {row.isLive ? '🟢 Live' : 'Ref'}
                   </div>
                 </div>
@@ -918,7 +877,7 @@ export default function ResultCard({
                   </div>
                   {row.diffFromCurrent !== 0 && !row.isCurrent && (
                     <span className={`text-[9px] font-black ${row.diffFromCurrent > 0 ? 'text-emerald-700' : 'text-rose-700'}`}>
-                      {row.diffFromCurrent > 0 ? `+₹${row.diffFromCurrent}/qtl more` : `-₹${Math.abs(row.diffFromCurrent)}/qtl`}
+                      {row.diffFromCurrent > 0 ? `+₹${row.diffFromCurrent}/qtl` : `-₹${Math.abs(row.diffFromCurrent)}/qtl`}
                     </span>
                   )}
                 </div>
@@ -936,7 +895,7 @@ export default function ResultCard({
           <div className="flex items-center justify-between border-b border-gray-200 pb-1.5 mb-1.5 gap-1">
             <span className="px-2 py-0.5 rounded-md bg-amber-600 text-white text-[10px] font-black uppercase tracking-wider flex items-center space-x-1">
               <Sun className="w-3 h-3" />
-              <span>{language === 'kn' ? 'ಬೆಳಗಿನ ವರದಿ (My Brief)' : language === 'te' ? 'ఉదయపు నివేదిక (My Brief)' : language === 'en' ? 'MORNING VOICE BRIEF' : 'सुबह की रिपोर्ट (My Brief)'}</span>
+              <span>{t('morningBadge', language)}</span>
             </span>
             <span className="text-[10px] font-bold text-gray-600 truncate">
               {getMandiDisplayName(result.briefData.mandiInfo)} • {result.briefData.generatedAt}
@@ -946,8 +905,8 @@ export default function ResultCard({
           <div className="flex items-center justify-between mb-1">
             <span className="text-[11px] font-black text-gray-700">
               {result.briefData.isUserStarred
-                ? (language === 'en' ? '⭐ Your Starred Crops:' : language === 'kn' ? '⭐ ನಿಮ್ಮ ನೆಚ್ಚಿನ ಬೆಳೆಗಳು:' : language === 'te' ? '⭐ మీ సేవ్ చేసిన పంటలు:' : '⭐ आपकी चुनी हुई फसलें:')
-                : (language === 'en' ? '🌾 Daily Staple Watch (Star crops to customize):' : '🌾 मुख्य फसलों का हाल (स्टार ⭐ दबाकर चुनें):')}
+                ? t('starredTitle', language)
+                : t('staplesTitle', language)}
             </span>
           </div>
 
@@ -970,8 +929,8 @@ export default function ResultCard({
                   <div className="min-w-0">
                     <div className="text-xs font-black text-gray-950 truncate">{getCropDisplayName(it.cropInfo)}</div>
                     <div className="text-[9px] font-bold text-gray-600 truncate">
-                      {it.priceData.isLive ? '🟢 Agmarknet Live' : 'Ref'}
-                      {it.mspComparison?.hasMsp ? (it.mspComparison.isAboveMsp ? ' • Above MSP ✅' : ' • Below MSP ⚠️') : ''}
+                      {it.priceData.isLive ? '🟢 Agmarknet Live' : t('refWord', language)}
+                      {it.mspComparison?.hasMsp ? (it.mspComparison.isAboveMsp ? ` • ${t('aboveMsp', language)} ✅` : ` • ${t('belowMsp', language)} ⚠️`) : ''}
                     </div>
                   </div>
                 </div>
@@ -991,18 +950,12 @@ export default function ResultCard({
             <div className="space-y-1.5 mt-1.5 pt-1.5 border-t border-gray-200 text-[10px]">
               <div className="p-1.5 rounded-xl bg-sky-50 border border-sky-600 flex items-center space-x-1.5 font-black text-sky-950">
                 <Clock className="w-4 h-4 text-sky-700 flex-shrink-0" />
-                <span>
-                  {result.briefData.weather.sprayWindows?.bestWindow
-                    ? (language === 'kn' ? result.briefData.weather.sprayWindows.bestWindow.kn : language === 'te' ? result.briefData.weather.sprayWindows.bestWindow.te : language === 'en' ? result.briefData.weather.sprayWindows.bestWindow.en : result.briefData.weather.sprayWindows.bestWindow.hi)
-                    : (language === 'en' ? 'Check spray window' : 'छिड़काव सलाह')}
-                </span>
+                <span>{weatherTexts.bestWindowText || weatherTexts.sprayReason}</span>
               </div>
               {result.briefData.weather.diseaseRisk && (
                 <div className="p-1.5 rounded-xl bg-amber-50 border border-amber-600 flex items-center space-x-1.5 font-bold text-amber-950">
                   <AlertTriangle className="w-4 h-4 text-amber-700 flex-shrink-0" />
-                  <span>
-                    {language === 'kn' ? result.briefData.weather.diseaseRisk.titleKn : language === 'te' ? result.briefData.weather.diseaseRisk.titleTe : language === 'en' ? result.briefData.weather.diseaseRisk.titleEn : result.briefData.weather.diseaseRisk.titleHi}
-                  </span>
+                  <span>{weatherTexts.diseaseTitle}</span>
                 </div>
               )}
             </div>

@@ -2,6 +2,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import { MapPin, Navigation, Check, ChevronDown, X, Search } from 'lucide-react';
 import { MANDIS } from '../data/mockDatabase';
 import { mandiService } from '../services/mandiService';
+import { getLocalizedMandiName as translateMandiName, t } from '../data/translations';
 
 const INDIAN_STATES = [
   'Andhra Pradesh',
@@ -47,45 +48,27 @@ export default function CityMandiSelector({
 
   const currentMandi = mandiService.getMandiById(currentMandiId);
 
-  const getLocalizedMandiName = (mandi) => {
-    if (!mandi) return '';
-    if (language === 'kn') return mandi.kannadaName || mandi.name;
-    if (language === 'te') return mandi.teluguName || mandi.name;
-    if (language === 'en') return mandi.name;
-    return mandi.hindiName || mandi.name;
-  };
+  const getLocalizedMandiName = (mandi) => translateMandiName(mandi, language);
 
   const getGpsStatusText = () => {
     if (!gpsFeedback) return '';
 
     switch (gpsFeedback.type) {
       case 'unsupported':
-        if (language === 'kn') return 'ಈ ಸಾಧನದಲ್ಲಿ GPS ಲಭ್ಯವಿಲ್ಲ';
-        if (language === 'te') return 'ఈ పరికరంలో GPS అందుబాటులో లేదు';
-        if (language === 'en') return 'GPS is not supported on this device';
-        return 'GPS उपलब्ध नहीं है';
+        return t('gpsUnsupported', language);
       case 'searching':
-        if (language === 'kn') return 'ನಿಮ್ಮ ಸ್ಥಳ ಮತ್ತು ಜಿಲ್ಲೆಯನ್ನು ಹುಡುಕಲಾಗುತ್ತಿದೆ...';
-        if (language === 'te') return 'మీ స్థానం మరియు జిల్లాను గుర్తిస్తున్నాము...';
-        if (language === 'en') return 'Detecting your district & state...';
-        return 'आपका जिला और मंडी खोज रहे हैं...';
+        return t('gpsSearching', language);
       case 'found': {
         const mandiName = getLocalizedMandiName(gpsFeedback.mandi);
         const dist = gpsFeedback.distanceKm;
         const suffix = gpsFeedback.isDynamic
           ? ` (${gpsFeedback.mandi.state} • Live)`
           : ` (~${dist} km)`;
-        if (language === 'kn') return `✅ ಹತ್ತಿರದ ಮಂಡಿ: ${mandiName}${suffix}`;
-        if (language === 'te') return `✅ సమీప మార్కెట్: ${mandiName}${suffix}`;
-        if (language === 'en') return `✅ Detected: ${mandiName}${suffix}`;
-        return `✅ नजदीकी मंडी: ${mandiName}${suffix}`;
+        return `${t('gpsFoundPrefix', language)} ${mandiName}${suffix}`;
       }
       case 'error':
       default:
-        if (language === 'kn') return 'GPS ಅನುಮತಿ ನಿರಾಕರಿಸಲಾಗಿದೆ ಅಥವಾ ಸಿಗ್ನಲ್ ದುರ್ಬಲವಾಗಿದೆ';
-        if (language === 'te') return 'GPS అనుమతి లభించలేదు లేదా సిగ్నల్ బలహీనంగా ఉంది';
-        if (language === 'en') return 'GPS permission denied or weak signal';
-        return 'GPS अनुमति नहीं मिली या सिग्नल कमजोर है';
+        return t('gpsError', language);
     }
   };
 
@@ -172,7 +155,7 @@ export default function CityMandiSelector({
           </div>
           <div className="min-w-0">
             <div className="text-[10px] font-black uppercase text-gray-500 tracking-wider leading-none truncate">
-              {language === 'kn' ? 'ನಿಮ್ಮ ಮಂಡಿ (ಪ್ಯಾನ್-ಇಂಡಿಯಾ)' : language === 'te' ? 'మీ మార్కెట్ (పాన్-ఇండియా)' : language === 'en' ? 'Your Mandi (Pan-India)' : 'आपकी मंडी (अखिल भारतीय)'}
+              {t('yourMandiTag', language)}
             </div>
             <div className="text-xs sm:text-sm font-black text-gray-950 leading-tight truncate mt-0.5">
               {getLocalizedMandiName(currentMandi)} • <span className="text-agri text-[11px] font-bold">{currentMandi.state}</span>
@@ -181,7 +164,7 @@ export default function CityMandiSelector({
         </div>
 
         <div className="flex items-center space-x-0.5 text-agri font-extrabold text-[11px] flex-shrink-0 ml-1">
-          <span>{language === 'kn' ? 'ಬದಲಿಸಿ' : language === 'te' ? 'మార్చండి' : language === 'en' ? 'Change' : 'बदलें'}</span>
+          <span>{t('changeBtn', language)}</span>
           <ChevronDown className="w-4 h-4" />
         </div>
       </button>
@@ -197,10 +180,10 @@ export default function CityMandiSelector({
                 <MapPin className="w-5 h-5 text-amberGold" />
                 <div>
                   <h3 className="text-lg font-black leading-tight">
-                    {language === 'kn' ? 'ನಿಮ್ಮ ಮಾರುಕಟ್ಟೆ / ನಗರವನ್ನು ಆಯ್ಕೆಮಾಡಿ' : language === 'te' ? 'మీ మార్కెట్ ఎంచుకోండి' : language === 'en' ? 'Select Mandi / City' : 'अपनी मंडी / शहर चुनें'}
+                    {t('selectMandiTitle', language)}
                   </h3>
                   <p className="text-[11px] text-green-100 font-semibold">
-                    {language === 'kn' ? 'ನಿಮ್ಮ ನಗರದ ನೈಜ ಎಪಿಎಂಸಿ ದರಗಳನ್ನು ಮಾತ್ರ ತೋರಿಸಲಾಗುತ್ತದೆ' : language === 'te' ? 'మీ నగరం యొక్క నిజమైన APMC ధరలు మాత్రమే చూపబడతాయి' : language === 'en' ? 'Real APMC rates from your city will be shown' : 'सिर्फ आपके शहर के वास्तविक एपीएमसी भाव दिखाए जाएंगे'}
+                    {t('selectMandiSub', language)}
                   </p>
                 </div>
               </div>
@@ -223,7 +206,7 @@ export default function CityMandiSelector({
                 className="w-full py-2 px-3 bg-white border-2 border-agri text-agri rounded-xl font-black text-xs flex items-center justify-center space-x-2 shadow-sm active:scale-95"
               >
                 <Navigation className="w-4 h-4 text-agri" />
-                <span>{language === 'kn' ? 'GPS ಮೂಲಕ ನಿಮ್ಮ ಜಿಲ್ಲೆ ಹುಡುಕಿ (Auto-Detect)' : language === 'te' ? 'GPS ద్వారా మీ జిల్లా గుర్తించండి (Auto-Detect)' : language === 'en' ? 'Auto-Detect District with GPS (All India)' : 'GPS से अपना जिला व मंडी खोजें (Auto-Detect)'}</span>
+                <span>{t('gpsDetectBtn', language)}</span>
               </button>
               {gpsStatusText && (
                 <p className="text-center text-xs font-bold text-amber-900">
@@ -234,14 +217,14 @@ export default function CityMandiSelector({
               {/* Pan-India Custom District Lookup Form */}
               <form onSubmit={handleCustomSubmit} className="pt-1 border-t border-gray-300/70">
                 <label className="text-[10px] font-black uppercase text-gray-600 tracking-wide block mb-1">
-                  {language === 'kn' ? 'ಅಥವಾ ಯಾವುದೇ ಭಾರತೀಯ ಜಿಲ್ಲೆ ನಮೂದಿಸಿ:' : language === 'te' ? 'లేదా ఏదైనా జిల్లా పేరు నమోదు చేయండి:' : language === 'en' ? 'Or Query Any District in India:' : 'या भारत के किसी भी जिले का नाम लिखें:'}
+                  {t('customDistLabel', language)}
                 </label>
                 <div className="flex items-center space-x-1.5">
                   <input
                     type="text"
                     value={customDistrict}
                     onChange={(e) => setCustomDistrict(e.target.value)}
-                    placeholder={language === 'en' ? 'e.g. Guntur, Warangal' : 'उदा. Guntur, Warangal'}
+                    placeholder="e.g. Guntur, Warangal"
                     className="flex-1 min-w-0 px-2.5 py-1.5 rounded-lg border-2 border-gray-700 bg-white text-xs font-bold text-gray-900 placeholder:text-gray-400"
                   />
                   <select
@@ -259,7 +242,7 @@ export default function CityMandiSelector({
                     className="px-2.5 py-1.5 rounded-lg bg-agri text-white text-xs font-black border-2 border-gray-900 disabled:opacity-50 flex items-center space-x-1 flex-shrink-0"
                   >
                     <Search className="w-3.5 h-3.5" />
-                    <span>{language === 'en' ? 'Go' : language === 'kn' ? 'ಹುಡುಕು' : language === 'te' ? 'వెతుకు' : 'खोजें'}</span>
+                    <span>{t('searchGo', language)}</span>
                   </button>
                 </div>
               </form>
@@ -271,7 +254,7 @@ export default function CityMandiSelector({
               {customMandis.length > 0 && (
                 <div>
                   <span className="text-xs font-black uppercase text-sky-900 tracking-wider block mb-1.5 px-1">
-                    {language === 'kn' ? '🛰️ ಪ್ಯಾನ್-ಇಂಡಿಯಾ / GPS ಮಂಡಿಗಳು:' : language === 'te' ? '🛰️ పాన్-ఇండియా / GPS మార్కెట్లు:' : language === 'en' ? '🛰️ Pan-India / GPS Districts:' : '🛰️ आपकी खोज / GPS मंडियां:'}
+                    {t('customSection', language)}
                   </span>
                   <div className="space-y-1.5">
                     {customMandis.map((m) => {
@@ -306,7 +289,7 @@ export default function CityMandiSelector({
               {/* Karnataka APMCs */}
               <div>
                 <span className="text-xs font-black uppercase text-agri tracking-wider block mb-1.5 px-1">
-                  {language === 'kn' ? '🌾 ಕರ್ನಾಟಕ ಎಪಿಎಂಸಿ ಮಾರುಕಟ್ಟೆಗಳು (Karnataka APMCs):' : language === 'te' ? '🌾 కర్ణాటక మార్కెట్లు (Karnataka APMCs):' : language === 'en' ? '🌾 Karnataka APMCs:' : '🌾 कर्नाटक एपीएमसी (Karnataka APMCs):'}
+                  {t('kaSection', language)}
                 </span>
                 <div className="space-y-1.5">
                   {karnatakaMandis.map((m) => {
@@ -342,7 +325,7 @@ export default function CityMandiSelector({
               {/* Other States */}
               <div className="pt-2 border-t border-gray-200">
                 <span className="text-xs font-black uppercase text-gray-600 tracking-wider block mb-1.5 px-1">
-                  {language === 'kn' ? '📍 ಇತರೆ ಪ್ರಮುಖ ಮಂಡಿಗಳು (Other Major Hubs):' : language === 'te' ? '📍 ఇతర ముఖ్య మార్కెట్లు:' : language === 'en' ? '📍 Other Major Mandis:' : '📍 अन्य प्रमुख मंडियां (Other Major Hubs):'}
+                  {t('otherSection', language)}
                 </span>
                 <div className="space-y-1.5">
                   {otherMandis.map((m) => {
@@ -379,7 +362,7 @@ export default function CityMandiSelector({
             {/* Footer */}
             <div className="p-3 bg-cream-100 border-t border-gray-300 text-center">
               <p className="text-[11px] font-bold text-gray-600">
-                {language === 'kn' ? 'ನಿಮ್ಮ ಆಯ್ಕೆ ಮಾಡಿದ ಮಂಡಿ ಉಳಿಯುತ್ತದೆ. ಯಾವುದೇ ಪ್ರಶ್ನೆ ಕೇಳಿದಾಗ ಈ ನಗರದ ದರಗಳನ್ನೇ ನೀಡಲಾಗುತ್ತದೆ.' : language === 'te' ? 'మీ ఎంపిక చేసిన మార్కెట్ సేవ్ అవుతుంది. ప్రశ్నలకు ఈ నగర ధరలే చెప్పబడతాయి.' : language === 'en' ? 'Your chosen Mandi is saved. All queries will fetch rates from this city APMC.' : 'आपकी चुनी हुई मंडी सेव रहेगी। कोई भी सवाल पूछने पर इसी शहर के भाव बताए जाएंगे।'}
+                {t('mandiFooter', language)}
               </p>
             </div>
           </div>

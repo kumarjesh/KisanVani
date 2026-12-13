@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { X, Sparkles, ArrowRight, Layers, Calendar } from 'lucide-react';
+import { EXTRA_LANGUAGES, t } from '../data/translations';
 
 /**
  * DemoSimulatorModal - Evaluator-friendly drawer / chips to trigger every flow
@@ -196,11 +197,76 @@ export default function DemoSimulatorModal({
       desc: 'Immediately switches to the 6-button voice-guided visual grid.',
       forceFailures: 2,
     },
+    // 11. Extra Languages Showcase Chips
+    {
+      id: 'extra_marathi_onion',
+      lang: 'mr',
+      langBadge: 'मराठी (Marathi)',
+      badge: 'Marathi Voice: Nashik Onion',
+      badgeColor: 'bg-orange-100 text-orange-950 border-orange-600',
+      utterance: 'आज नाशिक मंडीत कांदा भाव किती आहे?',
+      meaning: 'Marathi single-crop rate query for Nashik Onion',
+      confidence: 0.96,
+      targetMandi: 'nashik',
+      desc: 'Switches app & TTS voice to Marathi (mr-IN).',
+    },
+    {
+      id: 'extra_tamil_tomato',
+      lang: 'ta',
+      langBadge: 'தமிழ் (Tamil)',
+      badge: 'Tamil Voice: Tomato Rate',
+      badgeColor: 'bg-emerald-100 text-emerald-950 border-emerald-600',
+      utterance: 'இன்று கோலார் சந்தையில் தக்காளி விலை என்ன?',
+      meaning: 'Tamil native-script Tomato query for Kolar',
+      confidence: 0.96,
+      targetMandi: 'kolar',
+      desc: 'Switches UI & TTS voice to Tamil (ta-IN).',
+    },
+    {
+      id: 'extra_bengali_potato',
+      lang: 'bn',
+      langBadge: 'বাংলা (Bengali)',
+      badge: 'Bengali Voice: Potato Rate',
+      badgeColor: 'bg-sky-100 text-sky-950 border-sky-600',
+      utterance: 'আজ আলু বাজার দর কত?',
+      meaning: 'Bengali native-script Potato rate query',
+      confidence: 0.95,
+      targetMandi: 'bengaluru',
+      desc: 'Switches UI & TTS voice to Bengali (bn-IN).',
+    },
+    {
+      id: 'extra_punjabi_wheat',
+      lang: 'pa',
+      langBadge: 'ਪੰਜਾਬੀ (Punjabi)',
+      badge: 'Punjabi Voice: Karnal Wheat + MSP',
+      badgeColor: 'bg-amber-100 text-amber-950 border-amber-600',
+      utterance: 'ਅੱਜ ਕਰਨਾਲ ਮੰਡੀ ਵਿੱਚ ਕਣਕ ਦਾ ਭਾਅ ਕੀ ਹੈ?',
+      meaning: 'Punjabi Gurmukhi Wheat rate + MSP check in Karnal',
+      confidence: 0.96,
+      targetMandi: 'karnal',
+      desc: 'Switches UI & TTS voice to Punjabi (pa-IN) with Wheat MSP bar.',
+    },
+    {
+      id: 'extra_urdu_onion',
+      lang: 'ur',
+      langBadge: 'اردو (Urdu RTL)',
+      badge: 'Urdu Voice & RTL UI Test',
+      badgeColor: 'bg-purple-100 text-purple-950 border-purple-600',
+      utterance: 'آج ناسک منڈی میں پیاز کا ریٹ کیا ہے؟',
+      meaning: 'Urdu Perso-Arabic query triggering RTL card layout',
+      confidence: 0.95,
+      targetMandi: 'nashik',
+      desc: 'Switches app to Right-to-Left Urdu UI & ur-IN/ur-PK voice.',
+    },
   ];
 
-  const filteredScenarios = selectedTab === 'all' 
-    ? scenarios 
-    : scenarios.filter(s => s.lang === selectedTab);
+  const extraCodeSet = new Set(EXTRA_LANGUAGES.map((l) => l.code));
+  const filteredScenarios =
+    selectedTab === 'all'
+      ? scenarios
+      : selectedTab === 'extra'
+      ? scenarios.filter((s) => extraCodeSet.has(s.lang))
+      : scenarios.filter((s) => s.lang === selectedTab);
 
   return (
     <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/60 backdrop-blur-sm p-2 sm:p-4 select-none">
@@ -215,10 +281,10 @@ export default function DemoSimulatorModal({
             <Sparkles className="w-6 h-6 text-amberGold" />
             <div>
               <h3 className="text-xl font-black leading-tight">
-                {currentLanguage === 'kn' ? 'ಡೆಮೊ ಸಿಮ್ಯುಲೇಟರ್ (Utterance Simulator)' : currentLanguage === 'te' ? 'డెమో సిమ్యులేటర్ (Utterance Simulator)' : currentLanguage === 'en' ? 'Demo Simulator (Utterance Tester)' : 'डेमो सिमुलेटर (Utterance Simulator)'}
+                {t('simTitle', currentLanguage)}
               </h3>
               <p className="text-xs text-green-100 font-semibold">
-                {currentLanguage === 'kn' ? 'ಮಂಡಿ ತರಕಾರಿಗಳು, ಮಾಸಿಕ ಟ್ರೆಂಡ್ ಮತ್ತು ಪ್ರಾದೇಶಿಕ ಭಾಷೆಗಳನ್ನು ಪರೀಕ್ಷಿಸಿ' : currentLanguage === 'te' ? 'మార్కెట్ కూరగాయలు, నెలవారీ ట్రెండ్ & భాషలను పరీక్షించండి' : currentLanguage === 'en' ? 'Test mandi commodities, monthly trends & voice languages' : 'मंडी की सभी सब्जियां, मासिक ट्रेंड व क्षेत्रीय भाषाएं टेस्ट करें'}
+                {t('simSub', currentLanguage)}
               </p>
             </div>
           </div>
@@ -239,6 +305,7 @@ export default function DemoSimulatorModal({
             { id: 'kn', label: 'ಕನ್ನಡ' },
             { id: 'te', label: 'తెలుగు' },
             { id: 'en', label: 'English' },
+            { id: 'extra', label: '+10 Lang' },
           ].map(tab => (
             <button
               key={tab.id}
@@ -300,7 +367,7 @@ export default function DemoSimulatorModal({
                   className="flex-1 min-h-[46px] py-2 px-3 bg-agri hover:bg-agri-light active:scale-95 text-white font-black text-sm rounded-xl border-2 border-gray-900 shadow flex items-center justify-center space-x-1.5 transition-transform"
                 >
                   <span>
-                    {currentLanguage === 'kn' ? 'ಈ ವಾಕ್ಯವನ್ನು ಪರೀಕ್ಷಿಸಿ (Run)' : currentLanguage === 'te' ? 'ఈ వాక్యాన్ని పరీక్షించండి (Run)' : currentLanguage === 'en' ? 'Run Utterance' : 'यह वाक्य चलाएं (Run Utterance)'}
+                    {t('runBtn', currentLanguage)}
                   </span>
                   <ArrowRight className="w-4 h-4" />
                 </button>
@@ -327,13 +394,7 @@ export default function DemoSimulatorModal({
         {/* Footer */}
         <div className="p-3 bg-cream-100 border-t border-gray-300 text-center">
           <p className="text-xs font-bold text-gray-600">
-            {currentLanguage === 'kn'
-              ? 'ಪ್ರತಿ ಪರೀಕ್ಷಾ ಚಿಪ್ ನೈಜ NLP ಪಾರ್ಸರ್ ಮತ್ತು 0.9x ಸ್ಪೀಚ್ ಎಂಜಿನ್ ಅನ್ನು ಚಾಲನೆ ಮಾಡುತ್ತದೆ.'
-              : currentLanguage === 'te'
-              ? 'ప్రతి టెస్ట్ చిప్ అసలు NLP పార్సర్ మరియు 0.9x స్పీచ్ ఇంజిన్‌ను రన్ చేస్తుంది.'
-              : currentLanguage === 'en'
-              ? 'Each test chip runs the real NLP parser and 0.9x speech engine directly.'
-              : 'प्रत्येक टेस्ट चिप सीधे असली NLP पार्सर और 0.9x स्पीच इंजन चलाती है।'}
+            {t('simFooter', currentLanguage)}
           </p>
         </div>
       </div>

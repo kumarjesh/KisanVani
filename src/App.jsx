@@ -9,6 +9,7 @@ import { useVoiceEngine } from './hooks/useVoiceEngine';
 import { useKisanStateMachine, VOICE_STATES } from './hooks/useKisanStateMachine';
 import { Sparkles, Volume2, Sun } from 'lucide-react';
 import { LOCALIZED_SCRIPTS } from './data/mockDatabase';
+import { isRtlLanguage, t } from './data/translations';
 
 export default function App() {
   const [isSimulatorOpen, setIsSimulatorOpen] = useState(false);
@@ -83,7 +84,10 @@ export default function App() {
   return (
     <div className="h-[100dvh] overflow-hidden bg-[#FFFDF7] text-gray-900 flex justify-center selection:bg-green-100 selection:text-green-900">
       {/* Single-Screen Mobile-First Constrained Frame (Zero Vertical Scrolling) */}
-      <main className="w-full max-w-md h-[100dvh] bg-[#FFFDF7] flex flex-col justify-between border-x border-[#EADFCB] shadow-2xl relative pb-2 overflow-hidden">
+      <main
+        dir={isRtlLanguage(language) ? 'rtl' : 'ltr'}
+        className="w-full max-w-md h-[100dvh] bg-[#FFFDF7] flex flex-col justify-between border-x border-[#EADFCB] shadow-2xl relative pb-2 overflow-hidden"
+      >
         
         {/* Top Section: Autoplay Banner + Language Tabs + City Mandi Selector */}
         <div className="flex-shrink-0">
@@ -96,12 +100,12 @@ export default function App() {
             >
               <Volume2 className="w-4 h-4 text-amberGold flex-shrink-0" />
               <span className="text-[11px] font-black tracking-wide truncate">
-                {currentScripts.mobileAutoplayBanner} ({language === 'kn' ? 'ಧ್ವನಿ ಪ್ರಾರಂಭಿಸಿ' : language === 'te' ? 'వాయిస్ ప్రారంభించండి' : language === 'en' ? 'Start Voice' : 'आवाज़ शुरू करें'})
+                {currentScripts.mobileAutoplayBanner} ({t('startVoice', language)})
               </span>
             </div>
           )}
 
-          {/* High-Contrast Language Toggle Pill */}
+          {/* High-Contrast Language Toggle Pill + Extra Languages Dropdown */}
           <HeaderLanguagePill
             currentLang={language}
             onSelectLang={changeLanguage}
@@ -127,7 +131,7 @@ export default function App() {
               <div className="flex items-center space-x-1">
                 <Sun className="w-3.5 h-3.5 text-amber-700" strokeWidth={2.5} />
                 <span className="text-[11px] font-black leading-none">
-                  {language === 'kn' ? 'ವರದಿ' : language === 'te' ? 'రిపోర్ట్' : language === 'en' ? 'Brief' : 'रिपोर्ट'}
+                  {t('briefShort', language)}
                 </span>
               </div>
               <span className="text-[9px] font-extrabold text-amber-800 leading-none mt-0.5">
@@ -213,28 +217,12 @@ export default function App() {
               className="w-full min-h-[50px] py-2.5 px-3 bg-cream-100 hover:bg-cream-200 active:scale-95 text-gray-900 border-2 border-gray-800 rounded-2xl font-black text-sm shadow flex items-center justify-center space-x-2 transition-transform mb-2"
             >
               <Sparkles className="w-5 h-5 text-amberGold-dark" />
-              <span>
-                {language === 'kn' 
-                  ? 'ಡೆಮೋ ಸಿಮ್ಯುಲೇಟರ್ ತೆರೆಯಿರಿ (Test Chips)' 
-                  : language === 'te' 
-                  ? 'డెమో సిమ్యులేటర్ తెరవండి (Test Chips)' 
-                  : language === 'en'
-                  ? 'Open Test Simulator (Utterance Chips)'
-                  : 'डेमो सिमुलेटर खोलें (Utterance Test Chips)'}
-              </span>
+              <span>{t('openSimHome', language)}</span>
             </button>
           )}
 
           <div className="text-center text-[11px] font-bold text-gray-500 flex items-center justify-center">
-            <span className="truncate">
-              {language === 'kn' 
-                ? '🌾 ಕಿಸಾನ್‌ವಾಣಿ • ನಿಮ್ಮ ನಗರದ ಸ್ಥಳೀಯ ಮಂಡಿ ಬೆಲೆಗಳು' 
-                : language === 'te' 
-                ? '🌾 కిసాన్‌వాణి • మీ నగర స్థానిక మార్కెట్ ధరలు' 
-                : language === 'en'
-                ? '🌾 KisanVani • Real-time APMC Mandi rates for your city'
-                : '🌾 किसानवाणी • सिर्फ आपके शहर की स्थानीय मंडी का भाव'}
-            </span>
+            <span className="truncate">{t('footerTagline', language)}</span>
           </div>
         </footer>
 
