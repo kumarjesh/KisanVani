@@ -7,7 +7,7 @@ import { NoiseRetryView, AmbiguousConfirmView, VisualGridView } from './componen
 import DemoSimulatorModal from './components/DemoSimulatorModal';
 import { useVoiceEngine } from './hooks/useVoiceEngine';
 import { useKisanStateMachine, VOICE_STATES } from './hooks/useKisanStateMachine';
-import { Sparkles, Volume2, Sun } from 'lucide-react';
+import { Sparkles, Volume2, Sun, WifiOff } from 'lucide-react';
 import { LOCALIZED_SCRIPTS } from './data/mockDatabase';
 import { isRtlLanguage, t } from './data/translations';
 
@@ -40,6 +40,7 @@ export default function App() {
     isSpeaking,
     isAudioUnlocked,
     isFetchingLive,
+    isOnline,
     unlockAudio,
     handleMicTap,
     replayAudio,
@@ -110,6 +111,19 @@ export default function App() {
             currentLang={language}
             onSelectLang={changeLanguage}
           />
+
+          {/* Offline Status Notice (Shown immediately when mobile has no internet) */}
+          {!isOnline && (
+            <div
+              role="status"
+              className="w-full bg-amber-100 border-b border-amber-400 text-amber-950 py-1 px-3 mb-1 text-center flex items-center justify-center space-x-1.5"
+            >
+              <WifiOff className="w-3.5 h-3.5 text-amber-800 flex-shrink-0" />
+              <span className="text-[11px] font-black tracking-wide truncate">
+                {t('offlineBanner', language)}
+              </span>
+            </div>
+          )}
 
           {/* City / Pan-India APMC Selector Pill + 1-Tap Morning Brief Trigger */}
           <div className="px-3 mb-1.5 flex items-stretch gap-1.5 select-none">

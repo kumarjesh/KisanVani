@@ -977,9 +977,74 @@ const LANG_PACKS = {
   },
 };
 
+const OFFLINE_TRANSLATIONS = {
+  hi: {
+    offlineBanner: 'ऑफ़लाइन मोड • सेव किए गए मंडी भाव व मौसम दिख रहे हैं',
+    savedOfflineBadge: '💾 सेव डेटा',
+  },
+  kn: {
+    offlineBanner: 'ಆಫ್‌ಲೈನ್ ಮೋಡ್ • ಉಳಿಸಿದ ಮಂಡಿ ಬೆಲೆ ಮತ್ತು ಹವಾಮಾನ ತೋರಿಸಲಾಗುತ್ತಿದೆ',
+    savedOfflineBadge: '💾 ಉಳಿಸಿದ ಡೇಟಾ',
+  },
+  te: {
+    offlineBanner: 'ఆఫ్‌లైన్ మోడ్ • సేవ్ చేసిన మార్కెట్ ధరలు & వాతావరణం చూపిస్తున్నాము',
+    savedOfflineBadge: '💾 సేవ్ చేసిన ధర',
+  },
+  en: {
+    offlineBanner: 'Offline Mode • Showing saved rates & cached app',
+    savedOfflineBadge: '💾 Saved',
+  },
+  mr: {
+    offlineBanner: 'ऑफलाइन मोड • सेव्ह केलेले बाजारभाव आणि हवामान दिसत आहे',
+    savedOfflineBadge: '💾 सेव्ह डेटा',
+  },
+  ta: {
+    offlineBanner: 'ஆஃப்லைன் நிலை • சேமித்த சந்தை விலை & வானிலை காட்டப்படுகிறது',
+    savedOfflineBadge: '💾 சேமித்தது',
+  },
+  bn: {
+    offlineBanner: 'অফলাইন মোড • সংরক্ষিত বাজার দর ও আবহাওয়া দেখানো হচ্ছে',
+    savedOfflineBadge: '💾 সেভ করা',
+  },
+  gu: {
+    offlineBanner: 'ઓફલાઇન મોડ • સેવ કરેલા માર્કેટ ભાવ અને હવામાન દેખાય છે',
+    savedOfflineBadge: '💾 સેવ કરેલ',
+  },
+  ml: {
+    offlineBanner: 'ഓഫ്‌ലൈൻ മോഡ് • സേവ് ചെയ്ത വിലയും കാലാവസ്ഥയും കാണിക്കുന്നു',
+    savedOfflineBadge: '💾 സേവ് ചെയ്തത്',
+  },
+  pa: {
+    offlineBanner: 'ਆਫ਼ਲਾਈਨ ਮੋਡ • ਸੇਵ ਕੀਤੇ ਮੰਡੀ ਭਾਅ ਅਤੇ ਮੌਸਮ ਦਿਖਾਏ ਜਾ ਰਹੇ ਹਨ',
+    savedOfflineBadge: '💾 ਸੇਵ ਡਾਟਾ',
+  },
+  or: {
+    offlineBanner: 'ଅଫଲାଇନ୍ ମୋଡ୍ • ସେଭ୍ ହୋଇଥିବା ମଣ୍ଡି ଦର ଓ ପାଣିପାଗ ଦେଖାଯାଉଛି',
+    savedOfflineBadge: '💾 ସେଭ୍ ଡାଟା',
+  },
+  as: {
+    offlineBanner: 'অফলাইন মোড • সংৰক্ষিত বজাৰৰ দৰ আৰু বতৰ দেখুওৱা হৈছে',
+    savedOfflineBadge: '💾 সংৰক্ষিত',
+  },
+  ur: {
+    offlineBanner: 'آف لائن موڈ • محفوظ منڈی ریٹ اور موسم دکھائے جا رہے ہیں',
+    savedOfflineBadge: '💾 محفوظ ڈیٹا',
+  },
+  ne: {
+    offlineBanner: 'अफलाइन मोड • सेभ गरिएका मन्डी भाउ र मौसम देखाइँदैछ',
+    savedOfflineBadge: '💾 सेभ गरिएको',
+  },
+};
+
 export function t(key, lang = 'hi', vars = null) {
   const pack = LANG_PACKS[lang] || LANG_PACKS.hi;
-  let str = pack[key] || LANG_PACKS.en[key] || LANG_PACKS.hi[key] || key;
+  let str =
+    pack[key] ||
+    OFFLINE_TRANSLATIONS[lang]?.[key] ||
+    LANG_PACKS.en[key] ||
+    OFFLINE_TRANSLATIONS.en?.[key] ||
+    LANG_PACKS.hi[key] ||
+    key;
   if (vars && typeof str === 'string') {
     for (const [k, v] of Object.entries(vars)) {
       str = str.replaceAll(`{${k}}`, String(v));

@@ -1,3 +1,5 @@
+import fs from 'node:fs';
+import path from 'node:path';
 import { defineConfig, loadEnv } from 'vite';
 import react from '@vitejs/plugin-react';
 
@@ -63,6 +65,36 @@ export default defineConfig(({ mode }) => ({
       },
       configurePreviewServer(server) {
         attachMandiApiMiddleware(server, mode);
+      },
+    },
+    {
+      name: 'inject-sw-precache-assets',
+      closeBundle() {
+        const distDir = path.resolve(process.cwd(), 'dist');
+        const swPath = path.join(distDir, 'sw.js');
+        const assetsDir = path.join(distDir, 'assets');
+        if (!fs.existsSync(swPath)) return;
+
+        const baseUrls = [
+          '/',
+          '/index.html',
+          '/manifest.json',
+          '/favicon.svg',
+          '/icon-192.png',
+          '/icon-512.png',
+          '/icon-maskable-512.png',
+        ];
+        const builtAssets = fs.existsSync(assetsDir)
+          ? fs.readdirSync(assetsDir).map((f) => `/assets/${f}`)
+          : [];
+        const allUrls = [...new Set([...baseUrls, ...builtAssets])];
+        const buildTag = Date.now().toString(36);
+
+        let swContent = fs.readFileSync(swPath, 'utf8');
+        swContent = swContent
+          .replace("'kisanvani-offline-v1'", `'kisanvani-offline-${buildTag}'`)
+          .replace(/const PRECACHE_URLS = \[[\s\S]*?\];/, `const PRECACHE_URLS = ${JSON.stringify(allUrls, null, 2)};`);
+        fs.writeFileSync(swPath, swContent, 'utf8');
       },
     },
   ],

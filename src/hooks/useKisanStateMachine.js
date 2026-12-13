@@ -53,6 +53,9 @@ export function useKisanStateMachine(voiceEngine, initialLang = 'hi') {
   const [countdownSeconds, setCountdownSeconds] = useState(8);
   const [isCountdownActive, setIsCountdownActive] = useState(false);
   const [isFetchingLive, setIsFetchingLive] = useState(false);
+  const [isOnline, setIsOnline] = useState(() =>
+    typeof navigator !== 'undefined' ? navigator.onLine !== false : true
+  );
 
   // Timers and references
   const timerRef = useRef(null);
@@ -126,6 +129,26 @@ export function useKisanStateMachine(voiceEngine, initialLang = 'hi') {
     mandiService.fetchLiveMandiFeed(selectedMandi).catch(() => {});
     weatherService.fetchLiveWeather(selectedMandi).catch(() => {});
   }, [selectedMandi]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return undefined;
+    const handleOnline = () => {
+      setIsOnline(true);
+      mandiService.invalidateLiveCache();
+      weatherService.clearWeatherCache();
+      mandiService.fetchLiveMandiFeed(mandiRef.current, true).catch(() => {});
+      weatherService.fetchLiveWeather(mandiRef.current, { forceRefresh: true }).catch(() => {});
+    };
+    const handleOffline = () => {
+      setIsOnline(false);
+    };
+    window.addEventListener('online', handleOnline);
+    window.addEventListener('offline', handleOffline);
+    return () => {
+      window.removeEventListener('online', handleOnline);
+      window.removeEventListener('offline', handleOffline);
+    };
+  }, []);
 
   useEffect(() => {
     return () => {
@@ -484,8 +507,31 @@ export function useKisanStateMachine(voiceEngine, initialLang = 'hi') {
     }, currentLang);
   }, [activeSlots?.crop, speakText, transitionTo]);
 
+  // Gracefully route offline speech recognition ('network') errors to visual tap cards
+  const handleSpeechRecognitionError = useCallback((err, currentLang = langRef.current) => {
+    clearAllTimers();
+    const errorType = err?.error || err?.message || '';
+    const offlineError =
+      errorType === 'network' ||
+      (typeof navigator !== 'undefined' && navigator.onLine === false);
+
+    if (offlineError) {
+      const scripts = LOCALIZED_SCRIPTS[currentLang] || LOCALIZED_SCRIPTS.hi;
+      transitionTo(VOICE_STATES.VISUAL_GRID);
+      speakText(scripts.offlineMicFallback || scripts.visualGridPrompt, null, currentLang);
+      return;
+    }
+
+    transitionTo(VOICE_STATES.IDLE);
+  }, [clearAllTimers, transitionTo, speakText]);
+
   // Continuous Follow-Up Loop
   const initiateFollowUp = useCallback((currentLang) => {
+    // Offline: keep user on the delivered price/weather card without triggering cloud STT failure
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+      transitionTo(VOICE_STATES.IDLE);
+      return;
+    }
     const scripts = LOCALIZED_SCRIPTS[currentLang] || LOCALIZED_SCRIPTS.hi;
     transitionTo(VOICE_STATES.SPEAKING);
 
@@ -549,9 +595,8 @@ export function useKisanStateMachine(voiceEngine, initialLang = 'hi') {
         onNoSpeech: () => {
           // Waiting for user to answer
         },
-        onError: () => {
-          clearAllTimers();
-          transitionTo(VOICE_STATES.IDLE);
+        onError: (err) => {
+          handleSpeechRecognitionError(err, currentLang);
         },
         onEnd: () => {
           setTimeout(() => {
@@ -562,7 +607,7 @@ export function useKisanStateMachine(voiceEngine, initialLang = 'hi') {
         }
       });
     }, currentLang);
-  }, [speakText, startCountdown, startListening, stopListening, clearAllTimers, transitionTo, deliverMandiResult]);
+  }, [speakText, startCountdown, startListening, stopListening, clearAllTimers, transitionTo, deliverMandiResult, handleSpeechRecognitionError]);
 
   // Handle Genuine Low Confidence Noise or Repeated Unknown Queries
   const handleRecognitionFailure = useCallback((currentLang) => {
@@ -593,9 +638,8 @@ export function useKisanStateMachine(voiceEngine, initialLang = 'hi') {
               }
             },
             onNoSpeech: () => {},
-            onError: () => {
-              clearAllTimers();
-              transitionTo(VOICE_STATES.IDLE);
+            onError: (err) => {
+              handleSpeechRecognitionError(err, currentLang);
             },
             onEnd: () => {
               setTimeout(() => {
@@ -610,7 +654,7 @@ export function useKisanStateMachine(voiceEngine, initialLang = 'hi') {
 
       return nextFailures;
     });
-  }, [speakText, startCountdown, startListening, stopListening, clearAllTimers, transitionTo]);
+  }, [speakText, startCountdown, startListening, stopListening, clearAllTimers, transitionTo, handleSpeechRecognitionError]);
 
   // Main processing logic for any voice utterance or simulation
   const processUtterance = useCallback((rawText, rawConfidence = 0.90, currentLang = langRef.current) => {
@@ -769,9 +813,8 @@ export function useKisanStateMachine(voiceEngine, initialLang = 'hi') {
         // Silence or pause: wait for countdown or user re-tap
       },
       onError: (err) => {
-        clearAllTimers();
         console.warn('[handleMicTap] Speech recognition error:', err);
-        transitionTo(VOICE_STATES.IDLE);
+        handleSpeechRecognitionError(err, langRef.current);
       },
       onEnd: () => {
         setTimeout(() => {
@@ -781,7 +824,7 @@ export function useKisanStateMachine(voiceEngine, initialLang = 'hi') {
         }, 1200);
       }
     });
-  }, [currentState, isSpeaking, unlockAudio, stopListening, stopSpeaking, clearAllTimers, transitionTo, startCountdown, startListening, processUtterance]);
+  }, [currentState, isSpeaking, unlockAudio, stopListening, stopSpeaking, clearAllTimers, transitionTo, startCountdown, startListening, processUtterance, handleSpeechRecognitionError]);
 
   // Replay Audio ("Phir Se Sunein")
   const replayAudio = useCallback(() => {
@@ -917,6 +960,7 @@ export function useKisanStateMachine(voiceEngine, initialLang = 'hi') {
     isSpeaking,
     isAudioUnlocked,
     isFetchingLive,
+    isOnline,
     unlockAudio,
     handleMicTap,
     replayAudio,

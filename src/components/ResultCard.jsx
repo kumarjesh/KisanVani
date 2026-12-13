@@ -38,19 +38,23 @@ function getUnitSuffix(unitType = 'quintal', language = 'hi') {
   return `/ ${getLocalizedUnitSuffix(unitType, language)}`;
 }
 
-function SourceStatusPill({ isLive, liveLabel, fallbackLabel, onClick }) {
+function SourceStatusPill({ isLive, isCachedOffline = false, liveLabel, savedLabel, fallbackLabel, onClick }) {
   const Component = onClick ? 'button' : 'span';
+  const pillStyle = isLive
+    ? 'bg-emerald-100 text-emerald-900 border-emerald-500'
+    : isCachedOffline
+    ? 'bg-sky-100 text-sky-900 border-sky-500'
+    : 'bg-amber-50 text-amber-900 border-amber-400';
+  const pillLabel = isLive ? liveLabel : isCachedOffline ? (savedLabel || fallbackLabel) : fallbackLabel;
   return (
     <Component
       type={onClick ? 'button' : undefined}
       onClick={onClick}
-      className={`text-[10px] font-black px-2 py-0.5 rounded-full border whitespace-nowrap flex-shrink-0 inline-flex items-center space-x-1 ${
-        isLive
-          ? 'bg-emerald-100 text-emerald-900 border-emerald-500'
-          : 'bg-amber-50 text-amber-900 border-amber-400'
-      } ${onClick ? 'cursor-pointer hover:opacity-85 active:scale-95' : ''}`}
+      className={`text-[10px] font-black px-2 py-0.5 rounded-full border whitespace-nowrap flex-shrink-0 inline-flex items-center space-x-1 ${pillStyle} ${
+        onClick ? 'cursor-pointer hover:opacity-85 active:scale-95' : ''
+      }`}
     >
-      <span>{isLive ? liveLabel : fallbackLabel}</span>
+      <span>{pillLabel}</span>
       {onClick && <Info className="w-3 h-3 opacity-80" />}
     </Component>
   );
@@ -301,7 +305,9 @@ export default function ResultCard({
             </div>
             <SourceStatusPill
               isLive={result.catalog.isLiveAgmarknet}
+              isCachedOffline={Boolean(result.catalog.isCachedOffline)}
               liveLabel={`🟢 LIVE • ${result.catalog.arrivalDate || 'Agmarknet'}`}
+              savedLabel={`${t('savedOfflineBadge', language)}${result.catalog.arrivalDate ? ` • ${result.catalog.arrivalDate}` : ''}`}
               fallbackLabel={t('refListLabel', language)}
             />
           </div>
@@ -366,7 +372,11 @@ export default function ResultCard({
                       hasMspBadge
                         ? (item.mspComparison.isAboveMsp ? 'bg-emerald-100 text-emerald-900' : 'bg-rose-100 text-rose-900')
                         : item.changeFromYesterday === null || item.changeFromYesterday === undefined
-                        ? 'bg-emerald-100 text-emerald-900'
+                        ? (item.isLive
+                            ? 'bg-emerald-100 text-emerald-900'
+                            : item.isCachedOffline
+                            ? 'bg-sky-100 text-sky-900'
+                            : 'bg-amber-100 text-amber-900')
                         : item.changeFromYesterday > 0 
                         ? 'bg-emerald-100 text-emerald-950' 
                         : item.changeFromYesterday < 0 
@@ -376,7 +386,7 @@ export default function ResultCard({
                       {hasMspBadge
                         ? (item.mspComparison.isAboveMsp ? 'MSP✅' : 'MSP⚠️')
                         : item.changeFromYesterday === null || item.changeFromYesterday === undefined
-                        ? 'LIVE'
+                        ? (item.isLive ? 'LIVE' : item.isCachedOffline ? 'SAVED' : 'REF')
                         : item.changeFromYesterday > 0 ? `+₹${item.changeFromYesterday}` : item.changeFromYesterday < 0 ? `-₹${Math.abs(item.changeFromYesterday)}` : '='}
                     </span>
                   </div>
@@ -409,7 +419,9 @@ export default function ResultCard({
               {result.trendData.provenance && (
                 <SourceStatusPill
                   isLive={result.trendData.isLive}
+                  isCachedOffline={Boolean(result.trendData.isCachedOffline)}
                   liveLabel="🟢 LIVE"
+                  savedLabel={t('savedOfflineBadge', language)}
                   fallbackLabel={t('refWord', language)}
                   onClick={() => setActiveProvenance(result.trendData.provenance)}
                 />
@@ -504,13 +516,15 @@ export default function ResultCard({
               </span>
               <SourceStatusPill
                 isLive={result.data.isLive}
+                isCachedOffline={Boolean(result.data.isCachedOffline)}
                 liveLabel="🟢 LIVE"
+                savedLabel={t('savedOfflineBadge', language)}
                 fallbackLabel={t('refWord', language)}
                 onClick={() => setActiveProvenance(result.data.provenance)}
               />
             </div>
             <span className="text-[10px] font-bold text-gray-700 bg-gray-100 px-2 py-0.5 rounded-md truncate">
-              {result.data.isLive
+              {result.data.isLive || result.data.isCachedOffline
                 ? result.data.lastUpdated
                 : `${t('arrivalWord', language)} ${result.data.arrivalQuantity}`}
             </span>
@@ -679,7 +693,9 @@ export default function ResultCard({
               </span>
               <SourceStatusPill
                 isLive={result.data.isLive}
+                isCachedOffline={Boolean(result.data.isCachedOffline)}
                 liveLabel="🟢 LIVE • Open-Meteo"
+                savedLabel={`${t('savedOfflineBadge', language)} • Open-Meteo`}
                 fallbackLabel={t('offlineWord', language)}
               />
             </div>
@@ -819,7 +835,9 @@ export default function ResultCard({
             </span>
             <SourceStatusPill
               isLive={result.comparison.anyLive}
+              isCachedOffline={Boolean(!result.comparison.anyLive && result.comparison.anyCachedOffline)}
               liveLabel="🟢 LIVE Agmarknet"
+              savedLabel={t('savedOfflineBadge', language)}
               fallbackLabel={t('refWord', language)}
             />
           </div>
@@ -864,7 +882,7 @@ export default function ResultCard({
                   <div className="text-[10px] font-bold text-gray-600 mt-0.5 truncate">
                     {row.isCurrent
                       ? t('yourMandiBadge', language)
-                      : `~${row.distanceKm} km`} • {row.isLive ? '🟢 Live' : 'Ref'}
+                      : `~${row.distanceKm} km`} • {row.isLive ? '🟢 Live' : row.isCachedOffline ? '💾 Saved' : 'Ref'}
                   </div>
                 </div>
 
@@ -929,7 +947,11 @@ export default function ResultCard({
                   <div className="min-w-0">
                     <div className="text-xs font-black text-gray-950 truncate">{getCropDisplayName(it.cropInfo)}</div>
                     <div className="text-[9px] font-bold text-gray-600 truncate">
-                      {it.priceData.isLive ? '🟢 Agmarknet Live' : t('refWord', language)}
+                      {it.priceData.isLive
+                        ? '🟢 Agmarknet Live'
+                        : it.priceData.isCachedOffline
+                        ? t('savedOfflineBadge', language)
+                        : t('refWord', language)}
                       {it.mspComparison?.hasMsp ? (it.mspComparison.isAboveMsp ? ` • ${t('aboveMsp', language)} ✅` : ` • ${t('belowMsp', language)} ⚠️`) : ''}
                     </div>
                   </div>

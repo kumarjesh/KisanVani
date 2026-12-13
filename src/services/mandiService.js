@@ -4,11 +4,62 @@ const STORAGE_KEY = 'kisanvani_preferred_mandi';
 const CUSTOM_MANDIS_KEY = 'kisanvani_custom_mandis';
 const SAVED_CROPS_KEY = 'kisanvani_saved_crops';
 const PRICE_HISTORY_KEY = 'kisanvani_price_history';
+const LIVE_SNAPSHOT_KEY = 'kisanvani_live_mandi_snapshot';
+const LIVE_SNAPSHOT_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000; // 7 days offline retention
 const LIVE_TTL_MS = 30 * 60 * 1000; // 30 minutes
 const RETRY_TTL_MS = 3 * 60 * 1000; // 3 minutes on offline/sample fallback
 const liveCache = {};
 const historyCache = {};
 const inflightFetches = {};
+
+function isDeviceOffline() {
+  return typeof navigator !== 'undefined' && navigator.onLine === false;
+}
+
+function saveLiveSnapshot(marketKey, payload) {
+  if (!payload?.isLive || !Array.isArray(payload.records) || payload.records.length === 0) return;
+  const store = readJsonStorage(LIVE_SNAPSHOT_KEY, {});
+  store[marketKey] = {
+    dataset: payload.dataset || 'agmarknet',
+    arrivalDate: payload.arrivalDate || '',
+    prevArrivalDate: payload.prevArrivalDate || '',
+    records: payload.records.slice(0, 120),
+    previousDayRecords: (payload.previousDayRecords || []).slice(0, 120),
+    fetchedAt: payload.fetchedAt || Date.now(),
+    timestamp: payload.timestamp || '',
+  };
+  const entries = Object.entries(store);
+  if (entries.length > 8) {
+    entries.sort((a, b) => (b[1]?.fetchedAt || 0) - (a[1]?.fetchedAt || 0));
+    writeJsonStorage(LIVE_SNAPSHOT_KEY, Object.fromEntries(entries.slice(0, 8)));
+  } else {
+    writeJsonStorage(LIVE_SNAPSHOT_KEY, store);
+  }
+}
+
+function loadOfflineSnapshot(marketKey) {
+  const store = readJsonStorage(LIVE_SNAPSHOT_KEY, {});
+  const entry = store?.[marketKey];
+  if (!entry || !Array.isArray(entry.records) || entry.records.length === 0) {
+    return null;
+  }
+  if (Date.now() - (entry.fetchedAt || 0) > LIVE_SNAPSHOT_MAX_AGE_MS) {
+    return null;
+  }
+  return {
+    isLive: false,
+    isCachedOffline: true,
+    source: 'cached_offline',
+    dataset: entry.dataset || 'agmarknet',
+    arrivalDate: entry.arrivalDate || entry.records[0]?.arrival_date || '',
+    prevArrivalDate: entry.prevArrivalDate || '',
+    records: entry.records,
+    previousDayRecords: entry.previousDayRecords || [],
+    fetchedAt: Date.now(),
+    savedAt: entry.fetchedAt || Date.now(),
+    timestamp: entry.timestamp || '',
+  };
+}
 
 export const UNIT_DEFS = {
   quintal: {
@@ -376,8 +427,18 @@ const BASELINE_PRICES = {
   bajra: { modal: 3350, max: 3800, min: 2900, change: 35, monthlyAvg: 3200 },
 };
 
-function formatLivePriceRecord(rec, cropId, marketKey, benchmarkRecord, previousDayRecords = [], dataset = 'agmarknet') {
+function formatLivePriceRecord(
+  rec,
+  cropId,
+  marketKey,
+  benchmarkRecord,
+  previousDayRecords = [],
+  dataset = 'agmarknet',
+  options = {}
+) {
   const mandiInfo = resolveMandiInfo(marketKey);
+  const isCachedOffline = Boolean(options.isCachedOffline);
+  const isLive = !isCachedOffline;
   const modalPrice = Number(rec.modal_price);
   const minPrice = Number(rec.min_price) || modalPrice;
   const maxPrice = Number(rec.max_price) || modalPrice;
@@ -405,20 +466,22 @@ function formatLivePriceRecord(rec, cropId, marketKey, benchmarkRecord, previous
     prevArrivalDate,
     unit: 'Quintal',
     arrivalQuantity: rec.grade && rec.grade !== 'FAQ' ? `Grade: ${rec.grade}` : 'Agmarknet Verified',
-    lastUpdated: `Agmarknet (${rec.arrival_date || 'Live'})`,
+    lastUpdated: isCachedOffline ? `Saved (${rec.arrival_date || 'Offline'})` : `Agmarknet (${rec.arrival_date || 'Live'})`,
     monthlyAverage,
     monthlyHigh: Math.max(maxPrice, benchmarkRecord?.monthlyHigh || maxPrice),
     monthlyLow: Math.min(minPrice, benchmarkRecord?.monthlyLow || minPrice),
     monthlyTrend: modalPrice > monthlyAverage ? 'rising' : modalPrice < monthlyAverage ? 'falling' : 'stable',
     priceVsMonthlyAvg: modalPrice - monthlyAverage,
-    isLive: true,
-    source: 'live_data_gov_in',
+    isLive,
+    isCachedOffline,
+    source: isCachedOffline ? 'cached_offline' : 'live_data_gov_in',
     liveMarketName: rec.market,
     rawCommodityName: rec.commodity,
     arrivalDate: rec.arrival_date,
     mspComparison: getMspComparison(cropId, modalPrice),
     provenance: {
-      isLive: true,
+      isLive,
+      isCachedOffline,
       yardName: rec.market || mandiInfo.name,
       district: rec.district || mandiInfo.district,
       state: rec.state || mandiInfo.state,
@@ -426,7 +489,11 @@ function formatLivePriceRecord(rec, cropId, marketKey, benchmarkRecord, previous
       variety: rec.variety || 'FAQ',
       grade: rec.grade || 'FAQ',
       arrivalDate: rec.arrival_date || 'Today',
-      dataset: dataset === 'current_plus_recent_daily' ? 'Agmarknet Current + Daily Feed' : 'Agmarknet Variety-Wise Daily',
+      dataset: isCachedOffline
+        ? 'Saved Offline Agmarknet Snapshot'
+        : dataset === 'current_plus_recent_daily'
+        ? 'Agmarknet Current + Daily Feed'
+        : 'Agmarknet Variety-Wise Daily',
       sourceAgency: 'Ministry of Agriculture & Farmers Welfare (DMI / data.gov.in)',
     },
   };
@@ -607,19 +674,43 @@ export const mandiService = {
     return { mandi: nearestBuiltIn, distanceKm: minBuiltInKm, isDynamic: false };
   },
 
+  invalidateLiveCache() {
+    Object.keys(liveCache).forEach((k) => delete liveCache[k]);
+    Object.keys(historyCache).forEach((k) => delete historyCache[k]);
+  },
+
   /**
    * Fetch live daily APMC records from /api/mandi with deduplication & caching
    */
-  async fetchLiveMandiFeed(marketId = null) {
+  async fetchLiveMandiFeed(marketId = null, forceRefresh = false) {
     const marketKey = marketId || this.getPreferredMandi();
     const mandiInfo = this.getMandiById(marketKey);
 
     const cached = liveCache[marketKey];
-    if (cached) {
+    if (!forceRefresh && cached) {
       const ttl = cached.isLive ? LIVE_TTL_MS : RETRY_TTL_MS;
       if (Date.now() - cached.fetchedAt < ttl) {
         return cached;
       }
+    }
+
+    // Fast short-circuit offline so UI/voice responds instantaneously without waiting 7.5s
+    if (isDeviceOffline()) {
+      const savedSnap = loadOfflineSnapshot(marketKey);
+      if (savedSnap) {
+        liveCache[marketKey] = savedSnap;
+        return savedSnap;
+      }
+      const offlineBench = {
+        isLive: false,
+        isCachedOffline: false,
+        source: 'apmc_benchmark',
+        records: [],
+        previousDayRecords: [],
+        fetchedAt: Date.now(),
+      };
+      liveCache[marketKey] = offlineBench;
+      return offlineBench;
     }
 
     if (inflightFetches[marketKey]) {
@@ -655,6 +746,7 @@ export const mandiService = {
             }
             const payload = {
               isLive: true,
+              isCachedOffline: false,
               source: 'live_data_gov_in',
               dataset: json.dataset || 'agmarknet',
               arrivalDate: json.arrivalDate || json.records[0]?.arrival_date || '',
@@ -665,18 +757,26 @@ export const mandiService = {
               timestamp: new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }),
             };
             liveCache[marketKey] = payload;
+            saveLiveSnapshot(marketKey, payload);
             return payload;
           }
         }
       } catch (e) {
         if (timeoutId) clearTimeout(timeoutId);
-        console.warn('[mandiService] Live API unavailable, using APMC reference:', e.message);
+        console.warn('[mandiService] Live API unavailable, using saved/reference data:', e.message);
       } finally {
         delete inflightFetches[marketKey];
       }
 
+      const savedSnap = loadOfflineSnapshot(marketKey);
+      if (savedSnap) {
+        liveCache[marketKey] = savedSnap;
+        return savedSnap;
+      }
+
       const fallback = {
         isLive: false,
+        isCachedOffline: false,
         source: 'apmc_benchmark',
         records: [],
         previousDayRecords: [],
@@ -703,13 +803,16 @@ export const mandiService = {
       return cachedHist.points;
     }
 
-    // Use live commodity spelling from active cache if available, else canonical Agmarknet map
+    // Use live commodity spelling from active cache (or saved offline snapshot) if available, else canonical Agmarknet map
     const liveFeed = liveCache[marketKey];
-    const matchedRec = liveFeed?.isLive ? findMatchingLiveRecord(cropId, marketKey, liveFeed.records) : null;
+    const matchedRec =
+      liveFeed?.isLive || liveFeed?.isCachedOffline
+        ? findMatchingLiveRecord(cropId, marketKey, liveFeed.records)
+        : null;
     const commodityFilter = matchedRec?.commodity || CROP_AGMARKNET_QUERY[cropId] || CROPS[cropId]?.name || 'Tomato';
 
     let apiPoints = [];
-    if (typeof fetch !== 'undefined') {
+    if (typeof fetch !== 'undefined' && !isDeviceOffline()) {
       const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
       const timer = controller ? setTimeout(() => controller.abort(), 8000) : null;
       try {
@@ -791,6 +894,7 @@ export const mandiService = {
           maxPrice: price.maxPrice,
           varietyName: price.varietyName,
           isLive: price.isLive,
+          isCachedOffline: Boolean(price.isCachedOffline),
           arrivalDate: price.arrivalDate || price.lastUpdated,
           provenance: price.provenance,
         };
@@ -815,6 +919,7 @@ export const mandiService = {
       bestPrice: bestRow?.modalPrice || 0,
       bestDiffVsCurrent: currentRow ? bestRow.modalPrice - currentRow.modalPrice : 0,
       anyLive: ranked.some((r) => r.isLive),
+      anyCachedOffline: ranked.some((r) => r.isCachedOffline),
     };
   },
 
@@ -839,8 +944,8 @@ export const mandiService = {
       }
     }
 
-    // Prefer live Agmarknet match if already cached
-    if (cached?.isLive && cached.records?.length > 0) {
+    // Prefer live Agmarknet match (or saved offline snapshot) if cached
+    if ((cached?.isLive || cached?.isCachedOffline) && cached.records?.length > 0) {
       const liveMatch = findMatchingLiveRecord(cropId, market, cached.records);
       if (liveMatch) {
         return formatLivePriceRecord(
@@ -849,7 +954,8 @@ export const mandiService = {
           market,
           benchmarkRecord,
           cached.previousDayRecords,
-          cached.dataset
+          cached.dataset,
+          { isCachedOffline: Boolean(cached.isCachedOffline && !cached.isLive) }
         );
       }
     }
@@ -858,11 +964,13 @@ export const mandiService = {
       return {
         ...benchmarkRecord,
         isLive: false,
+        isCachedOffline: false,
         source: 'apmc_benchmark',
         lastUpdated: 'Reference APMC Rate',
         mspComparison: getMspComparison(cropId, benchmarkRecord.modalPrice),
         provenance: {
           isLive: false,
+          isCachedOffline: false,
           yardName: mandiInfo.name,
           district: mandiInfo.district,
           state: mandiInfo.state,
@@ -896,10 +1004,12 @@ export const mandiService = {
       monthlyTrend: b.change > 0 ? 'rising' : b.change < 0 ? 'falling' : 'stable',
       priceVsMonthlyAvg: b.modal - b.monthlyAvg,
       isLive: false,
+      isCachedOffline: false,
       source: 'apmc_benchmark',
       mspComparison: getMspComparison(cropId, b.modal),
       provenance: {
         isLive: false,
+        isCachedOffline: false,
         yardName: mandiInfo.name,
         district: mandiInfo.district,
         state: mandiInfo.state,
@@ -930,8 +1040,10 @@ export const mandiService = {
     const mandiInfo = this.getMandiById(market);
     const liveInfo = liveCache[market];
 
-    // Use live Agmarknet records when populated
-    if (liveInfo?.isLive && liveInfo.records?.length > 0) {
+    // Use live Agmarknet records (or saved offline snapshot) when populated
+    if ((liveInfo?.isLive || liveInfo?.isCachedOffline) && liveInfo.records?.length > 0) {
+      const isLiveNow = Boolean(liveInfo.isLive);
+      const isCachedOffline = Boolean(liveInfo.isCachedOffline && !isLiveNow);
       const sortedRecords = [...liveInfo.records]
         .filter((r) => Number(r.modal_price) > 0)
         .sort((a, b) => {
@@ -975,11 +1087,13 @@ export const mandiService = {
           minPrice: Number(rec.min_price) || modal,
           maxPrice: Number(rec.max_price) || modal,
           changeFromYesterday: null,
-          isLive: true,
+          isLive: isLiveNow,
+          isCachedOffline,
           arrivalDate: rec.arrival_date,
           mspComparison: mappedId ? getMspComparison(mappedId, modal) : { hasMsp: false },
           provenance: {
-            isLive: true,
+            isLive: isLiveNow,
+            isCachedOffline,
             yardName: rec.market || mandiInfo.name,
             district: rec.district || mandiInfo.district,
             state: rec.state || mandiInfo.state,
@@ -987,7 +1101,7 @@ export const mandiService = {
             variety: rec.variety || 'FAQ',
             grade: rec.grade || 'FAQ',
             arrivalDate: rec.arrival_date || liveInfo.arrivalDate,
-            dataset: 'Agmarknet Daily Feed',
+            dataset: isCachedOffline ? 'Saved Offline Agmarknet Snapshot' : 'Agmarknet Daily Feed',
             sourceAgency: 'Ministry of Agriculture & Farmers Welfare (data.gov.in)',
           },
         });
@@ -998,9 +1112,12 @@ export const mandiService = {
           mandi: mandiInfo,
           items: liveItems,
           total: liveItems.length,
-          isLiveAgmarknet: true,
+          isLiveAgmarknet: isLiveNow,
+          isCachedOffline,
           arrivalDate: liveInfo.arrivalDate,
-          lastUpdated: `Agmarknet (${liveInfo.arrivalDate || liveInfo.timestamp})`,
+          lastUpdated: isCachedOffline
+            ? `Saved (${liveInfo.arrivalDate || liveInfo.timestamp || 'Offline'})`
+            : `Agmarknet (${liveInfo.arrivalDate || liveInfo.timestamp})`,
         };
       }
     }
@@ -1015,6 +1132,7 @@ export const mandiService = {
           cropName: crop.name || record.cropId,
           cropInfo: crop,
           isLive: false,
+          isCachedOffline: false,
           mspComparison: getMspComparison(record.cropId, record.modalPrice),
         });
       }
@@ -1032,6 +1150,7 @@ export const mandiService = {
             cropName: CROPS[c]?.name || c,
             cropInfo: CROPS[c] || {},
             isLive: false,
+            isCachedOffline: false,
             mspComparison: getMspComparison(c, template.modalPrice),
           });
         }
@@ -1043,6 +1162,7 @@ export const mandiService = {
       items: catalogItems,
       total: catalogItems.length,
       isLiveAgmarknet: false,
+      isCachedOffline: false,
       lastUpdated: 'Reference APMC List',
     };
   },
@@ -1102,7 +1222,8 @@ export const mandiService = {
       trend,
       historyPoints: validPoints,
       hasRealHistory,
-      isLive: Boolean(priceData.isLive || hasRealHistory),
+      isLive: Boolean(priceData.isLive),
+      isCachedOffline: Boolean(priceData.isCachedOffline || (!priceData.isLive && hasRealHistory)),
       lastUpdated: priceData.lastUpdated,
       provenance: priceData.provenance,
       mspComparison: priceData.mspComparison || getMspComparison(cropId, currentPrice),

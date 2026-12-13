@@ -1504,7 +1504,8 @@ export const LOCALIZED_SCRIPTS = {
         : "खेत में दवा का छिड़काव आज ना करें।";
       return `आज का मौसम: तापमान ${temp} डिग्री और बारिश का अनुमान ${rain} प्रतिशत है। ${sprayText} ${sprayDetail}`.trim();
     },
-    visualGridPrompt: "पहचानने में परेशानी हो रही है। अपनी पसंद की फसल या मौसम का चित्र दबाएं।"
+    visualGridPrompt: "पहचानने में परेशानी हो रही है। अपनी पसंद की फसल या मौसम का चित्र दबाएं।",
+    offlineMicFallback: "इंटरनेट बंद है, इसलिए बोलने वाला माइक काम नहीं कर रहा। नीचे फसल का चित्र दबाकर सेव किए गए भाव देखें।"
   },
   kn: {
     greeting: "ನಮಸ್ಕಾರ ರೈತ ಬಾಂಧವರೇ! ಹಸಿರು ಬಟನ್ ಒತ್ತಿ ಇಂದಿನ ಮಾರುಕಟ್ಟೆ ಬೆಲೆ ಅಥವಾ ಹವಾಮಾನ ಕೇಳಿ.",
@@ -1549,7 +1550,8 @@ export const LOCALIZED_SCRIPTS = {
         : "ಇಂದು ಹೊಲದಲ್ಲಿ ಔಷಧಿ ಸಿಂಪಡಣೆ ಮಾಡಬೇಡಿ.";
       return `ಇಂದಿನ ಹವಾಮಾನ: ತಾಪಮಾನ ${temp} ಡಿಗ್ರಿ, ಮಳೆಯ ಸಾಧ್ಯತೆ ${rain} ಪ್ರತಿಶತ ಇದೆ. ${sprayText} ${sprayDetail}`.trim();
     },
-    visualGridPrompt: "ಧ್ವನಿ ಸರಿಯಾಗಿ ಕೇಳಿಸಲಿಲ್ಲ. ದಯವಿಟ್ಟು ಕೆಳಗಿನ ಚಿತ್ರಗಳ ಮೇಲೆ ಮುಟ್ಟಿ ಮಾಹಿತಿ ಪಡೆಯಿರಿ."
+    visualGridPrompt: "ಧ್ವನಿ ಸರಿಯಾಗಿ ಕೇಳಿಸಲಿಲ್ಲ. ದಯವಿಟ್ಟು ಕೆಳಗಿನ ಚಿತ್ರಗಳ ಮೇಲೆ ಮುಟ್ಟಿ ಮಾಹಿತಿ ಪಡೆಯಿರಿ.",
+    offlineMicFallback: "ಇಂಟರ್ನೆಟ್ ಇಲ್ಲದ ಕಾರಣ ವಾಯ್ಸ್ ಮೈಕ್ ಕೆಲಸ ಮಾಡುತ್ತಿಲ್ಲ. ಕೆಳಗಿನ ಬೆಳೆಯ ಚಿತ್ರ ಮುಟ್ಟಿ ಉಳಿಸಿದ ದರ ನೋಡಿ."
   },
   te: {
     greeting: "నమస్కారం రైతు సోదరుడా! పచ్చ బటన్ నొక్కి ఈరోజు మార్కెట్ ధరలు లేదా వాతావరణం అడగండి.",
@@ -1594,7 +1596,8 @@ export const LOCALIZED_SCRIPTS = {
         : "ఈరోజు పొలంలో మందులు పిచికారీ చేయవద్దు.";
       return `ఈరోజు వాతావరణం: ఉష్ణోగ్రత ${temp} డిగ్రీలు, వర్ష సూచన ${rain} శాతం. ${sprayText} ${sprayDetail}`.trim();
     },
-    visualGridPrompt: "గుర్తించడంలో ఇబ్బందిగా ఉంది. దయచేసి కింద ఉన్న బొమ్మను నొక్కండి."
+    visualGridPrompt: "గుర్తించడంలో ఇబ్బందిగా ఉంది. దయచేసి కింద ఉన్న బొమ్మను నొక్కండి.",
+    offlineMicFallback: "ఇంటర్నెట్ లేదు కాబట్టి వాయిస్ మైక్ పనిచేయడం లేదు. కింద పంట బొమ్మ నొక్కి సేవ్ చేసిన ధర చూడండి."
   },
   en: {
     greeting: "Namaste Farmer! Tap the green button to ask today's mandi rates or weather.",
@@ -1639,7 +1642,8 @@ export const LOCALIZED_SCRIPTS = {
         : "Do not spray pesticides today due to rain risk.";
       return `Today's weather: Temperature ${temp}°C, rain probability ${rain}%. ${sprayText} ${sprayDetail}`.trim();
     },
-    visualGridPrompt: "Having trouble hearing voice. Please tap your crop or weather on the screen."
+    visualGridPrompt: "Having trouble hearing voice. Please tap your crop or weather on the screen.",
+    offlineMicFallback: "You are offline so voice mic is unavailable. Tap a crop card below to view saved rates and weather."
   },
   ...EXTRA_SPEECH_SCRIPTS,
 };

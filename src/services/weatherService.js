@@ -2,7 +2,50 @@ import { MANDIS, WEATHER_FORECASTS } from '../data/mockDatabase.js';
 import { EXTRA_WEATHER_TRANSLATIONS } from '../data/langSpeechWeather.js';
 
 const WEATHER_CACHE_TTL_MS = 15 * 60 * 1000; // 15 minutes
+const WEATHER_STORAGE_KEY = 'kisanvani_weather_cache';
+const WEATHER_OFFLINE_MAX_AGE_MS = 72 * 60 * 60 * 1000; // 72 hours offline retention
 const weatherCache = {};
+
+function isWeatherOffline() {
+  return typeof navigator !== 'undefined' && navigator.onLine === false;
+}
+
+function saveWeatherSnapshot(cacheKey, fetchedAt, data) {
+  try {
+    if (typeof localStorage === 'undefined') return;
+    const raw = localStorage.getItem(WEATHER_STORAGE_KEY);
+    const store = raw ? JSON.parse(raw) : {};
+    store[cacheKey] = { fetchedAt, data };
+    const entries = Object.entries(store);
+    if (entries.length > 8) {
+      entries.sort((a, b) => (b[1]?.fetchedAt || 0) - (a[1]?.fetchedAt || 0));
+      localStorage.setItem(WEATHER_STORAGE_KEY, JSON.stringify(Object.fromEntries(entries.slice(0, 8))));
+    } else {
+      localStorage.setItem(WEATHER_STORAGE_KEY, JSON.stringify(store));
+    }
+  } catch {
+    // ignore storage quota errors
+  }
+}
+
+function loadOfflineWeatherSnapshot(cacheKey) {
+  try {
+    if (typeof localStorage === 'undefined') return null;
+    const raw = localStorage.getItem(WEATHER_STORAGE_KEY);
+    if (!raw) return null;
+    const store = JSON.parse(raw);
+    const entry = store?.[cacheKey];
+    if (!entry?.data || !entry?.data?.today) return null;
+    if (Date.now() - (entry.fetchedAt || 0) > WEATHER_OFFLINE_MAX_AGE_MS) return null;
+    return entry;
+  } catch {
+    return null;
+  }
+}
+
+export function clearWeatherCache() {
+  Object.keys(weatherCache).forEach((k) => delete weatherCache[k]);
+}
 
 /**
  * Maps WMO Weather Interpretation Codes (from Open-Meteo) to localized strings & icons.
@@ -381,13 +424,15 @@ export function computeDiseaseRisk({
  * Automatically falls back to WEATHER_FORECASTS if offline or unreachable.
  */
 export async function fetchLiveWeather(mandiId = 'kolar', options = {}) {
-  const { activeCropId = null, savedCrops = [], mandiOverride = null } = options || {};
+  const { activeCropId = null, savedCrops = [], mandiOverride = null, forceRefresh = false } = options || {};
   const mandi = resolveMandiObj(mandiId, mandiOverride);
   const marketKey = MANDIS[mandi.id] ? mandi.id : 'kolar';
   const cacheKey = mandi.id || marketKey;
+  const offlineNow = isWeatherOffline();
 
   const cached = weatherCache[cacheKey];
-  if (cached && Date.now() - cached.fetchedAt < WEATHER_CACHE_TTL_MS) {
+  const staleOfflineEntryOnline = !offlineNow && cached?.data && !cached.data.isLive;
+  if (!forceRefresh && !staleOfflineEntryOnline && cached && Date.now() - cached.fetchedAt < WEATHER_CACHE_TTL_MS) {
     const dRisk = computeDiseaseRisk({
       temp: cached.data.today.temperature,
       maxTemp: cached.data.today.maxTemp,
@@ -407,7 +452,7 @@ export async function fetchLiveWeather(mandiId = 'kolar', options = {}) {
   const lat = mandi.lat;
   const lon = mandi.lon;
 
-  if (typeof fetch !== 'undefined' && lat && lon) {
+  if (typeof fetch !== 'undefined' && !offlineNow && lat && lon) {
     const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
     const timeoutId = controller ? setTimeout(() => controller.abort(), 5500) : null;
 
@@ -482,6 +527,7 @@ export async function fetchLiveWeather(mandiId = 'kolar', options = {}) {
           locationName: `${mandi.district || mandi.name}, ${mandi.state}`,
           mandiInfo: mandi,
           isLive: true,
+          isCachedOffline: false,
           source: 'open_meteo',
           observedAt: observedTime,
           today: {
@@ -509,10 +555,12 @@ export async function fetchLiveWeather(mandiId = 'kolar', options = {}) {
           days,
         };
 
+        const fetchedAt = Date.now();
         weatherCache[cacheKey] = {
-          fetchedAt: Date.now(),
+          fetchedAt,
           data: baseFormatted,
         };
+        saveWeatherSnapshot(cacheKey, fetchedAt, baseFormatted);
 
         return {
           ...baseFormatted,
@@ -534,6 +582,36 @@ export async function fetchLiveWeather(mandiId = 'kolar', options = {}) {
     }
   }
 
+  const offlineSaved = loadOfflineWeatherSnapshot(cacheKey);
+  if (offlineSaved?.data) {
+    const savedData = {
+      ...offlineSaved.data,
+      locationName: `${mandi.district || mandi.name}, ${mandi.state}`,
+      mandiInfo: mandi,
+      isLive: false,
+      isCachedOffline: true,
+      source: 'offline_saved',
+      savedAt: offlineSaved.fetchedAt,
+    };
+    weatherCache[cacheKey] = {
+      fetchedAt: Date.now(),
+      data: savedData,
+    };
+    return {
+      ...savedData,
+      diseaseRisk: computeDiseaseRisk({
+        temp: savedData.today.temperature,
+        maxTemp: savedData.today.maxTemp,
+        minTemp: savedData.today.minTemp,
+        humidity: parseInt(savedData.today.humidity, 10) || 55,
+        hourlyMaxHumidity: savedData.sprayWindows?.hourlyMaxHumidity || null,
+        rainProb: savedData.today.rainProbability,
+        activeCropId,
+        savedCrops,
+      }),
+    };
+  }
+
   const fallback = WEATHER_FORECASTS[marketKey] || WEATHER_FORECASTS.kolar || WEATHER_FORECASTS.nashik;
   const fallbackHum = parseInt(fallback.today.humidity, 10) || 55;
   const fallbackRain = Number(fallback.today.rainProbability ?? 20);
@@ -544,6 +622,7 @@ export async function fetchLiveWeather(mandiId = 'kolar', options = {}) {
     locationName: `${mandi.district || mandi.name}, ${mandi.state}`,
     mandiInfo: mandi,
     isLive: false,
+    isCachedOffline: false,
     source: 'offline_fallback',
     today: {
       ...fallback.today,
@@ -634,4 +713,5 @@ export const weatherService = {
   fetchLiveWeather,
   computeDiseaseRisk,
   getWeatherTextsForLang,
+  clearWeatherCache,
 };
